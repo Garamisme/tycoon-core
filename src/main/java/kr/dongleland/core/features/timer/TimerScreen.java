@@ -19,6 +19,8 @@ public final class TimerScreen extends Screen {
     private EditBox minutes;
     private EditBox seconds;
     private Button primaryButton;
+    private Button modeButton;
+    private boolean stopwatchMode = false;
     private int panelLeft;
     private int fieldsY;
 
@@ -56,8 +58,9 @@ public final class TimerScreen extends Screen {
         primaryButton = Button.builder(primaryLabel(), b -> primaryAction())
             .bounds(left, cy, 100, 20).build();
         addRenderableWidget(primaryButton);
-        addRenderableWidget(Button.builder(Component.literal("스톱워치"), b -> TimerService.startStopwatch())
-            .bounds(left + 104, cy, 96, 20).build());
+        modeButton = Button.builder(modeButtonLabel(), b -> toggleMode())
+            .bounds(left + 104, cy, 96, 20).build();
+        addRenderableWidget(modeButton);
         addRenderableWidget(Button.builder(Component.literal("리셋"), b -> reset())
             .bounds(left, cy + 24, 100, 20).build());
         addRenderableWidget(Button.builder(Component.literal("설정"),
@@ -96,10 +99,24 @@ public final class TimerScreen extends Screen {
     }
 
     private void start() {
-        long duration = durationNanos();
-        if (duration > 0) {
-            TimerService.startCountdown(duration);
+        if (stopwatchMode) {
+            TimerService.startStopwatch();
+        } else {
+            long duration = durationNanos();
+            if (duration > 0) {
+                TimerService.startCountdown(duration);
+            }
         }
+    }
+
+    /** 스톱워치 ↔ 타이머 모드 토글. 버튼 라벨은 전환할 대상 모드를 보여준다. */
+    private void toggleMode() {
+        stopwatchMode = !stopwatchMode;
+        modeButton.setMessage(modeButtonLabel());
+    }
+
+    private Component modeButtonLabel() {
+        return Component.literal(stopwatchMode ? "타이머" : "스톱워치");
     }
 
     /** 실행/일시정지 중이면 멈추고 설정값 유지. IDLE/FINISHED면 입력·표시를 0으로(처음 상태). */
