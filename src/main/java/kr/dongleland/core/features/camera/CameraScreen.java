@@ -1,6 +1,7 @@
 package kr.dongleland.core.features.camera;
 
 import kr.dongleland.core.Config;
+import kr.dongleland.core.features.CoreScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -9,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /** 카메라/포토 모드 안내 + 시작. 퀵메뉴 [카메라] → 이 화면. */
-public final class CameraScreen extends Screen {
+public final class CameraScreen extends CoreScreen {
 
     private static final String[] KEY_GUIDE = {
         "Left Alt : 포토 모드 켜기/끄기",

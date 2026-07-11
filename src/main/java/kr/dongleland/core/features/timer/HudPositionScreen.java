@@ -2,6 +2,7 @@ package kr.dongleland.core.features.timer;
 
 import kr.dongleland.core.Config;
 import kr.dongleland.core.Hooks;
+import kr.dongleland.core.features.CoreScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,7 +16,7 @@ import net.minecraft.network.chat.Component;
  * HUD 위치 변경 모드. 실제 타이머 HUD를 화면에 띄우고 마우스로 드래그해 위치를 정한다.
  * 화면 가운데 약간 아래의 [변경 완료] 버튼, ESC, 또는 C 로 설정 화면으로 돌아간다.
  */
-public final class HudPositionScreen extends Screen {
+public final class HudPositionScreen extends CoreScreen {
 
     private final Screen parent;
     private boolean dragging = false;

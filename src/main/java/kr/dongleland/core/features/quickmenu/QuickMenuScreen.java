@@ -1,6 +1,7 @@
 package kr.dongleland.core.features.quickmenu;
 
 import kr.dongleland.core.Hooks;
+import kr.dongleland.core.features.CoreScreen;
 import kr.dongleland.core.features.calc.CalcScreen;
 import kr.dongleland.core.features.camera.CameraScreen;
 import kr.dongleland.core.features.timer.TimerScreen;
@@ -8,7 +9,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
  * 퀵메뉴 (C 키). 바닐라 Button 3개 가로 배열: [계산기] [타이머] [카메라].
  * 1/2/3 단축키, ESC/C 로 닫힘. 각 버튼은 하위 Screen 으로 전환.
  */
-public final class QuickMenuScreen extends Screen {
+public final class QuickMenuScreen extends CoreScreen {
 
     private static final int GLFW_KEY_1 = 49;
     private static final int GLFW_KEY_2 = 50;

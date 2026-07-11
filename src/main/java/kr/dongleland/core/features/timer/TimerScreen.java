@@ -1,5 +1,6 @@
 package kr.dongleland.core.features.timer;
 
+import kr.dongleland.core.features.CoreScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -12,7 +13,7 @@ import net.minecraft.network.chat.Component;
  * 타이머 화면. 시:분:초 EditBox + 프리셋(누적) + 통합 시작/일시정지/재개 + 스톱워치 + 리셋 + 설정.
  * HUD on/off·투명도·위치는 [설정] → {@link TimerSettingsScreen} 으로 분리했다.
  */
-public final class TimerScreen extends Screen {
+public final class TimerScreen extends CoreScreen {
 
     private final Screen parent;
     private EditBox hours;

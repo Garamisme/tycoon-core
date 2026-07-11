@@ -1,6 +1,7 @@
 package kr.dongleland.core.features.timer;
 
 import kr.dongleland.core.Config;
+import kr.dongleland.core.features.CoreScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -10,7 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /** 타이머 HUD 설정: 표시 on/off, 투명도, 위치 변경. ESC로 타이머 화면 복귀. */
-public final class TimerSettingsScreen extends Screen {
+public final class TimerSettingsScreen extends CoreScreen {
 
     private final Screen parent;
     private Button hudToggle;
@@ -65,7 +66,9 @@ public final class TimerSettingsScreen extends Screen {
     /** 투명도 드래그 슬라이더. 값 0..1 → 투명도 0.1..1.0. */
     private static final class OpacitySlider extends AbstractSliderButton {
         OpacitySlider(int x, int y, int w, int h) {
-            super(x, y, w, h, Component.empty(), (Config.get().timer.hudOpacity - 0.1) / 0.9);
+            // 슬라이더 값은 반드시 [0,1] — 설정값이 범위를 벗어나도 생성 실패하지 않게 클램프.
+            super(x, y, w, h, Component.empty(),
+                Math.max(0.0, Math.min(1.0, (Config.get().timer.hudOpacity - 0.1) / 0.9)));
             updateMessage();
         }
 
