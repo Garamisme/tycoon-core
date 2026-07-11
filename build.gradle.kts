@@ -1,0 +1,147 @@
+import groovy.json.JsonSlurper
+import java.net.URI
+import java.security.MessageDigest
+
+plugins {
+    java
+    id("com.gradleup.shadow") version "9.5.1"
+}
+
+group = "kr.dongleland"
+version = "0.2.0"
+
+// 대상 Minecraft 버전. 서버가 26.1.x 패치를 올리면 `-PmcVersion=26.1.2` 로 덮어쓴다.
+val mcVersion: String = (findProperty("mcVersion") as String?) ?: "26.1"
+
+val minecraftDir = layout.projectDirectory.dir("minecraft")
+val minecraftClientJar = minecraftDir.file("client-$mcVersion.jar").asFile
+val minecraftVersionJson = minecraftDir.file("version-$mcVersion.json").asFile
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // ASM: shade + relocate 대상 (아래 shadowJar 참조)
+    implementation("org.ow2.asm:asm:9.10.1")
+    implementation("org.ow2.asm:asm-tree:9.10.1")
+
+    // 비난독화 client.jar 를 컴파일 의존성으로만 사용 (레포 커밋 금지, downloadMinecraft 산출물)
+    compileOnly(files(minecraftClientJar))
+
+    testImplementation(platform("org.junit:junit-bom:5.14.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
+}
+
+tasks.jar {
+    manifest {
+        attributes("Premain-Class" to "kr.dongleland.core.agent.AgentMain")
+    }
+}
+
+// -javaagent 로 붙일 최종 산출물. ASM 을 relocate 해 게임 라이브러리와의 클래스 충돌을 막는다.
+tasks.shadowJar {
+    archiveFileName.set("dongleland-core.jar")
+    manifest {
+        attributes("Premain-Class" to "kr.dongleland.core.agent.AgentMain")
+    }
+    relocate("org.objectweb.asm", "kr.dongleland.core.shadow.asm")
+}
+
+tasks.build {
+    dependsOn(tasks.shadowJar)
+}
+
+// ---------------------------------------------------------------------------
+// downloadMinecraft: Mojang 버전 매니페스트에서 client.jar / version json 을 받는다.
+// 파일이 이미 있고 sha1 이 맞으면 스킵 (증분).
+// ---------------------------------------------------------------------------
+val downloadMinecraft by tasks.registering {
+    group = "minecraft"
+    description = "Downloads the Minecraft $mcVersion client jar and version json from Mojang (sha1 verified)."
+    inputs.property("mcVersion", mcVersion)
+    outputs.files(minecraftClientJar, minecraftVersionJson)
+    outputs.upToDateWhen { minecraftClientJar.exists() && minecraftVersionJson.exists() }
+    doLast {
+        downloadMinecraftArtifacts(mcVersion, minecraftClientJar, minecraftVersionJson)
+    }
+}
+
+// 게임 클래스를 참조하기 시작하면 client.jar 가 있어야 컴파일된다.
+tasks.named("compileJava") {
+    dependsOn(downloadMinecraft)
+}
+
+fun sha1Of(file: File): String {
+    val md = MessageDigest.getInstance("SHA-1")
+    file.inputStream().use { input ->
+        val buf = ByteArray(1 shl 16)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            md.update(buf, 0, n)
+        }
+    }
+    return md.digest().joinToString("") { "%02x".format(it) }
+}
+
+fun downloadTo(url: String, dest: File) {
+    dest.parentFile.mkdirs()
+    URI(url).toURL().openStream().use { input ->
+        dest.outputStream().use { output -> input.copyTo(output) }
+    }
+}
+
+@Suppress("UNCHECKED_CAST")
+fun downloadMinecraftArtifacts(version: String, clientJar: File, versionJson: File) {
+    val manifestUrl = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+    val slurper = JsonSlurper()
+
+    val manifest = slurper.parseText(URI(manifestUrl).toURL().readText()) as Map<String, Any>
+    val versions = manifest["versions"] as List<Map<String, Any>>
+    val entry = versions.firstOrNull { it["id"] == version }
+        ?: throw GradleException("Version '$version' not found in Mojang manifest.")
+    val versionUrl = entry["url"] as String
+    val versionSha1 = entry["sha1"] as String
+
+    if (!versionJson.exists() || sha1Of(versionJson) != versionSha1) {
+        logger.lifecycle("Downloading version-$version.json ...")
+        downloadTo(versionUrl, versionJson)
+        val actual = sha1Of(versionJson)
+        if (actual != versionSha1) {
+            throw GradleException("version json sha1 mismatch: expected $versionSha1 but got $actual")
+        }
+        logger.lifecycle("version-$version.json sha1 OK ($actual)")
+    } else {
+        logger.lifecycle("version-$version.json up to date (sha1 $versionSha1), skipping")
+    }
+
+    val versionData = slurper.parseText(versionJson.readText()) as Map<String, Any>
+    val downloads = versionData["downloads"] as Map<String, Any>
+    val client = downloads["client"] as Map<String, Any>
+    val clientUrl = client["url"] as String
+    val clientSha1 = client["sha1"] as String
+
+    if (!clientJar.exists() || sha1Of(clientJar) != clientSha1) {
+        logger.lifecycle("Downloading client-$version.jar ...")
+        downloadTo(clientUrl, clientJar)
+        val actual = sha1Of(clientJar)
+        if (actual != clientSha1) {
+            throw GradleException("client jar sha1 mismatch: expected $clientSha1 but got $actual")
+        }
+        logger.lifecycle("client-$version.jar sha1 OK ($actual)")
+    } else {
+        logger.lifecycle("client-$version.jar up to date (sha1 $clientSha1), skipping")
+    }
+}

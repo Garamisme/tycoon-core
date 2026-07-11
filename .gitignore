@@ -1,0 +1,4 @@
+minecraft/
+build/
+.gradle/
+run/
