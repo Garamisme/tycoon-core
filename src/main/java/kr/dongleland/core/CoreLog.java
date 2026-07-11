@@ -17,11 +17,13 @@ public final class CoreLog {
 
     private static final Object LOCK = new Object();
     private static Path logFile;
+    private static volatile boolean initAttempted = false;
 
     private CoreLog() {
     }
 
     public static void init() {
+        initAttempted = true;
         try {
             Path base = baseDir();
             Files.createDirectories(base);
@@ -61,6 +63,10 @@ public final class CoreLog {
 
     private static void write(String line) {
         System.out.println("[DonglelandCore] " + line);
+        // Fabric(Knot) 로더에 복제 로드된 사본은 premain 의 init() 을 못 받으므로 첫 기록 때 자체 초기화.
+        if (logFile == null && !initAttempted) {
+            init();
+        }
         synchronized (LOCK) {
             if (logFile == null) {
                 return;

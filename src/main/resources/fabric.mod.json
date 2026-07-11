@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "donglelandcore",
+  "version": "0.2.0",
+  "name": "DonglelandCore",
+  "description": "Dongleland client core (calc/timer/self-camera). Transformation is done by the -javaagent; this mod entry only exposes the classes to Fabric's game classloader.",
+  "environment": "client"
+}
