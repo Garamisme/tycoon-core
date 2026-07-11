@@ -74,12 +74,19 @@ public final class TimerService {
         lastDuration = 0;
     }
 
-    /** H2에서 매 틱 호출. FINISHED 전이는 여기서 <b>1회만</b> 일어나며 종료음도 그 시점에만 울린다. */
+    /**
+     * H2에서 매 틱 호출. FINISHED 전이는 여기서 <b>1회만</b> 일어나며 종료음도 그 시점에만 울린다.
+     * FINISHED 후 점멸 3초가 지나면 자동으로 IDLE로 정리해 HUD가 계속 남지 않게 한다.
+     */
     public static synchronized void update() {
-        if (state == State.RUNNING && countdown && System.nanoTime() >= endNanos) {
+        long now = System.nanoTime();
+        if (state == State.RUNNING && countdown && now >= endNanos) {
             state = State.FINISHED;
-            finishedAtNanos = System.nanoTime();
+            finishedAtNanos = now;
             TimerSound.playFinish(); // 전이 시점 1회
+        } else if (state == State.FINISHED && now - finishedAtNanos > BLINK_NANOS) {
+            state = State.IDLE; // 점멸 종료 후 HUD 자동 제거
+            lastDuration = 0;
         }
     }
 

@@ -33,7 +33,7 @@ public final class TimerScreen extends Screen {
     protected void init() {
         int panelW = 200;
         int left = this.width / 2 - panelW / 2;
-        int top = this.height / 2 - 84;
+        int top = this.height / 2 - 96;
         panelLeft = left;
         fieldsY = top;
 
@@ -66,12 +66,16 @@ public final class TimerScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("리셋"), b -> reset())
             .bounds(left + 104, cy + 24, 96, 20).build());
 
-        // HUD 설정: 토글 + 투명도 드래그 슬라이더
+        // HUD 설정: 토글 + 투명도, 위치(가로/세로) 드래그 슬라이더
         int sy = top + 114;
         hudToggle = Button.builder(hudToggleLabel(), b -> toggleHud())
             .bounds(left, sy, 100, 20).build();
         addRenderableWidget(hudToggle);
         addRenderableWidget(new OpacitySlider(left + 104, sy, 96, 20));
+
+        int sy2 = top + 138;
+        addRenderableWidget(new PositionSlider(left, sy2, 96, 20, "가로", true, Config.get().timer.hudX));
+        addRenderableWidget(new PositionSlider(left + 104, sy2, 96, 20, "세로", false, Config.get().timer.hudY));
     }
 
     private EditBox numberField(int x, int y, int w) {
@@ -109,11 +113,15 @@ public final class TimerScreen extends Screen {
         }
     }
 
-    /** 1단계: 실행 중이면 타이머 리셋(IDLE). 2단계: 이미 IDLE이면 입력·표시를 0으로 완전 초기화. */
+    /**
+     * 실행/일시정지 중이면 멈추고 설정값 유지(1단계). IDLE이거나 이미 끝났으면(FINISHED)
+     * 입력·표시를 0으로 완전 초기화 = 처음 상태.
+     */
     private void reset() {
-        if (TimerService.state() != TimerService.State.IDLE) {
+        TimerService.State s = TimerService.state();
+        if (s == TimerService.State.RUNNING || s == TimerService.State.PAUSED) {
             TimerService.reset();
-        } else {
+        } else { // IDLE 또는 FINISHED → 처음 상태
             setFields(0, 0, 0);
             TimerService.zero();
         }
@@ -184,6 +192,33 @@ public final class TimerScreen extends Screen {
         @Override
         protected void applyValue() {
             Config.get().timer.hudOpacity = opacity(); // 저장은 화면 닫을 때(onClose)
+        }
+    }
+
+    /** HUD 위치 슬라이더. 값 0..1 → 화면 내 가로/세로 비율 (기본: 가로 1.0=우, 세로 0.0=상). */
+    private static final class PositionSlider extends AbstractSliderButton {
+        private final String label;
+        private final boolean horizontal;
+
+        PositionSlider(int x, int y, int w, int h, String label, boolean horizontal, double initial) {
+            super(x, y, w, h, Component.empty(), initial);
+            this.label = label;
+            this.horizontal = horizontal;
+            updateMessage();
+        }
+
+        @Override
+        protected void updateMessage() {
+            setMessage(Component.literal(label + ": " + (int) Math.round(this.value * 100.0) + "%"));
+        }
+
+        @Override
+        protected void applyValue() {
+            if (horizontal) {
+                Config.get().timer.hudX = this.value;
+            } else {
+                Config.get().timer.hudY = this.value;
+            }
         }
     }
 }

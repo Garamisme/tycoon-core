@@ -8,8 +8,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /** 타이머 HUD. 설정된 모서리에 잔여/경과 시간을 그리고, FINISHED 후 3초 점멸한다. */
 public final class TimerHud {
 
-    private static final int MARGIN = 4;
-
     private TimerHud() {
     }
 
@@ -35,26 +33,9 @@ public final class TimerHud {
         int textW = font.width(text);
         int lineH = font.lineHeight;
 
-        int x;
-        int y;
-        switch (Config.get().timer.hudCorner) {
-            case "TOP_LEFT" -> {
-                x = MARGIN;
-                y = MARGIN;
-            }
-            case "BOTTOM_LEFT" -> {
-                x = MARGIN;
-                y = screenH - MARGIN - lineH;
-            }
-            case "BOTTOM_RIGHT" -> {
-                x = screenW - MARGIN - textW;
-                y = screenH - MARGIN - lineH;
-            }
-            default -> { // TOP_RIGHT
-                x = screenW - MARGIN - textW;
-                y = MARGIN;
-            }
-        }
+        // 자유 배치: hudX/hudY(0..1)를 화면 내 좌표로 매핑 (기본 우상단).
+        int x = (int) Math.round(clamp01(Config.get().timer.hudX) * Math.max(0, screenW - textW));
+        int y = (int) Math.round(clamp01(Config.get().timer.hudY) * Math.max(0, screenH - lineH));
 
         int rgb = TimerService.state() == TimerService.State.FINISHED ? 0xFF5555 : 0xFFFFFF;
         int alpha = (int) Math.round(clampOpacity(Config.get().timer.hudOpacity) * 255.0);
@@ -63,6 +44,10 @@ public final class TimerHud {
 
     private static double clampOpacity(double v) {
         return Math.max(0.1, Math.min(1.0, v));
+    }
+
+    private static double clamp01(double v) {
+        return Math.max(0.0, Math.min(1.0, v));
     }
 
     static String format(long nanos) {

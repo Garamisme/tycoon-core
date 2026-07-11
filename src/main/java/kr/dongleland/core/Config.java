@@ -27,11 +27,13 @@ public final class Config {
     }
 
     public static final class Timer {
-        public String hudCorner = "TOP_RIGHT";
+        public String hudCorner = "TOP_RIGHT"; // 레거시(하위호환), 위치는 hudX/hudY 사용
         public boolean sound = true;
         public String soundId = "block.note_block.bell";
         public boolean hudEnabled = true;
         public double hudOpacity = 1.0; // 0.1 ~ 1.0
+        public double hudX = 1.0; // 0=좌, 1=우 (기본 우)
+        public double hudY = 0.0; // 0=상, 1=하 (기본 상)
     }
 
     public static final class Calc {
