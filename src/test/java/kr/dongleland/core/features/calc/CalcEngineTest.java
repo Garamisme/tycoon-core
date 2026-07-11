@@ -32,6 +32,8 @@ class CalcEngineTest {
         "1-2-3        | -4",                // 연속 감산(좌결합)
         "2+3*4-1      | 13",                // 혼합 우선순위
         "1.5m*3       | 4500000",           // 소문자 접미사(대소문자 무시)
+        "4,500,000    | 4500000",           // 천단위 쉼표 무시(결과 재입력)
+        "1,000+1      | 1001",              // 쉼표 섞인 수식
     })
     void evaluatesExpressions(String expr, String expected) {
         CalcResult r = CalcEngine.evaluate(expr);

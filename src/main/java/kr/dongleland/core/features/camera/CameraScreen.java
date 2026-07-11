@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 public final class CameraScreen extends CoreScreen {
 
     private static final String[] KEY_GUIDE = {
-        "Left Alt : 포토 모드 켜기/끄기",
+        "Left Alt : 셀프 카메라 켜기/끄기",
         "마우스   : 카메라 각도 (플레이어 고정)",
         "스크롤   : 오빗 거리 1~15",
         "WASD     : 카메라 기준 이동",
@@ -25,7 +25,7 @@ public final class CameraScreen extends CoreScreen {
     private final Screen parent;
 
     public CameraScreen(Screen parent) {
-        super(Component.literal("카메라"));
+        super(Component.literal("셀프 카메라"));
         this.parent = parent;
     }
 
@@ -34,7 +34,7 @@ public final class CameraScreen extends CoreScreen {
         int w = 200;
         int left = this.width / 2 - w / 2;
         int y = this.height / 2 + 40;
-        addRenderableWidget(Button.builder(Component.literal("포토 모드 시작"), b -> startPhoto())
+        addRenderableWidget(Button.builder(Component.literal("셀프 카메라 시작"), b -> startPhoto())
             .bounds(left, y, w, 20).build());
         addRenderableWidget(Button.builder(Component.literal("뒤로"), b -> onClose())
             .bounds(left, y + 24, w, 20).build());

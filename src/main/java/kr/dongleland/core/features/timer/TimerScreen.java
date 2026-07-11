@@ -165,14 +165,16 @@ public final class TimerScreen extends CoreScreen {
         Font f = this.font;
         String title = getTitle().getString();
         graphics.text(f, title, this.width / 2 - f.width(title) / 2, fieldsY - 28, 0xFFFFFFFF);
-        graphics.text(f, "시", panelLeft, fieldsY - 10, 0xFFAAAAAA);
-        graphics.text(f, "분", panelLeft + 72, fieldsY - 10, 0xFFAAAAAA);
-        graphics.text(f, "초", panelLeft + 144, fieldsY - 10, 0xFFAAAAAA);
+        // 시/분/초 라벨을 각 입력칸 위 중앙에
+        int fieldW = 56;
+        graphics.text(f, "시", panelLeft + fieldW / 2 - f.width("시") / 2, fieldsY - 10, 0xFFAAAAAA);
+        graphics.text(f, "분", panelLeft + 72 + fieldW / 2 - f.width("분") / 2, fieldsY - 10, 0xFFAAAAAA);
+        graphics.text(f, "초", panelLeft + 144 + fieldW / 2 - f.width("초") / 2, fieldsY - 10, 0xFFAAAAAA);
 
         String status = TimerService.state()
             + (TimerService.isCountdown() ? " (카운트다운) " : " (스톱워치) ")
             + TimerHud.format(TimerService.displayNanos());
-        graphics.text(f, status, panelLeft, fieldsY + 116, 0xFF55FF55);
+        graphics.text(f, status, this.width / 2 - f.width(status) / 2, fieldsY + 116, 0xFF55FF55);
     }
 
     @Override

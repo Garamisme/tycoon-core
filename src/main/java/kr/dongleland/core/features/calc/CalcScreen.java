@@ -35,8 +35,7 @@ public final class CalcScreen extends CoreScreen {
     private EditBox input;
     private String currentExpr = "";
     private String errorText = "";
-    private int panelLeft;
-    private int resultY;
+    private int inputTop;
 
     public CalcScreen(Screen parent) {
         super(Component.literal("계산기"));
@@ -48,7 +47,7 @@ public final class CalcScreen extends CoreScreen {
         int panelW = 200;
         int left = this.width / 2 - panelW / 2;
         int top = this.height / 2 - 60;
-        panelLeft = left;
+        inputTop = top;
 
         input = new EditBox(this.font, left, top, panelW, 20, Component.literal("수식"));
         input.setMaxLength(256);
@@ -75,7 +74,6 @@ public final class CalcScreen extends CoreScreen {
                     .bounds(x, y, btnW, btnH).build());
             }
         }
-        resultY = gridTop + KEYPAD.length * (btnH + gap) + 6;
     }
 
     private void onKey(String label) {
@@ -123,7 +121,8 @@ public final class CalcScreen extends CoreScreen {
         String title = getTitle().getString();
         graphics.text(f, title, this.width / 2 - f.width(title) / 2, this.height / 2 - 88, 0xFFFFFFFF);
         if (!errorText.isEmpty()) {
-            graphics.text(f, errorText, panelLeft, resultY, 0xFFFF5555);
+            // 계산기 창 안(입력창 바로 위, 중앙)에 오류 표시
+            graphics.text(f, errorText, this.width / 2 - f.width(errorText) / 2, inputTop - 14, 0xFFFF5555);
         }
     }
 

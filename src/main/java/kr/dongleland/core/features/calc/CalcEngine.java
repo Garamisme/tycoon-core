@@ -23,7 +23,8 @@ public final class CalcEngine {
 
     public static CalcResult evaluate(String input) {
         try {
-            List<Token> tokens = tokenize(input);
+            // 천단위 구분 쉼표는 파싱 전에 제거 (토큰 단계에서 건너뛰면 숫자가 쪼개져 NUM NUM 오류가 남)
+            List<Token> tokens = tokenize(input == null ? "" : input.replace(",", ""));
             if (tokens.isEmpty()) {
                 return CalcResult.error("빈 수식입니다.");
             }

@@ -1,9 +1,9 @@
-[19:24:17] [Datafixer Bootstrap/INFO]: 291 Datafixer optimizations took 425 milliseconds
-[19:24:22] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] transformed net/minecraft/client/Minecraft.tick [H2]
-[19:24:22] [Render thread/INFO]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, profilesHost=https://api.mojang.com, name=PROD]
-[19:24:22] [Render thread/INFO]: Setting user: Dev
-[19:24:22] [Render thread/INFO]: Backend library: LWJGL version 3.4.1+2
-[19:24:23] [Download-2/ERROR]: Failed to fetch user properties
+[20:04:58] [Datafixer Bootstrap/INFO]: 291 Datafixer optimizations took 493 milliseconds
+[20:05:04] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] transformed net/minecraft/client/Minecraft.tick [H2]
+[20:05:04] [Render thread/INFO]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, profilesHost=https://api.mojang.com, name=PROD]
+[20:05:04] [Render thread/INFO]: Setting user: Dev
+[20:05:05] [Render thread/INFO]: Backend library: LWJGL version 3.4.1+2
+[20:05:05] [Download-2/ERROR]: Failed to fetch user properties
 com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401
 	at com.mojang.authlib.exceptions.MinecraftClientHttpException.toAuthenticationException(MinecraftClientHttpException.java:59)
 	at com.mojang.authlib.yggdrasil.YggdrasilUserApiService.fetchProperties(YggdrasilUserApiService.java:150)
@@ -17,14 +17,15 @@ Caused by: com.mojang.authlib.exceptions.MinecraftClientHttpException: Status: 4
 	at com.mojang.authlib.minecraft.client.MinecraftClient.get(MinecraftClient.java:56)
 	at com.mojang.authlib.yggdrasil.YggdrasilUserApiService.fetchProperties(YggdrasilUserApiService.java:121)
 	... 5 more
-[19:24:24] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] transformed net/minecraft/client/MouseHandler.onScroll[H7] + onButton[H9] + turnPlayer[H6]
-[19:24:24] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] transformed net/minecraft/client/KeyboardHandler.keyPress [H1]
-[19:24:24] [Render thread/INFO]: Using optional rendering extensions: GL_ARB_buffer_storage, GL_KHR_debug, GL_ARB_vertex_attrib_binding, GL_ARB_direct_state_access, GL_EXT_texture_filter_anisotropic
-[19:24:24] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] transformed net/minecraft/client/Camera.calculateFov[H4] + setRotation/getMaxZoom[H5]
-[19:24:24] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] transformed net/minecraft/client/gui/Gui.extractRenderState [H3]
-[19:24:25] [Render thread/INFO]: Reloading ResourceManager: vanilla
-[19:24:25] [Download-2/INFO]: Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: 0
-[19:24:25] [Download-2/ERROR]: Failed to fetch Realms feature flags
+[20:05:06] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] transformed net/minecraft/client/MouseHandler.onScroll[H7] + onButton[H9] + turnPlayer[H6]
+[20:05:06] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] transformed net/minecraft/client/KeyboardHandler.keyPress [H1]
+[20:05:06] [Render thread/INFO]: Using optional rendering extensions: GL_ARB_buffer_storage, GL_KHR_debug, GL_ARB_vertex_attrib_binding, GL_ARB_direct_state_access, GL_EXT_texture_filter_anisotropic
+[20:05:07] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] transformed net/minecraft/client/renderer/GameRenderer.render [H10]
+[20:05:07] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] transformed net/minecraft/client/Camera.calculateFov[H4] + setRotation/getMaxZoom[H5]
+[20:05:07] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] transformed net/minecraft/client/gui/Gui.extractRenderState [H3]
+[20:05:07] [Render thread/INFO]: Reloading ResourceManager: vanilla
+[20:05:07] [Download-2/INFO]: Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: 0
+[20:05:07] [Download-2/ERROR]: Failed to fetch Realms feature flags
 com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: 0'
 	at com.mojang.realmsclient.client.RealmsClient.execute(RealmsClient.java:526)
 	at com.mojang.realmsclient.client.RealmsClient.fetchFeatureFlags(RealmsClient.java:186)
@@ -32,28 +33,28 @@ com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication 
 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
-[19:24:25] [Worker-Main-6/INFO]: Found unifont_pua-17.0.01.hex, loading
-[19:24:25] [Worker-Main-10/INFO]: Found unifont_all_no_pua-17.0.01.hex, loading
-[19:24:25] [Worker-Main-11/INFO]: Found unifont_jp_patch-17.0.01.hex, loading
-[19:24:27] [Render thread/INFO]: OpenAL initialized on device OpenAL Soft on 스피커(Realtek(R) Audio)
-[19:24:27] [Render thread/INFO]: Sound engine started
-[19:24:27] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
-[19:24:27] [Render thread/INFO]: Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
-[19:24:27] [Render thread/INFO]: Created: 2048x1024x0 minecraft:textures/atlas/armor_trims.png-atlas
-[19:24:27] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
-[19:24:27] [Render thread/INFO]: Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
-[19:24:27] [Render thread/INFO]: Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
-[19:24:27] [Render thread/INFO]: Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
-[19:24:27] [Render thread/INFO]: Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
-[19:24:27] [Render thread/INFO]: Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
-[19:24:27] [Render thread/INFO]: Created: 512x512x0 minecraft:textures/atlas/beds.png-atlas
-[19:24:27] [Render thread/INFO]: Created: 1024x512x0 minecraft:textures/atlas/items.png-atlas
-[19:24:27] [Render thread/INFO]: Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
-[19:24:27] [Render thread/INFO]: Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
-[19:24:27] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/signs.png-atlas
-[19:24:27] [Render thread/INFO]: Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
-[19:24:28] [IO-Worker-1/INFO]: Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: 0
-[19:24:28] [IO-Worker-1/ERROR]: Couldn't connect to realms
+[20:05:07] [Worker-Main-10/INFO]: Found unifont_pua-17.0.01.hex, loading
+[20:05:07] [Worker-Main-9/INFO]: Found unifont_jp_patch-17.0.01.hex, loading
+[20:05:07] [Worker-Main-13/INFO]: Found unifont_all_no_pua-17.0.01.hex, loading
+[20:05:10] [Render thread/INFO]: OpenAL initialized on device OpenAL Soft on 스피커(Realtek(R) Audio)
+[20:05:10] [Render thread/INFO]: Sound engine started
+[20:05:10] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[20:05:10] [Render thread/INFO]: Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[20:05:10] [Render thread/INFO]: Created: 2048x1024x0 minecraft:textures/atlas/armor_trims.png-atlas
+[20:05:10] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[20:05:10] [Render thread/INFO]: Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[20:05:10] [Render thread/INFO]: Created: 1024x1024x2 minecraft:textures/atlas/blocks.png-atlas
+[20:05:10] [Render thread/INFO]: Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[20:05:10] [Render thread/INFO]: Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[20:05:10] [Render thread/INFO]: Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[20:05:10] [Render thread/INFO]: Created: 512x512x0 minecraft:textures/atlas/beds.png-atlas
+[20:05:10] [Render thread/INFO]: Created: 1024x512x0 minecraft:textures/atlas/items.png-atlas
+[20:05:10] [Render thread/INFO]: Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[20:05:10] [Render thread/INFO]: Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[20:05:10] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/signs.png-atlas
+[20:05:10] [Render thread/INFO]: Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[20:05:10] [IO-Worker-1/INFO]: Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: 0
+[20:05:10] [IO-Worker-1/ERROR]: Couldn't connect to realms
 com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: 0'
 	at com.mojang.realmsclient.client.RealmsClient.execute(RealmsClient.java:526)
 	at com.mojang.realmsclient.client.RealmsClient.clientCompatible(RealmsClient.java:307)
@@ -62,121 +63,183 @@ com.mojang.realmsclient.exception.RealmsServiceException: Realms authentication 
 	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
 	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
 	at java.base/java.lang.Thread.run(Thread.java:1474)
-[19:24:33] [Render thread/INFO]: Loaded 1515 recipes
-[19:24:33] [Render thread/INFO]: Loaded 1617 advancements
-[19:24:33] [Server thread/INFO]: Starting integrated minecraft server version 26.1
-[19:24:33] [Server thread/INFO]: Generating keypair
-[19:24:33] [Server thread/INFO]: Loading 0 persistent chunks...
-[19:24:33] [Server thread/INFO]: 스폰 영역 준비 중: 16%
-[19:24:33] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
-[19:24:34] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
-[19:24:34] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
-[19:24:34] [Server thread/INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[19:24:34] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
-[19:24:34] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[19:24:34] [Server thread/INFO]: ThreadedAnvilChunkStorage: All dimensions are saved
-[19:24:34] [Server thread/INFO]: Loading 49 chunks for player spawn...
-[19:24:34] [Server thread/INFO]: 스폰 영역 준비 중: 16%
-[19:24:34] [Server thread/INFO]: 스폰 영역 준비 중: 16%
-[19:24:35] [Server thread/INFO]: Time elapsed: 1369 ms
-[19:24:35] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] transformed net/minecraft/client/player/KeyboardInput.tick [H8]
-[19:24:35] [Server thread/INFO]: Dev[local:E:ec4a0298] logged in with entity id 34 at (13.147621501222943, 88.0, -14.235606414366156)
-[19:24:35] [Server thread/INFO]: Dev이(가) 게임에 참여했습니다
-[19:24:35] [Server thread/INFO]: Changing view distance to 16, from 10
-[19:24:35] [Server thread/INFO]: Changing simulation distance to 12, from 0
-[19:24:35] [Render thread/INFO]: Loaded 12 advancements
-[19:24:35] [Render thread/INFO]: Resizing Dynamic Transforms UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
-[19:24:35] [Render thread/INFO]: Resizing Dynamic Transforms UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
-[19:24:36] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
-[19:24:36] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
-[19:24:36] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
-[19:24:36] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 16 reached during a single frame. New capacity will be 32.
-[19:24:36] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 32 reached during a single frame. New capacity will be 64.
-[19:24:36] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 64 reached during a single frame. New capacity will be 128.
-[19:24:37] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 128 reached during a single frame. New capacity will be 256.
-[19:24:37] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] classloaders - Minecraft=jdk.internal.loader.ClassLoaders$AppClassLoader@2a139a55 Hooks=jdk.internal.loader.ClassLoaders$AppClassLoader@2a139a55
-[19:24:37] [Server thread/INFO]: Saving and pausing game...
-[19:24:37] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
-[19:24:37] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
-[19:24:37] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
-[19:25:53] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 256 reached during a single frame. New capacity will be 512.
-[19:25:54] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 512 reached during a single frame. New capacity will be 1024.
-[19:25:59] [Server thread/INFO]: Saving and pausing game...
-[19:25:59] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
-[19:25:59] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
-[19:25:59] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
-[19:26:05] [Render thread/INFO]: Reloading ResourceManager: vanilla
-[19:26:05] [Worker-Main-19/INFO]: Found unifont_pua-17.0.01.hex, loading
-[19:26:05] [Worker-Main-21/INFO]: Found unifont_all_no_pua-17.0.01.hex, loading
-[19:26:05] [Worker-Main-18/INFO]: Found unifont_jp_patch-17.0.01.hex, loading
-[19:26:07] [Render thread/INFO]: OpenAL initialized on device OpenAL Soft on 스피커(Realtek(R) Audio)
-[19:26:07] [Render thread/INFO]: Sound engine started
-[19:26:07] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
-[19:26:07] [Render thread/INFO]: Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
-[19:26:07] [Render thread/INFO]: Created: 2048x1024x0 minecraft:textures/atlas/armor_trims.png-atlas
-[19:26:07] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
-[19:26:07] [Render thread/INFO]: Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
-[19:26:07] [Render thread/INFO]: Created: 1024x1024x2 minecraft:textures/atlas/blocks.png-atlas
-[19:26:07] [Render thread/INFO]: Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
-[19:26:07] [Render thread/INFO]: Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
-[19:26:07] [Render thread/INFO]: Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
-[19:26:07] [Render thread/INFO]: Created: 512x512x0 minecraft:textures/atlas/beds.png-atlas
-[19:26:07] [Render thread/INFO]: Created: 1024x512x0 minecraft:textures/atlas/items.png-atlas
-[19:26:07] [Render thread/INFO]: Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
-[19:26:07] [Render thread/INFO]: Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
-[19:26:07] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/signs.png-atlas
-[19:26:07] [Render thread/INFO]: Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
-[19:26:09] [Server thread/INFO]: Changing view distance to 8, from 16
-[19:26:09] [Server thread/INFO]: Changing simulation distance to 6, from 12
-[19:26:14] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-811.4988 pitch=14.100017)
-[19:26:15] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
-[19:26:16] [Server thread/INFO]: Saving and pausing game...
-[19:26:16] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
-[19:26:16] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
-[19:26:16] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
-[19:26:37] [Server thread/INFO]: Saving and pausing game...
-[19:26:37] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
-[19:26:37] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
-[19:26:37] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
-[19:26:46] [Server thread/INFO]: Saving and pausing game...
-[19:26:46] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
-[19:26:46] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
-[19:26:46] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
-[19:26:55] [Server thread/INFO]: Saving and pausing game...
-[19:26:55] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
-[19:26:55] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
-[19:26:55] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
-[19:27:17] [Server thread/INFO]: Saving and pausing game...
-[19:27:17] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
-[19:27:17] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
-[19:27:17] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
-[19:27:43] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-1309.649 pitch=18.150023)
-[19:27:45] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
-[19:27:46] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-1310.5492 pitch=17.850023)
-[19:27:49] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
-[19:27:52] [Server thread/INFO]: Saving and pausing game...
-[19:27:52] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
-[19:27:52] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
-[19:27:52] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
-[19:27:54] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-1518.8993 pitch=5.100023)
-[19:28:05] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
-[19:28:12] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-1730.25 pitch=13.950013)
-[19:28:12] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
-[19:28:32] [Server thread/INFO]: Saving and pausing game...
-[19:28:32] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
-[19:28:32] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
-[19:28:32] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
-[19:28:34] [Server thread/INFO]: Stopping server
-[19:28:34] [Server thread/INFO]: Saving players
-[19:28:34] [Server thread/INFO]: Dev lost connection: 연결 끊김
-[19:28:34] [Server thread/INFO]: Dev이(가) 게임을 떠났습니다
-[19:28:34] [Server thread/INFO]: Stopping singleplayer server as player logged out
-[19:28:34] [Server thread/INFO]: Saving worlds
-[19:28:34] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
-[19:28:35] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
-[19:28:35] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
-[19:28:35] [Server thread/INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
-[19:28:35] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
-[19:28:35] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
-[19:28:35] [Server thread/INFO]: ThreadedAnvilChunkStorage: All dimensions are saved
-[19:28:36] [Render thread/INFO]: Stopping!
+[20:18:15] [Render thread/INFO]: Loaded 1515 recipes
+[20:18:15] [Render thread/INFO]: Loaded 1617 advancements
+[20:18:15] [Server thread/INFO]: Starting integrated minecraft server version 26.1
+[20:18:15] [Server thread/INFO]: Generating keypair
+[20:18:16] [Server thread/INFO]: Loading 0 persistent chunks...
+[20:18:16] [Server thread/INFO]: 스폰 영역 준비 중: 16%
+[20:18:16] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:18:16] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:18:16] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:18:16] [Server thread/INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[20:18:16] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[20:18:16] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[20:18:16] [Server thread/INFO]: ThreadedAnvilChunkStorage: All dimensions are saved
+[20:18:17] [Server thread/INFO]: Loading 49 chunks for player spawn...
+[20:18:17] [Server thread/INFO]: 스폰 영역 준비 중: 16%
+[20:18:17] [Server thread/INFO]: Time elapsed: 860 ms
+[20:18:17] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] transformed net/minecraft/client/player/KeyboardInput.tick [H8]
+[20:18:18] [Server thread/INFO]: Dev[local:E:1d8f7794] logged in with entity id 28 at (18.135466496278422, 90.0, -7.127257815107429)
+[20:18:18] [Server thread/INFO]: Dev이(가) 게임에 참여했습니다
+[20:18:18] [Render thread/INFO]: Loaded 12 advancements
+[20:18:18] [Server thread/INFO]: Changing view distance to 8, from 10
+[20:18:18] [Server thread/INFO]: Changing simulation distance to 6, from 0
+[20:18:18] [Render thread/INFO]: Resizing Dynamic Transforms UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
+[20:18:18] [Render thread/INFO]: Resizing Dynamic Transforms UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
+[20:18:18] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 2 reached during a single frame. New capacity will be 8.
+[20:18:18] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
+[20:18:19] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 16 reached during a single frame. New capacity will be 32.
+[20:18:19] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 32 reached during a single frame. New capacity will be 64.
+[20:18:19] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 64 reached during a single frame. New capacity will be 128.
+[20:18:20] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 128 reached during a single frame. New capacity will be 256.
+[20:18:22] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] classloaders - Minecraft=jdk.internal.loader.ClassLoaders$AppClassLoader@2a139a55 Hooks=jdk.internal.loader.ClassLoaders$AppClassLoader@2a139a55
+[20:18:22] [Server thread/INFO]: Saving and pausing game...
+[20:18:22] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:18:22] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:18:22] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:18:32] [Server thread/INFO]: Saving and pausing game...
+[20:18:32] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:18:32] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:18:32] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:39:58] [Server thread/INFO]: [Not Secure] <Dev> 40,500
+[20:39:58] [Render thread/INFO]: [System] [CHAT] <Dev> 40,500
+[20:40:00] [Render thread/INFO]: Resizing Chunk Sections UBO, capacity limit of 256 reached during a single frame. New capacity will be 512.
+[20:40:02] [Server thread/INFO]: Saving and pausing game...
+[20:40:02] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:40:02] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:40:02] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:40:09] [Server thread/INFO]: Saving and pausing game...
+[20:40:09] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:40:09] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:40:09] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:40:37] [Server thread/INFO]: Saving and pausing game...
+[20:40:37] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:40:37] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:40:37] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:40:39] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-1125.0015 pitch=21.299957)
+[20:40:41] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
+[20:41:13] [Server thread/INFO]: Saving and pausing game...
+[20:41:13] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:41:13] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:41:13] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:41:48] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-2142.9036 pitch=19.499945)
+[20:41:52] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
+[20:41:55] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-2347.3528 pitch=21.149921)
+[20:42:35] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
+[20:43:06] [Render thread/INFO]: Loaded 23 advancements
+[20:43:11] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-3059.4006 pitch=12.599891)
+[20:43:40] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
+[20:43:43] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-3376.7986 pitch=26.99989)
+[20:43:53] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
+[20:43:55] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-3468.2986 pitch=3.2998867)
+[20:43:55] [Server thread/INFO]: Saving and pausing game...
+[20:43:55] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:43:55] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:43:55] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:50:03] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
+[20:50:13] [Server thread/INFO]: Saving and pausing game...
+[20:50:13] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:50:13] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:50:13] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:50:20] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-4200.446 pitch=0.44987887)
+[20:50:21] [Server thread/INFO]: Saving and pausing game...
+[20:50:21] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:50:21] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:50:21] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:50:24] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
+[20:50:55] [Server thread/INFO]: Saving and pausing game...
+[20:50:55] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:50:55] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:50:55] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:51:52] [Server thread/INFO]: Saving and pausing game...
+[20:51:52] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:51:52] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:51:52] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:51:55] [Server thread/INFO]: Saving and pausing game...
+[20:51:55] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:51:55] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:51:55] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:52:02] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-4890.149 pitch=8.9998665)
+[20:52:02] [Server thread/INFO]: Saving and pausing game...
+[20:52:02] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:52:02] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:52:02] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:52:33] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
+[20:53:07] [Server thread/INFO]: Saving and pausing game...
+[20:53:07] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:53:07] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:53:07] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:53:44] [Server thread/INFO]: Saving and pausing game...
+[20:53:44] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:53:44] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:53:44] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:53:56] [Server thread/INFO]: Saving and pausing game...
+[20:53:56] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:53:56] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:53:56] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:54:42] [Render thread/INFO]: Resizing Dynamic Transforms UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
+[20:55:18] [Server thread/INFO]: Saving and pausing game...
+[20:55:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:55:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:55:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:57:03] [Server thread/INFO]: Saving and pausing game...
+[20:57:03] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[20:57:03] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[20:57:03] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[20:57:33] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-7428.121 pitch=20.549788)
+[21:00:02] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
+[21:00:39] [Server thread/INFO]: Saving and pausing game...
+[21:00:39] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[21:00:39] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[21:00:39] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[21:01:09] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-8157.415 pitch=15.899784)
+[21:01:34] [Server thread/INFO]: Saving and pausing game...
+[21:01:34] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[21:01:34] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[21:01:34] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[21:01:36] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
+[21:01:45] [Server thread/INFO]: Saving and pausing game...
+[21:01:45] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[21:01:45] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[21:01:45] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[21:01:46] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode ON (yaw=-8540.662 pitch=19.949795)
+[21:01:46] [Server thread/INFO]: Saving and pausing game...
+[21:01:46] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[21:01:46] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[21:01:46] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[21:01:47] [Server thread/INFO]: Saving and pausing game...
+[21:01:47] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[21:01:47] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[21:01:47] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[21:01:48] [Server thread/INFO]: Saving and pausing game...
+[21:01:48] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[21:01:48] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[21:01:48] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[21:01:59] [Render thread/INFO]: [STDOUT]: [DonglelandCore] [INFO] photo mode OFF
+[21:03:43] [Server thread/INFO]: Saving and pausing game...
+[21:03:43] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[21:03:43] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[21:03:43] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[21:03:53] [Server thread/INFO]: Saving and pausing game...
+[21:03:53] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[21:03:53] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[21:03:53] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[21:36:17] [Server thread/INFO]: Saving and pausing game...
+[21:36:17] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[21:36:17] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[21:36:17] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[21:36:17] [Server thread/INFO]: Stopping server
+[21:36:17] [Server thread/INFO]: Saving players
+[21:36:17] [Server thread/INFO]: Dev lost connection: 연결 끊김
+[21:36:17] [Server thread/INFO]: Dev이(가) 게임을 떠났습니다
+[21:36:17] [Server thread/INFO]: Stopping singleplayer server as player logged out
+[21:36:17] [Server thread/INFO]: Saving worlds
+[21:36:17] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:overworld
+[21:36:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_end
+[21:36:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[새로운 세계]'/minecraft:the_nether
+[21:36:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[21:36:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[21:36:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[21:36:18] [Server thread/INFO]: ThreadedAnvilChunkStorage: All dimensions are saved
+[21:36:18] [Render thread/INFO]: Stopping!

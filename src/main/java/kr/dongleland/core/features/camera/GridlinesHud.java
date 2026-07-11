@@ -15,6 +15,9 @@ public final class GridlinesHud {
         if (!PhotoModeController.isActive() || !PhotoModeController.isGridlines()) {
             return;
         }
+        if (ScreenshotService.isSuppressingGridlines()) {
+            return; // 촬영 프레임에서는 구도선 제외 (사진에 안 찍히게)
+        }
         Minecraft mc = Minecraft.getInstance();
         if (mc == null) {
             return;

@@ -21,7 +21,7 @@ public final class AgentMain {
             CoreLog.info("agent starting (DonglelandCore 0.2.0, target MC 26.1)");
             Config.get(); // 조기 로드 + 폴백(실패해도 기본값)
             inst.addTransformer(new CoreTransformer());
-            CoreLog.info("agent loaded - targets (active: H1,H2,H3,H4,H5,H6,H7,H8,H9)");
+            CoreLog.info("agent loaded - targets (active: H1,H2,H3,H4,H5,H6,H7,H8,H9,H10)");
         } catch (Throwable t) {
             // 게임은 순정으로 떠야 한다.
             try {

@@ -67,8 +67,8 @@ public final class Hooks {
                 return false;
             }
 
-            // 포토 모드 토글(누름), 소비하지 않음.
-            if (action == GLFW_PRESS && key == photoToggleGlfwKey()) {
+            // 셀프 카메라 토글(누름), 소비하지 않음. (바닐라 조작 설정에서 리바인딩 가능)
+            if (action == GLFW_PRESS && KeyBindings.matchesPhotoToggle(event)) {
                 PhotoModeController.toggle();
                 return false;
             }
@@ -79,8 +79,8 @@ public final class Hooks {
                 return false;
             }
 
-            // 퀵메뉴: 누름 && 인게임 && screen==null → 열고 소비.
-            if (action == GLFW_PRESS && key == quickmenuGlfwKey()) {
+            // 퀵메뉴: 누름 && 인게임 && screen==null → 열고 소비. (바닐라 조작 설정에서 리바인딩 가능)
+            if (action == GLFW_PRESS && KeyBindings.matchesQuickmenu(event)) {
                 Minecraft mc = Minecraft.getInstance();
                 if (mc == null || mc.player == null || mc.level == null) {
                     return false; // 인게임 아님
@@ -216,7 +216,7 @@ public final class Hooks {
     public static boolean onMouseButton(long window, MouseButtonInfo info, int action) {
         try {
             if (info != null && info.button() == GLFW_MOUSE_BUTTON_MIDDLE && action == GLFW_PRESS) {
-                ScreenshotService.take();
+                ScreenshotService.request(); // 다음 프레임에 구도선 없이 촬영
                 return true; // 소비
             }
             return false;
@@ -226,11 +226,15 @@ public final class Hooks {
         }
     }
 
-    /** H2 — {@code Minecraft.tick} TAIL. 타이머 갱신 + 포토 모드 관전자 자동 해제. */
+    /** H2 — {@code Minecraft.tick} TAIL. 타이머 갱신 + 셀프 카메라 관전자 자동 해제 + 키바인딩 등록/감시. */
     public static void onClientTick() {
         try {
             TimerService.update();
             PhotoModeController.tick();
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null) {
+                KeyBindings.tick(mc);
+            }
         } catch (Throwable t) {
             CoreLog.error("onClientTick failed", t);
         }
@@ -239,10 +243,20 @@ public final class Hooks {
     /** H3 — {@code Gui.extractRenderState} TAIL. 타이머 HUD + 포토 모드 구도선. */
     public static void onHudRender(GuiGraphicsExtractor graphics) {
         try {
+            ScreenshotService.beforeHudExtract(); // 예약 촬영이 있으면 이 프레임 구도선 억제
             TimerHud.render(graphics);
             GridlinesHud.render(graphics);
         } catch (Throwable t) {
             CoreLog.error("onHudRender failed", t);
+        }
+    }
+
+    /** H10 — {@code GameRenderer.render} TAIL. 프레임 끝: 예약된 스크린샷을 캡처(구도선 없는 프레임). */
+    public static void onFrameEnd() {
+        try {
+            ScreenshotService.afterFrame();
+        } catch (Throwable t) {
+            CoreLog.error("onFrameEnd failed", t);
         }
     }
 

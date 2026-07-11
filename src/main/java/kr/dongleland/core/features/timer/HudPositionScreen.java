@@ -1,7 +1,7 @@
 package kr.dongleland.core.features.timer;
 
 import kr.dongleland.core.Config;
-import kr.dongleland.core.Hooks;
+import kr.dongleland.core.KeyBindings;
 import kr.dongleland.core.features.CoreScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -96,7 +96,7 @@ public final class HudPositionScreen extends CoreScreen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         try {
-            if (event.key() == Hooks.quickmenuGlfwKey()) { // C → 설정 복귀
+            if (KeyBindings.matchesQuickmenu(event)) { // C(리바인드 가능) → 설정 복귀
                 onClose();
                 return true;
             }

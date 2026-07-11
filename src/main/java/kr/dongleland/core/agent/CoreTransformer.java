@@ -31,6 +31,7 @@ public final class CoreTransformer implements ClassFileTransformer {
     private static final String CAMERA = "net/minecraft/client/Camera";
     private static final String MOUSE_HANDLER = "net/minecraft/client/MouseHandler";
     private static final String KEYBOARD_INPUT = "net/minecraft/client/player/KeyboardInput";
+    private static final String GAME_RENDERER = "net/minecraft/client/renderer/GameRenderer";
 
     @Override
     public byte[] transform(ClassLoader loader, String className, Class<?> classBeingRedefined,
@@ -88,6 +89,13 @@ public final class CoreTransformer implements ClassFileTransformer {
                     byte[] out = injectTailCallWithSelf(classfileBuffer, "tick", "()V",
                         HOOKS, "onMovementInput", KEYBOARD_INPUT);
                     CoreLog.info("transformed " + KEYBOARD_INPUT + ".tick [H8]");
+                    return out;
+                }
+                case GAME_RENDERER -> {
+                    // H10: render TAIL — 프레임 끝(스크린샷 캡처 지점).
+                    byte[] out = injectTailCall(classfileBuffer, "render",
+                        "(Lnet/minecraft/client/DeltaTracker;Z)V", HOOKS, "onFrameEnd", "()V", List.of());
+                    CoreLog.info("transformed " + GAME_RENDERER + ".render [H10]");
                     return out;
                 }
                 default -> {

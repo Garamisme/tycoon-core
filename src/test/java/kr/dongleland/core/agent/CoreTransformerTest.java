@@ -236,6 +236,11 @@ class CoreTransformerTest {
         assertRealTransform("net/minecraft/client/player/KeyboardInput", "onMovementInput");
     }
 
+    @Test
+    void realGameRendererRenderGetsFrameEndHook() throws Exception {
+        assertRealTransform("net/minecraft/client/renderer/GameRenderer", "onFrameEnd");
+    }
+
     // ---- R1: 시그니처 불일치 시 원본 바이트 그대로(기능만 비활성) ----
 
     @Test

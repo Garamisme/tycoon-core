@@ -1,6 +1,6 @@
 package kr.dongleland.core.features.quickmenu;
 
-import kr.dongleland.core.Hooks;
+import kr.dongleland.core.KeyBindings;
 import kr.dongleland.core.features.CoreScreen;
 import kr.dongleland.core.features.calc.CalcScreen;
 import kr.dongleland.core.features.camera.CameraScreen;
@@ -39,7 +39,7 @@ public final class QuickMenuScreen extends CoreScreen {
             .bounds(left, y, btnW, btnH).build());
         addRenderableWidget(Button.builder(Component.literal("타이머"), b -> openTimer())
             .bounds(left + (btnW + gap), y, btnW, btnH).build());
-        addRenderableWidget(Button.builder(Component.literal("카메라"), b -> openCamera())
+        addRenderableWidget(Button.builder(Component.literal("셀프 카메라"), b -> openCamera())
             .bounds(left + 2 * (btnW + gap), y, btnW, btnH).build());
     }
 
@@ -67,7 +67,7 @@ public final class QuickMenuScreen extends CoreScreen {
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
         try {
-            if (key == Hooks.quickmenuGlfwKey()) {
+            if (KeyBindings.matchesQuickmenu(event)) {
                 onClose();
                 return true;
             }

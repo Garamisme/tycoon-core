@@ -9,8 +9,9 @@ public final class TimerService {
 
     public enum State { IDLE, RUNNING, PAUSED, FINISHED }
 
-    private static final long BLINK_NANOS = 3_000_000_000L;
+    private static final long BLINK_NANOS = 5_000_000_000L;   // 종료 후 점멸·알림 지속 시간
     private static final long BLINK_PERIOD = 250_000_000L;
+    private static final long SOUND_REPEAT = 1_000_000_000L;  // 알림음 반복 간격
 
     private static State state = State.IDLE;
     private static boolean countdown = true;
@@ -21,6 +22,7 @@ public final class TimerService {
     private static long startNanos;        // stopwatch RUNNING: 시작 시각
     private static long elapsedAtPause;    // stopwatch PAUSED: 경과 나노초
     private static long finishedAtNanos;   // FINISHED 전이 시각 (점멸 기준)
+    private static long lastSoundNanos;    // 마지막 알림음 시각 (5초간 1초 간격 반복)
 
     private TimerService() {
     }
@@ -75,18 +77,24 @@ public final class TimerService {
     }
 
     /**
-     * H2에서 매 틱 호출. FINISHED 전이는 여기서 <b>1회만</b> 일어나며 종료음도 그 시점에만 울린다.
-     * FINISHED 후 점멸 3초가 지나면 자동으로 IDLE로 정리해 HUD가 계속 남지 않게 한다.
+     * H2에서 매 틱 호출. FINISHED 전이 후 5초간 알림음을 1초 간격으로 반복하고 HUD를 점멸시키며,
+     * 5초가 지나면 자동으로 IDLE로 정리해 HUD가 계속 남지 않게 한다.
      */
     public static synchronized void update() {
         long now = System.nanoTime();
         if (state == State.RUNNING && countdown && now >= endNanos) {
             state = State.FINISHED;
             finishedAtNanos = now;
-            TimerSound.playFinish(); // 전이 시점 1회
-        } else if (state == State.FINISHED && now - finishedAtNanos > BLINK_NANOS) {
-            state = State.IDLE; // 점멸 종료 후 HUD 자동 제거
-            lastDuration = 0;
+            lastSoundNanos = now;
+            TimerSound.playFinish();
+        } else if (state == State.FINISHED) {
+            if (now - finishedAtNanos > BLINK_NANOS) {
+                state = State.IDLE; // 알림 종료 후 HUD 자동 제거
+                lastDuration = 0;
+            } else if (now - lastSoundNanos >= SOUND_REPEAT) {
+                lastSoundNanos = now;
+                TimerSound.playFinish(); // 5초간 1초 간격 반복
+            }
         }
     }
 
