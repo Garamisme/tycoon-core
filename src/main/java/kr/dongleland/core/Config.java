@@ -30,6 +30,8 @@ public final class Config {
         public String hudCorner = "TOP_RIGHT";
         public boolean sound = true;
         public String soundId = "block.note_block.bell";
+        public boolean hudEnabled = true;
+        public double hudOpacity = 1.0; // 0.1 ~ 1.0
     }
 
     public static final class Calc {

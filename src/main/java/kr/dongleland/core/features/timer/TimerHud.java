@@ -14,6 +14,9 @@ public final class TimerHud {
     }
 
     public static void render(GuiGraphicsExtractor graphics) {
+        if (!Config.get().timer.hudEnabled) {
+            return;
+        }
         if (!TimerService.visibleOnHud() || TimerService.blinkHidden()) {
             return;
         }
@@ -49,8 +52,13 @@ public final class TimerHud {
             }
         }
 
-        int color = TimerService.state() == TimerService.State.FINISHED ? 0xFFFF5555 : 0xFFFFFFFF;
-        graphics.text(font, text, x, y, color);
+        int rgb = TimerService.state() == TimerService.State.FINISHED ? 0xFF5555 : 0xFFFFFF;
+        int alpha = (int) Math.round(clampOpacity(Config.get().timer.hudOpacity) * 255.0);
+        graphics.text(font, text, x, y, (alpha << 24) | rgb);
+    }
+
+    private static double clampOpacity(double v) {
+        return Math.max(0.1, Math.min(1.0, v));
     }
 
     static String format(long nanos) {
