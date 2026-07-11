@@ -2,6 +2,7 @@ package kr.dongleland.core;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import java.lang.reflect.Field;
+import kr.dongleland.core.features.camera.GridlinesHud;
 import kr.dongleland.core.features.camera.PhotoModeController;
 import kr.dongleland.core.features.camera.ScreenshotService;
 import kr.dongleland.core.features.camera.ZoomController;
@@ -13,6 +14,10 @@ import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.player.ClientInput;
+import net.minecraft.client.player.KeyboardInput;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.phys.Vec2;
 
 /**
  * ASM이 삽입하는 정적 호출의 진입점 전집합. <b>모든 메서드는 body 전체를 try-catch로 감싸고
@@ -29,11 +34,14 @@ public final class Hooks {
     private static volatile int quickmenuKeyCache = Integer.MIN_VALUE;
     private static volatile int zoomKeyCache = Integer.MIN_VALUE;
     private static volatile int photoKeyCache = Integer.MIN_VALUE;
+    private static volatile int gridlinesKeyCache = Integer.MIN_VALUE;
     private static volatile boolean loggedClassloaders = false;
 
     private static Field accumulatedDX;
     private static Field accumulatedDY;
     private static boolean reflectionInitialized = false;
+    private static Field moveVectorField;
+    private static boolean moveReflectionInitialized = false;
 
     private Hooks() {
     }
@@ -62,6 +70,12 @@ public final class Hooks {
             // 포토 모드 토글(누름), 소비하지 않음.
             if (action == GLFW_PRESS && key == photoToggleGlfwKey()) {
                 PhotoModeController.toggle();
+                return false;
+            }
+
+            // 구도선 토글(포토 모드 중 G), 소비하지 않음.
+            if (action == GLFW_PRESS && key == gridlinesGlfwKey() && PhotoModeController.isActive()) {
+                PhotoModeController.toggleGridlines();
                 return false;
             }
 
@@ -170,6 +184,34 @@ public final class Hooks {
         }
     }
 
+    private static void initMoveReflection() {
+        if (moveReflectionInitialized) {
+            return;
+        }
+        moveReflectionInitialized = true;
+        try {
+            moveVectorField = ClientInput.class.getDeclaredField("moveVector");
+            moveVectorField.setAccessible(true);
+        } catch (Throwable t) {
+            CoreLog.error("moveVector field reflection failed", t);
+        }
+    }
+
+    /** 구도선 토글 키의 GLFW 코드 (설정값 "key.keyboard.g" 등을 1회 해석·캐시). */
+    public static int gridlinesGlfwKey() {
+        int c = gridlinesKeyCache;
+        if (c == Integer.MIN_VALUE) {
+            try {
+                c = InputConstants.getKey(Config.get().keys.gridlines).getValue();
+            } catch (Throwable t) {
+                CoreLog.error("gridlines key resolve failed, defaulting to G(71)", t);
+                c = 71; // GLFW_KEY_G
+            }
+            gridlinesKeyCache = c;
+        }
+        return c;
+    }
+
     /** H9 — {@code MouseHandler.onButton} HEAD. 휠(가운데) 클릭 = 스크린샷, 소비(픽블록 방지). */
     public static boolean onMouseButton(long window, MouseButtonInfo info, int action) {
         try {
@@ -194,12 +236,47 @@ public final class Hooks {
         }
     }
 
-    /** H3 — {@code Gui.extractRenderState} TAIL. 타이머 HUD 오버레이. */
+    /** H3 — {@code Gui.extractRenderState} TAIL. 타이머 HUD + 포토 모드 구도선. */
     public static void onHudRender(GuiGraphicsExtractor graphics) {
         try {
             TimerHud.render(graphics);
+            GridlinesHud.render(graphics);
         } catch (Throwable t) {
             CoreLog.error("onHudRender failed", t);
+        }
+    }
+
+    /** H8 — {@code KeyboardInput.tick} TAIL. 포토 모드 중 WASD 이동을 카메라 기준으로 회전. */
+    public static void onMovementInput(KeyboardInput self) {
+        try {
+            if (!PhotoModeController.isActive() || self == null) {
+                return;
+            }
+            Minecraft mc = Minecraft.getInstance();
+            if (mc == null || mc.player == null) {
+                return;
+            }
+            LocalPlayer player = mc.player;
+            // R6: 수영/엘리트라/탈것 상태에서는 바이패스(바닐라 이동)
+            if (player.isSwimming() || player.isFallFlying() || player.isPassenger()) {
+                return;
+            }
+            initMoveReflection();
+            if (moveVectorField == null) {
+                return;
+            }
+            Vec2 v = (Vec2) moveVectorField.get(self);
+            if (v == null || (v.x == 0f && v.y == 0f)) {
+                return;
+            }
+            double delta = Math.toRadians(PhotoModeController.camYaw() - player.getYRot());
+            double cos = Math.cos(delta);
+            double sin = Math.sin(delta);
+            float nx = (float) (v.x * cos - v.y * sin);
+            float ny = (float) (v.x * sin + v.y * cos);
+            moveVectorField.set(self, new Vec2(nx, ny));
+        } catch (Throwable t) {
+            CoreLog.error("onMovementInput failed", t);
         }
     }
 

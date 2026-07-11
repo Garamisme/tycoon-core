@@ -35,4 +35,11 @@ public final class TestHook {
         selfSeen = (self != null);
         return consume;
     }
+
+    public static volatile boolean tailSelfSeen = false;
+
+    /** tail-with-self(H8) 테스트용. self는 Object로(로더 제약 회피). */
+    public static void tailSelfHook(Object self, long window, int action, Object event) {
+        tailSelfSeen = (self != null);
+    }
 }

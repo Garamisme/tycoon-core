@@ -30,6 +30,7 @@ public final class CoreTransformer implements ClassFileTransformer {
     private static final String GUI_GRAPHICS_EXTRACTOR = "net/minecraft/client/gui/GuiGraphicsExtractor";
     private static final String CAMERA = "net/minecraft/client/Camera";
     private static final String MOUSE_HANDLER = "net/minecraft/client/MouseHandler";
+    private static final String KEYBOARD_INPUT = "net/minecraft/client/player/KeyboardInput";
 
     @Override
     public byte[] transform(ClassLoader loader, String className, Class<?> classBeingRedefined,
@@ -80,6 +81,13 @@ public final class CoreTransformer implements ClassFileTransformer {
                     out = injectHeadInterceptWithSelf(out, "turnPlayer", "(D)V",
                         HOOKS, "onTurnPlayer", MOUSE_HANDLER);
                     CoreLog.info("transformed " + MOUSE_HANDLER + ".onScroll[H7] + onButton[H9] + turnPlayer[H6]");
+                    return out;
+                }
+                case KEYBOARD_INPUT -> {
+                    // H8: tick TAIL — 계산된 moveVector 를 포토 모드 시 카메라 기준으로 재매핑.
+                    byte[] out = injectTailCallWithSelf(classfileBuffer, "tick", "()V",
+                        HOOKS, "onMovementInput", KEYBOARD_INPUT);
+                    CoreLog.info("transformed " + KEYBOARD_INPUT + ".tick [H8]");
                     return out;
                 }
                 default -> {
@@ -227,6 +235,49 @@ public final class CoreTransformer implements ClassFileTransformer {
             if (opcode == Opcodes.RETURN) { // void 메서드의 반환 직전
                 for (ArgLoad a : args) {
                     mv.visitVarInsn(a.opcode(), a.slot());
+                }
+                mv.visitMethodInsn(Opcodes.INVOKESTATIC, hookOwner, hookName, hookDesc, false);
+            }
+            super.visitInsn(opcode);
+        }
+    }
+
+    /** TAIL 관찰 + this 전달 (H8: KeyboardInput.tick 종료 후 moveVector 재매핑). */
+    static byte[] injectTailCallWithSelf(byte[] input, String targetMethod, String targetDesc,
+                                         String hookOwner, String hookName, String selfInternalName) {
+        Type[] args = Type.getArgumentTypes(targetDesc);
+        StringBuilder desc = new StringBuilder("(L").append(selfInternalName).append(";");
+        for (Type a : args) {
+            desc.append(a.getDescriptor());
+        }
+        desc.append(")V");
+        String hookDesc = desc.toString();
+        return rewrite(input, targetMethod, targetDesc, mv ->
+            new TailInjectorWithSelf(mv, hookOwner, hookName, hookDesc, args));
+    }
+
+    private static final class TailInjectorWithSelf extends MethodVisitor {
+        private final String hookOwner;
+        private final String hookName;
+        private final String hookDesc;
+        private final Type[] args;
+
+        TailInjectorWithSelf(MethodVisitor mv, String hookOwner, String hookName, String hookDesc, Type[] args) {
+            super(Opcodes.ASM9, mv);
+            this.hookOwner = hookOwner;
+            this.hookName = hookName;
+            this.hookDesc = hookDesc;
+            this.args = args;
+        }
+
+        @Override
+        public void visitInsn(int opcode) {
+            if (opcode == Opcodes.RETURN) {
+                mv.visitVarInsn(Opcodes.ALOAD, 0); // this
+                int slot = 1;
+                for (Type a : args) {
+                    mv.visitVarInsn(a.getOpcode(Opcodes.ILOAD), slot);
+                    slot += a.getSize();
                 }
                 mv.visitMethodInsn(Opcodes.INVOKESTATIC, hookOwner, hookName, hookDesc, false);
             }

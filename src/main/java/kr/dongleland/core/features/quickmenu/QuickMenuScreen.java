@@ -2,6 +2,7 @@ package kr.dongleland.core.features.quickmenu;
 
 import kr.dongleland.core.Hooks;
 import kr.dongleland.core.features.calc.CalcScreen;
+import kr.dongleland.core.features.camera.CameraScreen;
 import kr.dongleland.core.features.timer.TimerScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -51,7 +52,7 @@ public final class QuickMenuScreen extends Screen {
     }
 
     private void openCamera() {
-        Minecraft.getInstance().setScreen(new PlaceholderScreen(Component.literal("카메라"), this));
+        Minecraft.getInstance().setScreen(new CameraScreen(this));
     }
 
     @Override

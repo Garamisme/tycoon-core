@@ -205,6 +205,36 @@ class CoreTransformerTest {
         assertRealTransform("net/minecraft/client/MouseHandler", "onTurnPlayer");
     }
 
+    // ---- H8 tail-with-self ----
+
+    @Test
+    void tailWithSelfVerifiesAndRunsAfterBody() throws Exception {
+        byte[] original = readResource("/" + SYN_INTERNAL + ".class");
+        byte[] transformed = CoreTransformer.injectTailCallWithSelf(
+            original, "syn", "(JILjava/lang/Object;)V", HOOK_INTERNAL, "tailSelfHook", "java/lang/Object");
+
+        StringWriter sw = new StringWriter();
+        CheckClassAdapter.verify(new ClassReader(transformed), false, new PrintWriter(sw));
+        assertEquals("", sw.toString().trim(), "bytecode verification errors:\n" + sw);
+
+        SingleClassLoader loader = new SingleClassLoader(getClass().getClassLoader(), SYN_NAME, transformed);
+        Class<?> c = loader.loadClass(SYN_NAME);
+        Object instance = c.getDeclaredConstructor().newInstance();
+        Method syn = c.getMethod("syn", long.class, int.class, Object.class);
+        Field trace = c.getField("trace");
+
+        TestHook.tailSelfSeen = false;
+        syn.invoke(instance, 0L, 2, "y");
+
+        assertTrue(TestHook.tailSelfSeen, "self passed to tail hook");
+        assertEquals("01x", trace.get(instance), "original body runs, tail after");
+    }
+
+    @Test
+    void realKeyboardInputTickGetsTailWithSelf() throws Exception {
+        assertRealTransform("net/minecraft/client/player/KeyboardInput", "onMovementInput");
+    }
+
     private void assertRealTransform(String internalName, String expectedHook) throws Exception {
         Path jar = Path.of("minecraft/client-26.1.jar");
         assumeTrue(Files.exists(jar), "client jar not downloaded; run downloadMinecraft");

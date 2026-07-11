@@ -1,5 +1,6 @@
 package kr.dongleland.core.features.camera;
 
+import kr.dongleland.core.Config;
 import kr.dongleland.core.CoreLog;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -22,6 +23,7 @@ public final class PhotoModeController {
     private static volatile float camYaw = 0f;
     private static volatile float camPitch = 0f;
     private static volatile float orbitDistance = 4.0f;
+    private static volatile boolean gridlines = false;
 
     private static CameraType savedCameraType = CameraType.FIRST_PERSON;
     private static boolean savedHideGui = false;
@@ -43,6 +45,14 @@ public final class PhotoModeController {
 
     public static float orbitDistance() {
         return orbitDistance;
+    }
+
+    public static boolean isGridlines() {
+        return gridlines;
+    }
+
+    public static void toggleGridlines() {
+        gridlines = !gridlines;
     }
 
     public static void toggle() {
@@ -71,6 +81,7 @@ public final class PhotoModeController {
         options.setCameraType(CameraType.THIRD_PERSON_BACK); // 3인칭 강제
         savedHideGui = options.hideGui;
         options.hideGui = true; // HUD 자동 숨김
+        gridlines = Config.get().photo.gridlinesDefault;
 
         active = true;
         CoreLog.info("photo mode ON (yaw=" + camYaw + " pitch=" + camPitch + ")");
