@@ -1,13 +1,14 @@
 package kr.dongleland.core.agent;
 
 import java.lang.instrument.Instrumentation;
+import kr.dongleland.core.Config;
+import kr.dongleland.core.CoreLog;
 
 /**
  * {@code -javaagent} 진입점.
  *
- * <p>Phase 0에서는 빌드 골격 검증을 위한 최소 구현만 둔다.
- * Phase 2에서 로그 초기화 / Config.load() / {@code inst.addTransformer(new CoreTransformer())}를
- * 추가하며, premain 전체를 try-catch로 감싸 실패 시에도 게임이 순정으로 뜨게 한다.
+ * <p>premain에서 예외가 새어 나가면 JVM이 기동 실패한다 — 따라서 <b>전체를 try-catch로 감싸고
+ * 실패 시 로그만 남기고 return</b> 한다(게임은 순정으로 뜬다).
  */
 public final class AgentMain {
 
@@ -15,6 +16,20 @@ public final class AgentMain {
     }
 
     public static void premain(String args, Instrumentation inst) {
-        System.out.println("[DonglelandCore] premain (skeleton)");
+        try {
+            CoreLog.init();
+            CoreLog.info("agent starting (DonglelandCore 0.2.0, target MC 26.1)");
+            Config.get(); // 조기 로드 + 폴백(실패해도 기본값)
+            inst.addTransformer(new CoreTransformer());
+            CoreLog.info("agent loaded — targets: 6 classes / 8 hooks (active this phase: H1)");
+        } catch (Throwable t) {
+            // 게임은 순정으로 떠야 한다.
+            try {
+                CoreLog.error("premain failed; continuing vanilla", t);
+            } catch (Throwable ignored) {
+                // 무시
+            }
+            System.err.println("[DonglelandCore] premain failed: " + t);
+        }
     }
 }

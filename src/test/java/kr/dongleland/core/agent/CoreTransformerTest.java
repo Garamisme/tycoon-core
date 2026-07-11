@@ -1,0 +1,146 @@
+package kr.dongleland.core.agent;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import java.io.InputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import kr.dongleland.core.testsupport.TestHook;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.util.CheckClassAdapter;
+
+class CoreTransformerTest {
+
+    private static final String SYN_NAME = "kr.dongleland.core.testsupport.SyntheticTarget";
+    private static final String SYN_INTERNAL = "kr/dongleland/core/testsupport/SyntheticTarget";
+    private static final String HOOK_INTERNAL = "kr/dongleland/core/testsupport/TestHook";
+
+    // ---- 합성 대상: 프레임 정합성(CheckClassAdapter) + 실제 로드/호출로 소비/통과 검증 ----
+
+    @Test
+    void injectedBytecodePassesVerifier() throws Exception {
+        byte[] original = readResource("/" + SYN_INTERNAL + ".class");
+        byte[] transformed = CoreTransformer.injectHeadIntercept(
+            original, "syn", "(JILjava/lang/Object;)V", HOOK_INTERNAL, "hook");
+
+        StringWriter sw = new StringWriter();
+        CheckClassAdapter.verify(new ClassReader(transformed), false, new PrintWriter(sw));
+        assertEquals("", sw.toString().trim(), "bytecode verification errors:\n" + sw);
+    }
+
+    @Test
+    void hookFalseRunsOriginalBody() throws Exception {
+        Class<?> c = defineTransformedSynthetic();
+        Object instance = c.getDeclaredConstructor().newInstance();
+        Method syn = c.getMethod("syn", long.class, int.class, Object.class);
+        Field trace = c.getField("trace");
+
+        TestHook.consume = false;
+        TestHook.lastAction = -999;
+        syn.invoke(instance, 0L, 3, "y");
+
+        assertEquals(3, TestHook.lastAction, "hook must receive the real action arg");
+        assertEquals("012x", trace.get(instance), "original body must run when hook returns false");
+    }
+
+    @Test
+    void hookTrueConsumesAndSkipsBody() throws Exception {
+        Class<?> c = defineTransformedSynthetic();
+        Object instance = c.getDeclaredConstructor().newInstance();
+        Method syn = c.getMethod("syn", long.class, int.class, Object.class);
+        Field trace = c.getField("trace");
+
+        TestHook.consume = true;
+        TestHook.lastAction = -999;
+        syn.invoke(instance, 0L, 3, "y");
+
+        assertEquals(3, TestHook.lastAction, "hook must still be called");
+        assertEquals("", trace.get(instance), "original body must be skipped when hook returns true");
+    }
+
+    private Class<?> defineTransformedSynthetic() throws Exception {
+        byte[] original = readResource("/" + SYN_INTERNAL + ".class");
+        byte[] transformed = CoreTransformer.injectHeadIntercept(
+            original, "syn", "(JILjava/lang/Object;)V", HOOK_INTERNAL, "hook");
+        SingleClassLoader loader =
+            new SingleClassLoader(getClass().getClassLoader(), SYN_NAME, transformed);
+        return loader.loadClass(SYN_NAME);
+    }
+
+    // ---- 실물 KeyboardHandler: 변환이 던지지 않고, 재파싱 가능하며, 훅 호출이 삽입됨 ----
+
+    @Test
+    void realKeyboardHandlerGetsHookInjected() throws Exception {
+        Path jar = Path.of("minecraft/client-26.1.jar");
+        assumeTrue(Files.exists(jar), "client jar not downloaded; run downloadMinecraft");
+
+        byte[] original = readJarEntry(jar, "net/minecraft/client/KeyboardHandler.class");
+        byte[] transformed = new CoreTransformer().transform(
+            null, "net/minecraft/client/KeyboardHandler", null, null, original);
+
+        assertNotNull(transformed, "transform must not return null for the target class");
+        new ClassReader(transformed); // 재파싱 가능(구조 정상) — 던지면 실패
+        String asText = new String(transformed, StandardCharsets.ISO_8859_1);
+        assertTrue(asText.contains("kr/dongleland/core/Hooks"), "Hooks owner must be in the constant pool");
+        assertTrue(asText.contains("onKeyPress"), "onKeyPress must be in the constant pool");
+    }
+
+    // ---- helpers ----
+
+    private byte[] readResource(String path) throws Exception {
+        try (InputStream in = getClass().getResourceAsStream(path)) {
+            assertNotNull(in, "test resource missing: " + path);
+            return in.readAllBytes();
+        }
+    }
+
+    private static byte[] readJarEntry(Path jar, String entry) throws Exception {
+        try (JarFile jf = new JarFile(jar.toFile())) {
+            JarEntry e = jf.getJarEntry(entry);
+            assertNotNull(e, "jar entry missing: " + entry);
+            try (InputStream in = jf.getInputStream(e)) {
+                return in.readAllBytes();
+            }
+        }
+    }
+
+    /** 변환된 바이트를 원본과 같은 이름으로 정의하는 로더. 그 외 이름은 부모에 위임. */
+    private static final class SingleClassLoader extends ClassLoader {
+        private final String name;
+        private final byte[] bytes;
+
+        SingleClassLoader(ClassLoader parent, String name, byte[] bytes) {
+            super(parent);
+            this.name = name;
+            this.bytes = bytes;
+        }
+
+        @Override
+        protected Class<?> loadClass(String n, boolean resolve) throws ClassNotFoundException {
+            synchronized (getClassLoadingLock(n)) {
+                if (n.equals(name)) {
+                    Class<?> c = findLoadedClass(n);
+                    if (c == null) {
+                        c = defineClass(n, bytes, 0, bytes.length);
+                    }
+                    if (resolve) {
+                        resolveClass(c);
+                    }
+                    return c;
+                }
+                return super.loadClass(n, resolve);
+            }
+        }
+    }
+}

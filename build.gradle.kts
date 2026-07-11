@@ -25,6 +25,7 @@ java {
 
 repositories {
     mavenCentral()
+    maven("https://libraries.minecraft.net") // Mojang 라이브러리(brigadier 등)
 }
 
 dependencies {
@@ -35,9 +36,18 @@ dependencies {
     // 비난독화 client.jar 를 컴파일 의존성으로만 사용 (레포 커밋 금지, downloadMinecraft 산출물)
     compileOnly(files(minecraftClientJar))
 
+    // gson: 런타임엔 Minecraft가 제공(26.1 라이브러리 2.13.2). 우리 jar엔 넣지 않는다.
+    compileOnly("com.google.code.gson:gson:2.13.2")
+    // Minecraft 클래스가 노출하는 라이브러리 타입(컴파일 전용, 런타임은 게임이 제공)
+    compileOnly("com.mojang:brigadier:1.3.10") // Component implements brigadier.Message
+
     testImplementation(platform("org.junit:junit-bom:5.14.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    // ASM 삽입 바이트코드의 오프라인 정합성 검증 (CheckClassAdapter)
+    testImplementation("org.ow2.asm:asm-util:9.10.1")
+    testImplementation("org.ow2.asm:asm:9.10.1")
+    testImplementation("org.ow2.asm:asm-tree:9.10.1")
 }
 
 tasks.test {
