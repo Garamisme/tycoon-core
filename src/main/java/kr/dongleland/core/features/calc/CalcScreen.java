@@ -11,6 +11,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -86,7 +87,15 @@ public final class CalcScreen extends CoreScreen {
             case "=" -> compute();
             default -> input.setValue(input.getValue() + label);
         }
-        setFocused(input); // 키패드 클릭 후에도 키보드 입력이 계속 되도록 EditBox 재포커스
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        boolean handled = super.mouseReleased(event);
+        // 컨테이너가 클릭된 버튼으로 옮긴 포커스를 여기서(모든 처리 후) 입력창으로 되돌린다.
+        // → 키패드 클릭 후에도 재클릭 없이 키보드 입력이 계속된다.
+        setFocused(input);
+        return handled;
     }
 
     private void compute() {
@@ -97,7 +106,6 @@ public final class CalcScreen extends CoreScreen {
         } else {
             errorText = r.errorMessage;
         }
-        setFocused(input);
     }
 
     private String format(BigDecimal value) {
