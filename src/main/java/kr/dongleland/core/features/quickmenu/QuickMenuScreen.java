@@ -1,18 +1,24 @@
 package kr.dongleland.core.features.quickmenu;
 
 import kr.dongleland.core.Hooks;
+import kr.dongleland.core.features.calc.CalcScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 /**
- * Phase 2 단계의 퀵메뉴 화면 — 제목 한 줄만 렌더하는 빈 Screen.
- * ESC(바닐라 기본) 또는 퀵메뉴 키(C)로 닫힌다. Phase 3에서 버튼 3개를 추가한다.
+ * 퀵메뉴 (C 키). 바닐라 Button 3개 가로 배열: [계산기] [타이머] [카메라].
+ * 1/2/3 단축키, ESC/C 로 닫힘. 각 버튼은 하위 Screen 으로 전환.
  */
 public final class QuickMenuScreen extends Screen {
+
+    private static final int GLFW_KEY_1 = 49;
+    private static final int GLFW_KEY_2 = 50;
+    private static final int GLFW_KEY_3 = 51;
 
     public QuickMenuScreen() {
         super(Component.literal("동글랜드 퀵메뉴"));
@@ -20,28 +26,67 @@ public final class QuickMenuScreen extends Screen {
 
     @Override
     protected void init() {
-        // Phase 3: [계산기] [타이머] [카메라] 버튼 추가.
+        int btnW = 80;
+        int btnH = 20;
+        int gap = 8;
+        int totalW = btnW * 3 + gap * 2;
+        int left = this.width / 2 - totalW / 2;
+        int y = this.height / 2 - btnH / 2;
+
+        addRenderableWidget(Button.builder(Component.literal("계산기"), b -> openCalc())
+            .bounds(left, y, btnW, btnH).build());
+        addRenderableWidget(Button.builder(Component.literal("타이머"), b -> openTimer())
+            .bounds(left + (btnW + gap), y, btnW, btnH).build());
+        addRenderableWidget(Button.builder(Component.literal("카메라"), b -> openCamera())
+            .bounds(left + 2 * (btnW + gap), y, btnW, btnH).build());
+    }
+
+    private void openCalc() {
+        Minecraft.getInstance().setScreen(new CalcScreen(this));
+    }
+
+    private void openTimer() {
+        Minecraft.getInstance().setScreen(new PlaceholderScreen(Component.literal("타이머"), this));
+    }
+
+    private void openCamera() {
+        Minecraft.getInstance().setScreen(new PlaceholderScreen(Component.literal("카메라"), this));
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        Font font = Minecraft.getInstance().font;
+        Font font = this.font;
         String title = getTitle().getString();
-        int x = this.width / 2 - font.width(title) / 2;
-        int y = this.height / 2 - font.lineHeight / 2;
-        graphics.text(font, title, x, y, 0xFFFFFFFF);
+        graphics.text(font, title, this.width / 2 - font.width(title) / 2, this.height / 2 - 40, 0xFFFFFFFF);
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        int key = event.key();
         try {
-            if (event.key() == Hooks.quickmenuGlfwKey()) {
+            if (key == Hooks.quickmenuGlfwKey()) {
                 onClose();
                 return true;
             }
         } catch (Throwable ignored) {
             // 폴백: 바닐라 키 처리로.
+        }
+        switch (key) {
+            case GLFW_KEY_1 -> {
+                openCalc();
+                return true;
+            }
+            case GLFW_KEY_2 -> {
+                openTimer();
+                return true;
+            }
+            case GLFW_KEY_3 -> {
+                openCamera();
+                return true;
+            }
+            default -> {
+            }
         }
         return super.keyPressed(event);
     }
