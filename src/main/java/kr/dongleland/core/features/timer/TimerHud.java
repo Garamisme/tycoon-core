@@ -13,11 +13,15 @@ public final class TimerHud {
     private TimerHud() {
     }
 
+    /** 렌더 여부 결정 (게임 의존 없음 — 단위 테스트 대상). */
+    static boolean shouldRender() {
+        return Config.get().timer.hudEnabled
+            && TimerService.visibleOnHud()
+            && !TimerService.blinkHidden();
+    }
+
     public static void render(GuiGraphicsExtractor graphics) {
-        if (!Config.get().timer.hudEnabled) {
-            return;
-        }
-        if (!TimerService.visibleOnHud() || TimerService.blinkHidden()) {
+        if (!shouldRender()) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();

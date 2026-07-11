@@ -4,14 +4,15 @@ import kr.dongleland.core.Config;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 /**
- * 타이머 화면. 시:분:초 EditBox + 프리셋(10초/10분/1시간, 채우기만) + 시작/스톱워치/일시정지·재개/리셋
- * + HUD 표시 on/off·투명도 조절. 타이머 상태는 {@link TimerService}가 백그라운드로 유지한다.
+ * 타이머 화면. 시:분:초 EditBox + 프리셋(10초/10분/1시간, <b>누적</b>) + 시작/스톱워치/일시정지·재개/리셋
+ * + HUD on/off 토글·투명도 드래그 슬라이더. 타이머 상태는 {@link TimerService}가 백그라운드로 유지한다.
  */
 public final class TimerScreen extends Screen {
 
@@ -45,13 +46,13 @@ public final class TimerScreen extends Screen {
         addRenderableWidget(minutes);
         addRenderableWidget(seconds);
 
-        // 프리셋 (채우기만 — 시작은 별도)
+        // 프리셋: 누를수록 누적 (시작은 별도)
         int py = top + 34;
-        addRenderableWidget(Button.builder(Component.literal("10초"), b -> preset(0, 0, 10))
+        addRenderableWidget(Button.builder(Component.literal("+10초"), b -> addPreset(10))
             .bounds(left, py, 60, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("10분"), b -> preset(0, 10, 0))
+        addRenderableWidget(Button.builder(Component.literal("+10분"), b -> addPreset(600))
             .bounds(left + 68, py, 60, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("1시간"), b -> preset(1, 0, 0))
+        addRenderableWidget(Button.builder(Component.literal("+1시간"), b -> addPreset(3600))
             .bounds(left + 136, py, 60, 20).build());
 
         // 컨트롤
@@ -65,15 +66,12 @@ public final class TimerScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("리셋"), b -> reset())
             .bounds(left + 104, cy + 24, 96, 20).build());
 
-        // HUD 설정
+        // HUD 설정: 토글 + 투명도 드래그 슬라이더
         int sy = top + 114;
         hudToggle = Button.builder(hudToggleLabel(), b -> toggleHud())
             .bounds(left, sy, 100, 20).build();
         addRenderableWidget(hudToggle);
-        addRenderableWidget(Button.builder(Component.literal("투명도 -"), b -> adjustOpacity(-0.1))
-            .bounds(left + 104, sy, 44, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("투명도 +"), b -> adjustOpacity(0.1))
-            .bounds(left + 152, sy, 44, 20).build());
+        addRenderableWidget(new OpacitySlider(left + 104, sy, 96, 20));
     }
 
     private EditBox numberField(int x, int y, int w) {
@@ -83,10 +81,16 @@ public final class TimerScreen extends Screen {
         return box;
     }
 
-    private void preset(int h, int m, int s) {
-        hours.setValue(Integer.toString(h));
-        minutes.setValue(Integer.toString(m));
-        seconds.setValue(Integer.toString(s));
+    /** 현재 필드에 초를 누적하고 시:분:초로 재분배(carry). */
+    private void addPreset(long addSeconds) {
+        long total = parse(hours) * 3600L + parse(minutes) * 60L + parse(seconds) + addSeconds;
+        setFields(total / 3600L, (total % 3600L) / 60L, total % 60L);
+    }
+
+    private void setFields(long h, long m, long s) {
+        hours.setValue(Long.toString(h));
+        minutes.setValue(Long.toString(m));
+        seconds.setValue(Long.toString(s));
     }
 
     private void start() {
@@ -105,12 +109,13 @@ public final class TimerScreen extends Screen {
         }
     }
 
-    /** 1단계: 실행 중이면 타이머 리셋(IDLE). 2단계: 이미 IDLE이면 입력값을 0으로 초기화. */
+    /** 1단계: 실행 중이면 타이머 리셋(IDLE). 2단계: 이미 IDLE이면 입력·표시를 0으로 완전 초기화. */
     private void reset() {
         if (TimerService.state() != TimerService.State.IDLE) {
             TimerService.reset();
         } else {
-            preset(0, 0, 0);
+            setFields(0, 0, 0);
+            TimerService.zero();
         }
     }
 
@@ -119,13 +124,6 @@ public final class TimerScreen extends Screen {
         c.timer.hudEnabled = !c.timer.hudEnabled;
         c.save();
         hudToggle.setMessage(hudToggleLabel());
-    }
-
-    private void adjustOpacity(double delta) {
-        Config c = Config.get();
-        double v = Math.max(0.1, Math.min(1.0, c.timer.hudOpacity + delta));
-        c.timer.hudOpacity = Math.round(v * 10.0) / 10.0;
-        c.save();
     }
 
     private Component hudToggleLabel() {
@@ -155,17 +153,37 @@ public final class TimerScreen extends Screen {
         graphics.text(f, "분", panelLeft + 72, fieldsY - 10, 0xFFAAAAAA);
         graphics.text(f, "초", panelLeft + 144, fieldsY - 10, 0xFFAAAAAA);
 
-        int opacityPct = (int) Math.round(Config.get().timer.hudOpacity * 100.0);
-        graphics.text(f, "투명도: " + opacityPct + "%", panelLeft, fieldsY + 138, 0xFFAAAAAA);
-
         String status = TimerService.state()
             + (TimerService.isCountdown() ? " (카운트다운) " : " (스톱워치) ")
             + TimerHud.format(TimerService.displayNanos());
-        graphics.text(f, status, panelLeft, fieldsY + 152, 0xFF55FF55);
+        graphics.text(f, status, panelLeft, fieldsY + 148, 0xFF55FF55);
     }
 
     @Override
     public void onClose() {
+        Config.get().save(); // 슬라이더 등 미저장분 확정
         Minecraft.getInstance().setScreen(parent);
+    }
+
+    /** 투명도 드래그 슬라이더. 슬라이더값 0..1 → 투명도 0.1..1.0 (리니어). */
+    private static final class OpacitySlider extends AbstractSliderButton {
+        OpacitySlider(int x, int y, int w, int h) {
+            super(x, y, w, h, Component.empty(), (Config.get().timer.hudOpacity - 0.1) / 0.9);
+            updateMessage();
+        }
+
+        private double opacity() {
+            return 0.1 + this.value * 0.9;
+        }
+
+        @Override
+        protected void updateMessage() {
+            setMessage(Component.literal("투명도: " + (int) Math.round(opacity() * 100.0) + "%"));
+        }
+
+        @Override
+        protected void applyValue() {
+            Config.get().timer.hudOpacity = opacity(); // 저장은 화면 닫을 때(onClose)
+        }
     }
 }

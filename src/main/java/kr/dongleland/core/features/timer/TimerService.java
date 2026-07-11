@@ -68,6 +68,12 @@ public final class TimerService {
         state = State.IDLE;
     }
 
+    /** 완전 초기화: IDLE + 표시 시간 0 (리셋 2단계의 두 번째). */
+    public static synchronized void zero() {
+        state = State.IDLE;
+        lastDuration = 0;
+    }
+
     /** H2에서 매 틱 호출. FINISHED 전이는 여기서 <b>1회만</b> 일어나며 종료음도 그 시점에만 울린다. */
     public static synchronized void update() {
         if (state == State.RUNNING && countdown && System.nanoTime() >= endNanos) {
