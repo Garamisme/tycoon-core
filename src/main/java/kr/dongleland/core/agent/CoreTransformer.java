@@ -68,7 +68,9 @@ public final class CoreTransformer implements ClassFileTransformer {
                 case MOUSE_HANDLER -> {
                     byte[] out = injectHeadIntercept(classfileBuffer, "onScroll", "(JDD)V",
                         HOOKS, "onScroll");
-                    CoreLog.info("transformed " + MOUSE_HANDLER + ".onScroll [H7]");
+                    out = injectHeadIntercept(out, "onButton",
+                        "(JLnet/minecraft/client/input/MouseButtonInfo;I)V", HOOKS, "onMouseButton");
+                    CoreLog.info("transformed " + MOUSE_HANDLER + ".onScroll [H7] + .onButton [H9]");
                     return out;
                 }
                 default -> {

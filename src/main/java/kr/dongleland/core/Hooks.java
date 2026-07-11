@@ -1,6 +1,7 @@
 package kr.dongleland.core;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import kr.dongleland.core.features.camera.ScreenshotService;
 import kr.dongleland.core.features.camera.ZoomController;
 import kr.dongleland.core.features.quickmenu.QuickMenuScreen;
 import kr.dongleland.core.features.timer.TimerHud;
@@ -8,6 +9,7 @@ import kr.dongleland.core.features.timer.TimerService;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 
 /**
  * ASM이 삽입하는 정적 호출의 진입점 전집합. <b>모든 메서드는 body 전체를 try-catch로 감싸고
@@ -19,6 +21,7 @@ public final class Hooks {
 
     private static final int GLFW_RELEASE = 0;
     private static final int GLFW_PRESS = 1;
+    private static final int GLFW_MOUSE_BUTTON_MIDDLE = 2;
 
     private static volatile int quickmenuKeyCache = Integer.MIN_VALUE;
     private static volatile int zoomKeyCache = Integer.MIN_VALUE;
@@ -84,6 +87,20 @@ public final class Hooks {
             return ZoomController.onScroll(yScroll);
         } catch (Throwable t) {
             CoreLog.error("onScroll failed", t);
+            return false; // 바닐라가 이기게
+        }
+    }
+
+    /** H9 — {@code MouseHandler.onButton} HEAD. 휠(가운데) 클릭 = 스크린샷, 소비(픽블록 방지). */
+    public static boolean onMouseButton(long window, MouseButtonInfo info, int action) {
+        try {
+            if (info != null && info.button() == GLFW_MOUSE_BUTTON_MIDDLE && action == GLFW_PRESS) {
+                ScreenshotService.take();
+                return true; // 소비
+            }
+            return false;
+        } catch (Throwable t) {
+            CoreLog.error("onMouseButton failed", t);
             return false; // 바닐라가 이기게
         }
     }

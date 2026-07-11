@@ -144,6 +144,11 @@ class CoreTransformerTest {
         assertRealTransform("net/minecraft/client/MouseHandler", "onScroll");
     }
 
+    @Test
+    void realMouseHandlerOnButtonGetsHeadIntercept() throws Exception {
+        assertRealTransform("net/minecraft/client/MouseHandler", "onMouseButton");
+    }
+
     private void assertRealTransform(String internalName, String expectedHook) throws Exception {
         Path jar = Path.of("minecraft/client-26.1.jar");
         assumeTrue(Files.exists(jar), "client jar not downloaded; run downloadMinecraft");
