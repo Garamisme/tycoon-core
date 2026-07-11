@@ -61,16 +61,25 @@ public final class CoreTransformer implements ClassFileTransformer {
                 }
                 case CAMERA -> {
                     byte[] out = injectReturnTransform(classfileBuffer, "calculateFov", "(F)F",
-                        HOOKS, "modifyFov");
-                    CoreLog.info("transformed " + CAMERA + ".calculateFov [H4]");
+                        HOOKS, "modifyFov"); // H4
+                    // H5: 포토 모드 절대각도 + 오빗 거리 (벽충돌 보정은 바닐라 그대로).
+                    out = injectArgRewrite(out, "setRotation", "(FF)V", List.of(
+                        new ArgRewrite(1, Type.FLOAT_TYPE, HOOKS, "photoYaw"),
+                        new ArgRewrite(2, Type.FLOAT_TYPE, HOOKS, "photoPitch")));
+                    out = injectArgRewrite(out, "getMaxZoom", "(F)F", List.of(
+                        new ArgRewrite(1, Type.FLOAT_TYPE, HOOKS, "photoOrbitDistance")));
+                    CoreLog.info("transformed " + CAMERA + ".calculateFov[H4] + setRotation/getMaxZoom[H5]");
                     return out;
                 }
                 case MOUSE_HANDLER -> {
                     byte[] out = injectHeadIntercept(classfileBuffer, "onScroll", "(JDD)V",
-                        HOOKS, "onScroll");
+                        HOOKS, "onScroll"); // H7
                     out = injectHeadIntercept(out, "onButton",
-                        "(JLnet/minecraft/client/input/MouseButtonInfo;I)V", HOOKS, "onMouseButton");
-                    CoreLog.info("transformed " + MOUSE_HANDLER + ".onScroll [H7] + .onButton [H9]");
+                        "(JLnet/minecraft/client/input/MouseButtonInfo;I)V", HOOKS, "onMouseButton"); // H9
+                    // H6: 포토 모드 중 마우스 회전 가로채기(플레이어 회전/패킷 미발생). self 전달.
+                    out = injectHeadInterceptWithSelf(out, "turnPlayer", "(D)V",
+                        HOOKS, "onTurnPlayer", MOUSE_HANDLER);
+                    CoreLog.info("transformed " + MOUSE_HANDLER + ".onScroll[H7] + onButton[H9] + turnPlayer[H6]");
                     return out;
                 }
                 default -> {
@@ -222,6 +231,91 @@ public final class CoreTransformer implements ClassFileTransformer {
                 mv.visitMethodInsn(Opcodes.INVOKESTATIC, hookOwner, hookName, hookDesc, false);
             }
             super.visitInsn(opcode);
+        }
+    }
+
+    // =========================================================================
+    // H6: HEAD 가로채기 + this 전달 — turnPlayer(D) 처럼 인스턴스 필드가 필요한 경우.
+    // =========================================================================
+
+    static byte[] injectHeadInterceptWithSelf(byte[] input, String targetMethod, String targetDesc,
+                                              String hookOwner, String hookName, String selfInternalName) {
+        if (Type.getReturnType(targetDesc).getSort() != Type.VOID) {
+            throw new IllegalArgumentException("head-intercept target must be void: " + targetDesc);
+        }
+        Type[] args = Type.getArgumentTypes(targetDesc);
+        StringBuilder desc = new StringBuilder("(L").append(selfInternalName).append(";");
+        for (Type a : args) {
+            desc.append(a.getDescriptor());
+        }
+        desc.append(")Z");
+        String hookDesc = desc.toString();
+        return rewrite(input, targetMethod, targetDesc, mv ->
+            new HeadInterceptorWithSelf(mv, hookOwner, hookName, hookDesc, args));
+    }
+
+    private static final class HeadInterceptorWithSelf extends MethodVisitor {
+        private final String hookOwner;
+        private final String hookName;
+        private final String hookDesc;
+        private final Type[] args;
+
+        HeadInterceptorWithSelf(MethodVisitor mv, String hookOwner, String hookName, String hookDesc, Type[] args) {
+            super(Opcodes.ASM9, mv);
+            this.hookOwner = hookOwner;
+            this.hookName = hookName;
+            this.hookDesc = hookDesc;
+            this.args = args;
+        }
+
+        @Override
+        public void visitCode() {
+            super.visitCode();
+            mv.visitVarInsn(Opcodes.ALOAD, 0); // this
+            int slot = 1;
+            for (Type a : args) {
+                mv.visitVarInsn(a.getOpcode(Opcodes.ILOAD), slot);
+                slot += a.getSize();
+            }
+            mv.visitMethodInsn(Opcodes.INVOKESTATIC, hookOwner, hookName, hookDesc, false);
+            Label cont = new Label();
+            mv.visitJumpInsn(Opcodes.IFEQ, cont);
+            mv.visitInsn(Opcodes.RETURN);
+            mv.visitLabel(cont);
+            mv.visitFrame(Opcodes.F_SAME, 0, null, 0, null);
+        }
+    }
+
+    // =========================================================================
+    // H5: 인자 재작성 — HEAD에서 특정 인자 슬롯을 passthrough 훅(T)T 결과로 덮어쓴다.
+    //     분기 없음 → 프레임 문제 없음. 훅이 원본을 그대로 반환하면 무동작.
+    // =========================================================================
+
+    /** (인자 슬롯, 타입, 훅 소유자, 훅 이름) — 훅 시그니처는 (T)T. */
+    record ArgRewrite(int slot, Type type, String hookOwner, String hookName) {
+    }
+
+    static byte[] injectArgRewrite(byte[] input, String targetMethod, String targetDesc, List<ArgRewrite> rewrites) {
+        return rewrite(input, targetMethod, targetDesc, mv -> new ArgRewriter(mv, rewrites));
+    }
+
+    private static final class ArgRewriter extends MethodVisitor {
+        private final List<ArgRewrite> rewrites;
+
+        ArgRewriter(MethodVisitor mv, List<ArgRewrite> rewrites) {
+            super(Opcodes.ASM9, mv);
+            this.rewrites = rewrites;
+        }
+
+        @Override
+        public void visitCode() {
+            super.visitCode();
+            for (ArgRewrite r : rewrites) {
+                String d = r.type().getDescriptor();
+                mv.visitVarInsn(r.type().getOpcode(Opcodes.ILOAD), r.slot());
+                mv.visitMethodInsn(Opcodes.INVOKESTATIC, r.hookOwner(), r.hookName(), "(" + d + ")" + d, false);
+                mv.visitVarInsn(r.type().getOpcode(Opcodes.ISTORE), r.slot());
+            }
         }
     }
 

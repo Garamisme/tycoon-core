@@ -41,6 +41,11 @@ dependencies {
     compileOnly("com.google.code.gson:gson:2.13.2")
     // Minecraft 클래스가 노출하는 라이브러리 타입(컴파일 전용, 런타임은 게임이 제공)
     compileOnly("com.mojang:brigadier:1.3.10") // Component implements brigadier.Message
+    compileOnly("org.jspecify:jspecify:1.0.0") // @Nullable 등 게임 API 시그니처의 애너테이션
+    compileOnly("it.unimi.dsi:fastutil:8.5.18") // LivingEntity 등 필드 타입
+    compileOnly("org.joml:joml:1.10.8")
+    compileOnly("com.mojang:authlib:7.0.63")
+    compileOnly("com.mojang:datafixerupper:9.0.19")
 
     testImplementation(platform("org.junit:junit-bom:5.14.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")

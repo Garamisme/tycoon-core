@@ -149,6 +149,62 @@ class CoreTransformerTest {
         assertRealTransform("net/minecraft/client/MouseHandler", "onMouseButton");
     }
 
+    // ---- H5 인자 재작성 + H6 head-intercept-with-self ----
+
+    @Test
+    void argRewriteVerifiesAndReplacesArg() throws Exception {
+        byte[] original = readResource("/" + SYN_INTERNAL + ".class");
+        byte[] transformed = CoreTransformer.injectArgRewrite(original, "f", "(F)F",
+            java.util.List.of(new CoreTransformer.ArgRewrite(
+                1, org.objectweb.asm.Type.FLOAT_TYPE, HOOK_INTERNAL, "transformFloat")));
+
+        StringWriter sw = new StringWriter();
+        CheckClassAdapter.verify(new ClassReader(transformed), false, new PrintWriter(sw));
+        assertEquals("", sw.toString().trim(), "bytecode verification errors:\n" + sw);
+
+        SingleClassLoader loader = new SingleClassLoader(getClass().getClassLoader(), SYN_NAME, transformed);
+        Class<?> c = loader.loadClass(SYN_NAME);
+        Object instance = c.getDeclaredConstructor().newInstance();
+        Method f = c.getMethod("f", float.class);
+        // arg 5 -> transformFloat *2 -> 10; f(x)=x+2 -> 12
+        assertEquals(12.0f, (float) f.invoke(instance, 5.0f), 0.0001f);
+    }
+
+    @Test
+    void headInterceptWithSelfVerifiesAndPassesSelf() throws Exception {
+        byte[] original = readResource("/" + SYN_INTERNAL + ".class");
+        // self 타입을 java/lang/Object로 넘겨 자식 로더 재정의로 인한 로더 제약을 피한다.
+        byte[] transformed = CoreTransformer.injectHeadInterceptWithSelf(
+            original, "syn", "(JILjava/lang/Object;)V", HOOK_INTERNAL, "selfHook", "java/lang/Object");
+
+        StringWriter sw = new StringWriter();
+        CheckClassAdapter.verify(new ClassReader(transformed), false, new PrintWriter(sw));
+        assertEquals("", sw.toString().trim(), "bytecode verification errors:\n" + sw);
+
+        SingleClassLoader loader = new SingleClassLoader(getClass().getClassLoader(), SYN_NAME, transformed);
+        Class<?> c = loader.loadClass(SYN_NAME);
+        Object instance = c.getDeclaredConstructor().newInstance();
+        Method syn = c.getMethod("syn", long.class, int.class, Object.class);
+        Field trace = c.getField("trace");
+
+        TestHook.selfSeen = false;
+        TestHook.consume = true;
+        syn.invoke(instance, 0L, 3, "y");
+
+        assertTrue(TestHook.selfSeen, "self (instance) must be passed to the hook");
+        assertEquals("", trace.get(instance), "consume -> body skipped");
+    }
+
+    @Test
+    void realCameraGetsPhotoArgRewrite() throws Exception {
+        assertRealTransform("net/minecraft/client/Camera", "photoYaw");
+    }
+
+    @Test
+    void realMouseHandlerTurnPlayerGetsIntercept() throws Exception {
+        assertRealTransform("net/minecraft/client/MouseHandler", "onTurnPlayer");
+    }
+
     private void assertRealTransform(String internalName, String expectedHook) throws Exception {
         Path jar = Path.of("minecraft/client-26.1.jar");
         assumeTrue(Files.exists(jar), "client jar not downloaded; run downloadMinecraft");

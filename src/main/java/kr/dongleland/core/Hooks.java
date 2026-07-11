@@ -1,12 +1,15 @@
 package kr.dongleland.core;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.lang.reflect.Field;
+import kr.dongleland.core.features.camera.PhotoModeController;
 import kr.dongleland.core.features.camera.ScreenshotService;
 import kr.dongleland.core.features.camera.ZoomController;
 import kr.dongleland.core.features.quickmenu.QuickMenuScreen;
 import kr.dongleland.core.features.timer.TimerHud;
 import kr.dongleland.core.features.timer.TimerService;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonInfo;
@@ -25,7 +28,12 @@ public final class Hooks {
 
     private static volatile int quickmenuKeyCache = Integer.MIN_VALUE;
     private static volatile int zoomKeyCache = Integer.MIN_VALUE;
+    private static volatile int photoKeyCache = Integer.MIN_VALUE;
     private static volatile boolean loggedClassloaders = false;
+
+    private static Field accumulatedDX;
+    private static Field accumulatedDY;
+    private static boolean reflectionInitialized = false;
 
     private Hooks() {
     }
@@ -48,6 +56,12 @@ public final class Hooks {
                 } else if (action == GLFW_RELEASE) {
                     ZoomController.setZoomActive(false);
                 }
+                return false;
+            }
+
+            // 포토 모드 토글(누름), 소비하지 않음.
+            if (action == GLFW_PRESS && key == photoToggleGlfwKey()) {
+                PhotoModeController.toggle();
                 return false;
             }
 
@@ -81,13 +95,78 @@ public final class Hooks {
         }
     }
 
-    /** H7 — {@code MouseHandler.onScroll} HEAD. 줌 중이면 배율 조절하고 소비(핫바 차단). */
+    /** H7 — {@code MouseHandler.onScroll} HEAD. 포토 모드 중이면 오빗 거리, 아니면 줌 배율. 소비 시 핫바 차단. */
     public static boolean onScroll(long window, double xScroll, double yScroll) {
         try {
+            if (PhotoModeController.isActive()) {
+                return PhotoModeController.onScroll(yScroll);
+            }
             return ZoomController.onScroll(yScroll);
         } catch (Throwable t) {
             CoreLog.error("onScroll failed", t);
             return false; // 바닐라가 이기게
+        }
+    }
+
+    /** H6 — {@code MouseHandler.turnPlayer} HEAD. 포토 모드 중 마우스 delta를 카메라에 반영하고 소비. */
+    public static boolean onTurnPlayer(MouseHandler self, double partialTick) {
+        try {
+            if (!PhotoModeController.isActive()) {
+                return false;
+            }
+            initTurnReflection();
+            if (accumulatedDX != null && accumulatedDY != null && self != null) {
+                double dx = accumulatedDX.getDouble(self);
+                double dy = accumulatedDY.getDouble(self);
+                accumulatedDX.setDouble(self, 0.0); // 소비했으므로 누적값 리셋
+                accumulatedDY.setDouble(self, 0.0);
+                PhotoModeController.applyMouseDelta(dx, dy);
+            }
+            return true; // 소비: 플레이어 회전/회전 패킷 미발생
+        } catch (Throwable t) {
+            CoreLog.error("onTurnPlayer failed", t);
+            return false; // 바닐라가 이기게
+        }
+    }
+
+    // H5 — 포토 모드 중 Camera.setRotation/getMaxZoom 인자를 절대각도/오빗 거리로 대체(passthrough).
+
+    public static float photoYaw(float original) {
+        try {
+            return PhotoModeController.isActive() ? PhotoModeController.camYaw() : original;
+        } catch (Throwable t) {
+            return original;
+        }
+    }
+
+    public static float photoPitch(float original) {
+        try {
+            return PhotoModeController.isActive() ? PhotoModeController.camPitch() : original;
+        } catch (Throwable t) {
+            return original;
+        }
+    }
+
+    public static float photoOrbitDistance(float original) {
+        try {
+            return PhotoModeController.isActive() ? PhotoModeController.orbitDistance() : original;
+        } catch (Throwable t) {
+            return original;
+        }
+    }
+
+    private static void initTurnReflection() {
+        if (reflectionInitialized) {
+            return;
+        }
+        reflectionInitialized = true;
+        try {
+            accumulatedDX = MouseHandler.class.getDeclaredField("accumulatedDX");
+            accumulatedDX.setAccessible(true);
+            accumulatedDY = MouseHandler.class.getDeclaredField("accumulatedDY");
+            accumulatedDY.setAccessible(true);
+        } catch (Throwable t) {
+            CoreLog.error("turnPlayer field reflection failed", t);
         }
     }
 
@@ -105,10 +184,11 @@ public final class Hooks {
         }
     }
 
-    /** H2 — {@code Minecraft.tick} TAIL. 타이머 상태 갱신(현실 시간 기준). */
+    /** H2 — {@code Minecraft.tick} TAIL. 타이머 갱신 + 포토 모드 관전자 자동 해제. */
     public static void onClientTick() {
         try {
             TimerService.update();
+            PhotoModeController.tick();
         } catch (Throwable t) {
             CoreLog.error("onClientTick failed", t);
         }
@@ -149,6 +229,21 @@ public final class Hooks {
                 c = 90; // GLFW_KEY_Z
             }
             zoomKeyCache = c;
+        }
+        return c;
+    }
+
+    /** 포토 모드 토글 키의 GLFW 코드 (설정값 "key.keyboard.left.alt" 등을 1회 해석·캐시). */
+    public static int photoToggleGlfwKey() {
+        int c = photoKeyCache;
+        if (c == Integer.MIN_VALUE) {
+            try {
+                c = InputConstants.getKey(Config.get().keys.photoToggle).getValue();
+            } catch (Throwable t) {
+                CoreLog.error("photo toggle key resolve failed, defaulting to LEFT_ALT(342)", t);
+                c = 342; // GLFW_KEY_LEFT_ALT
+            }
+            photoKeyCache = c;
         }
         return c;
     }

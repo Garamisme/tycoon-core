@@ -19,8 +19,20 @@ public final class TestHook {
         tailCount++;
     }
 
-    /** 반환값 변조(H4) 테스트용: 값을 2배로. */
+    /** 반환값 변조(H4)/인자 재작성(H5) 테스트용: 값을 2배로. */
     public static float transformFloat(float x) {
         return x * 2.0f;
+    }
+
+    public static volatile boolean selfSeen = false;
+
+    /**
+     * head-intercept-with-self(H6) 테스트용: self 전달 확인 + consume 반환.
+     * self 타입은 Object로 둔다 — 테스트가 자식 로더에서 재정의한 대상 인스턴스를 넘겨도
+     * 로더 제약(LinkageError) 없이 받기 위함(운영에선 단일 로더라 정확한 타입 사용).
+     */
+    public static boolean selfHook(Object self, long window, int action, Object event) {
+        selfSeen = (self != null);
+        return consume;
     }
 }
