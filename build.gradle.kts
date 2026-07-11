@@ -54,6 +54,7 @@ dependencies {
     testImplementation("org.ow2.asm:asm-util:9.10.1")
     testImplementation("org.ow2.asm:asm:9.10.1")
     testImplementation("org.ow2.asm:asm-tree:9.10.1")
+    testImplementation("com.google.code.gson:gson:2.13.2") // Config 라운드트립 테스트용
 }
 
 tasks.test {

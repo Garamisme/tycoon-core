@@ -379,18 +379,26 @@ public final class CoreTransformer implements ClassFileTransformer {
     private static byte[] rewrite(byte[] input, String targetMethod, String targetDesc, MethodRewriter rewriter) {
         ClassReader cr = new ClassReader(input);
         ClassWriter cw = new ClassWriter(cr, ClassWriter.COMPUTE_MAXS);
+        boolean[] matched = {false};
         ClassVisitor cv = new ClassVisitor(Opcodes.ASM9, cw) {
             @Override
             public MethodVisitor visitMethod(int access, String name, String descriptor,
                                              String signature, String[] exceptions) {
                 MethodVisitor mv = super.visitMethod(access, name, descriptor, signature, exceptions);
                 if (name.equals(targetMethod) && descriptor.equals(targetDesc)) {
+                    matched[0] = true;
                     return rewriter.wrap(mv);
                 }
                 return mv;
             }
         };
         cr.accept(cv, 0); // 원본 프레임 유지 (SKIP/EXPAND 하지 않음)
+        if (!matched[0]) {
+            // R1: 시그니처 불일치(버전 변경 등) → 원본 그대로 반환(해당 기능만 비활성) + 로그.
+            CoreLog.error("HOOK MISSING: " + targetMethod + " " + targetDesc
+                + " not found; feature disabled (bytecode unchanged)", null);
+            return input;
+        }
         return cw.toByteArray();
     }
 }

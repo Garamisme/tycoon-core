@@ -2,6 +2,7 @@ package kr.dongleland.core.agent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -233,6 +234,16 @@ class CoreTransformerTest {
     @Test
     void realKeyboardInputTickGetsTailWithSelf() throws Exception {
         assertRealTransform("net/minecraft/client/player/KeyboardInput", "onMovementInput");
+    }
+
+    // ---- R1: 시그니처 불일치 시 원본 바이트 그대로(기능만 비활성) ----
+
+    @Test
+    void missingTargetMethodLeavesBytecodeUnchanged() throws Exception {
+        byte[] original = readResource("/" + SYN_INTERNAL + ".class");
+        byte[] out = CoreTransformer.injectHeadIntercept(
+            original, "nonexistentMethod", "()V", HOOK_INTERNAL, "hook");
+        assertSame(original, out, "unmatched target must return the original bytes unchanged");
     }
 
     private void assertRealTransform(String internalName, String expectedHook) throws Exception {

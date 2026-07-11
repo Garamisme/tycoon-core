@@ -18,10 +18,11 @@
 | H2 | `net/minecraft/client/Minecraft` | `tick` | `()V` | TAIL | 관찰 | ✅ 확정 |
 | H3 | `net/minecraft/client/gui/Gui` | `extractRenderState` | `(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V` | TAIL | 관찰(그리기) | ✅ 확정 (재타겟) |
 | H4 | `net/minecraft/client/Camera` | `calculateFov` | `(F)F` | RETURN 수정 | 값 수정 | ✅ 확정 (이동) |
-| H5 | `net/minecraft/client/Camera` | `setupPerspective` / `setRotation` | `(FFFFF)V` / `(FF)V` | HEAD | 가로채기 | ⚠️ 후보 (Phase 6에서 인자 의미 확정) |
-| H6 | `net/minecraft/client/MouseHandler` | `turnPlayer` | `(D)V` | HEAD | 가로채기(boolean) | ⚠️ 후보 (Phase 6에서 delta 소스 확정) |
+| H5 | `net/minecraft/client/Camera` | `setRotation` / `getMaxZoom` | `(FF)V` / `(F)F` | HEAD arg-rewrite | 인자 대체 | ✅ 확정 |
+| H6 | `net/minecraft/client/MouseHandler` | `turnPlayer` | `(D)V` | HEAD + self | 가로채기(boolean) | ✅ 확정 |
 | H7 | `net/minecraft/client/MouseHandler` | `onScroll` | `(JDD)V` | HEAD | 가로채기(boolean) | ✅ 확정 |
-| H8 | `net/minecraft/client/player/KeyboardInput` | `tick` | `()V` | 수정 | 값 재매핑 | ✅ 확정 (패키지 이동) |
+| H8 | `net/minecraft/client/player/KeyboardInput` | `tick` | `()V` | TAIL + self | 값 재매핑 | ✅ 확정 |
+| H9 | `net/minecraft/client/MouseHandler` | `onButton` | `(JLnet/minecraft/client/input/MouseButtonInfo;I)V` | HEAD | 가로채기(boolean) | ✅ 확정 (명세 외, 휠클릭 촬영) |
 
 가로채기형 훅(H1 H6 H7) 공통 규약: `Hooks.xxx(...)` 가 **true 반환 = 이벤트 소비 → 원본 메서드 즉시 RETURN**, false = 바닐라 계속. 관찰형(H2 H3)은 반환값 없이 호출만.
 
@@ -49,11 +50,19 @@ CoreTransformer 화이트리스트(6개 internal name): `KeyboardHandler`, `Mine
 - `Gui.extractRenderState` 는 `GameRenderer` 렌더 경로에서 호출됨(디컴파일 offset 113 확인).
 - `Camera` FOV 계열: `calculateFov(F)F`, `calculateHudFov(F)F`, `tickFov()`, `modifyFovBasedOnDeathOrFluid(FF)F`, `getFov()F`.
 
-## 미결(후속 Phase에서 확정)
+## H5/H6/H8 확정 상세 (디컴파일 근거)
 
-- **H5**: 절대각도(camYaw/camPitch)+orbitDistance 주입을, `setupPerspective` HEAD에서 할지 `setRotation`/`alignWithEntity` HEAD에서 할지 — Phase 6 착수 시 각 인자 의미를 디컴파일로 확정.
-- **H6**: `turnPlayer(double)` 의 double 인자 의미(부분틱/누적델타)와 마우스 delta 필드 위치 — Phase 6 착수 시 확정. 소비 시 회전 패킷 미발생 검증.
+- **H5**: `Camera.alignWithEntity`가 `setRotation(playerYaw, playerPitch)`로 각도를, `getMaxZoom(baseDist)`→`move()`로 벽충돌 보정 3인칭 오프셋을 적용한다. 포토 모드 중 **arg-rewrite**로 `setRotation` 인자를 절대각도(camYaw/camPitch), `getMaxZoom` 입력을 orbitDistance로 대체 → **벽충돌 보정은 바닐라 경로 그대로**. 분기 없음 → 프레임 안전.
+- **H6**: `turnPlayer`는 `this.accumulatedDX`(→yaw), `this.accumulatedDY`(→pitch)로 회전을 계산한다. HEAD에서 `this`를 넘겨받아 이 필드를 리플렉션으로 읽어 camYaw/camPitch에 반영·0으로 리셋 후 소비 → 플레이어 회전/패킷 미발생. param `double`은 최종 회전에 미사용.
+- **H8**: `KeyboardInput.tick` 끝에서 `ClientInput.moveVector`(Vec2, 정규화)를 쓴다. TAIL에서 `this`를 받아 moveVector를 (camYaw−playerYaw)만큼 회전(리플렉션). 수영/엘리트라/탈것 바이패스(R6).
+
+## ASM 삽입 방식 (CoreTransformer)
+
+- **HEAD 가로채기**: 모든 인자 → 훅(...)Z, `IFEQ`로 소비/통과 (F_SAME 프레임 수동). H1 H7 H9, self 포함형 H6.
+- **TAIL 관찰**: 각 RETURN 직전 삽입(분기 없음). H2 H3, self 포함형 H8.
+- **반환값 변조**: RETURN 직전 top-of-stack을 훅(T)T로 교체. H4.
+- **인자 재작성**: HEAD에서 인자 슬롯을 훅(T)T 결과로 덮어쓰기(분기 없음). H5.
 
 ## 검증 규약 (R1)
 
-부팅 시 각 훅의 (클래스, 메서드, 디스크립터)를 리플렉션으로 존재 검증 → 불일치 훅은 해당 기능만 비활성 + 로그. 26.1.x 마이너 업데이트 시 이 표부터 갱신한다.
+CoreTransformer는 각 훅의 (메서드, 디스크립터) 매칭 여부를 확인 → 불일치 시 **원본 바이트 그대로 반환(기능만 비활성) + `HOOK MISSING:` 로그**. 게임 기동·다른 기능은 영향 없음. 26.1.x/26.2 업데이트 시 이 표부터 갱신한다.
