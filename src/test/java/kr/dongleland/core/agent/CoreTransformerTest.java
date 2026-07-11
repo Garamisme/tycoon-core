@@ -113,6 +113,37 @@ class CoreTransformerTest {
         assertRealTransform("net/minecraft/client/gui/Gui", "onHudRender");
     }
 
+    // ---- H4 반환값 변조: 프레임 무결 + 실제 반환값이 훅으로 교체됨 ----
+
+    @Test
+    void returnTransformVerifiesAndReplacesValue() throws Exception {
+        byte[] original = readResource("/" + SYN_INTERNAL + ".class");
+        byte[] transformed = CoreTransformer.injectReturnTransform(
+            original, "f", "(F)F", HOOK_INTERNAL, "transformFloat");
+
+        StringWriter sw = new StringWriter();
+        CheckClassAdapter.verify(new ClassReader(transformed), false, new PrintWriter(sw));
+        assertEquals("", sw.toString().trim(), "bytecode verification errors:\n" + sw);
+
+        SingleClassLoader loader = new SingleClassLoader(getClass().getClassLoader(), SYN_NAME, transformed);
+        Class<?> c = loader.loadClass(SYN_NAME);
+        Object instance = c.getDeclaredConstructor().newInstance();
+        Method f = c.getMethod("f", float.class);
+        float result = (float) f.invoke(instance, 5.0f);
+        // 원본 f(5)=7, transformFloat 로 *2 -> 14
+        assertEquals(14.0f, result, 0.0001f);
+    }
+
+    @Test
+    void realCameraCalculateFovGetsReturnTransform() throws Exception {
+        assertRealTransform("net/minecraft/client/Camera", "modifyFov");
+    }
+
+    @Test
+    void realMouseHandlerOnScrollGetsHeadIntercept() throws Exception {
+        assertRealTransform("net/minecraft/client/MouseHandler", "onScroll");
+    }
+
     private void assertRealTransform(String internalName, String expectedHook) throws Exception {
         Path jar = Path.of("minecraft/client-26.1.jar");
         assumeTrue(Files.exists(jar), "client jar not downloaded; run downloadMinecraft");

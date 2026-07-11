@@ -16,4 +16,13 @@ public class SyntheticTarget {
             trace += "x";
         }
     }
+
+    /** 반환값 변조(H4) 테스트용 float 메서드 (분기 포함 → 자체 프레임). f(x) = x + 2. */
+    public float f(float x) {
+        float r = x;
+        for (int i = 0; i < 2; i++) {
+            r += 1.0f;
+        }
+        return r;
+    }
 }

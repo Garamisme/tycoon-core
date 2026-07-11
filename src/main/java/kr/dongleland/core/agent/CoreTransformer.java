@@ -28,6 +28,8 @@ public final class CoreTransformer implements ClassFileTransformer {
     private static final String MINECRAFT = "net/minecraft/client/Minecraft";
     private static final String GUI = "net/minecraft/client/gui/Gui";
     private static final String GUI_GRAPHICS_EXTRACTOR = "net/minecraft/client/gui/GuiGraphicsExtractor";
+    private static final String CAMERA = "net/minecraft/client/Camera";
+    private static final String MOUSE_HANDLER = "net/minecraft/client/MouseHandler";
 
     @Override
     public byte[] transform(ClassLoader loader, String className, Class<?> classBeingRedefined,
@@ -57,6 +59,18 @@ public final class CoreTransformer implements ClassFileTransformer {
                     CoreLog.info("transformed " + GUI + ".extractRenderState [H3]");
                     return out;
                 }
+                case CAMERA -> {
+                    byte[] out = injectReturnTransform(classfileBuffer, "calculateFov", "(F)F",
+                        HOOKS, "modifyFov");
+                    CoreLog.info("transformed " + CAMERA + ".calculateFov [H4]");
+                    return out;
+                }
+                case MOUSE_HANDLER -> {
+                    byte[] out = injectHeadIntercept(classfileBuffer, "onScroll", "(JDD)V",
+                        HOOKS, "onScroll");
+                    CoreLog.info("transformed " + MOUSE_HANDLER + ".onScroll [H7]");
+                    return out;
+                }
                 default -> {
                     return null; // 화이트리스트 외 즉시 통과
                 }
@@ -68,15 +82,17 @@ public final class CoreTransformer implements ClassFileTransformer {
     }
 
     // =========================================================================
-    // H1: HEAD 가로채기 — (J, I, L<ref>;)V 형태 인스턴스 메서드
+    // HEAD 가로채기 — void 인스턴스 메서드의 모든 인자를 그대로 훅에 넘기고 boolean 소비 판정.
+    //   H1 (keyPress: J I KeyEvent), H7 (onScroll: J D D) 공용.
     // =========================================================================
 
     /**
      * <pre>
-     *   INVOKESTATIC hookOwner.hookName (J I L&lt;ref&gt;;)Z   // (window, action, event)
-     *   IFEQ cont                                              // false → 바닐라 계속
-     *   RETURN                                                 // true  → 소비(원본 스킵)
-     * cont:                                                    // 원본 메서드 시작 (F_SAME)
+     *   (모든 인자 로드)
+     *   INVOKESTATIC hookOwner.hookName (원본 인자들)Z
+     *   IFEQ cont                                       // false → 바닐라 계속
+     *   RETURN                                          // true  → 소비(원본 스킵)
+     * cont:                                             // 원본 메서드 시작 (F_SAME)
      * </pre>
      *
      * 새 분기 타겟 {@code cont} 는 메서드 진입 상태와 동일하므로 {@code F_SAME} 프레임을 수동 삽입한다.
@@ -84,42 +100,85 @@ public final class CoreTransformer implements ClassFileTransformer {
      */
     static byte[] injectHeadIntercept(byte[] input, String targetMethod, String targetDesc,
                                       String hookOwner, String hookName) {
-        Type[] args = Type.getArgumentTypes(targetDesc);
-        if (args.length != 3
-            || args[0].getSort() != Type.LONG
-            || args[1].getSort() != Type.INT
-            || args[2].getSort() != Type.OBJECT) {
-            throw new IllegalArgumentException("unexpected target descriptor for head-intercept: " + targetDesc);
+        if (Type.getReturnType(targetDesc).getSort() != Type.VOID) {
+            throw new IllegalArgumentException("head-intercept target must be void: " + targetDesc);
         }
-        String hookDesc = "(JIL" + args[2].getInternalName() + ";)Z";
+        Type[] args = Type.getArgumentTypes(targetDesc);
+        StringBuilder desc = new StringBuilder("(");
+        for (Type a : args) {
+            desc.append(a.getDescriptor());
+        }
+        desc.append(")Z");
+        String hookDesc = desc.toString();
         return rewrite(input, targetMethod, targetDesc, mv ->
-            new HeadInterceptor(mv, hookOwner, hookName, hookDesc));
+            new HeadInterceptor(mv, hookOwner, hookName, hookDesc, args));
     }
 
     private static final class HeadInterceptor extends MethodVisitor {
         private final String hookOwner;
         private final String hookName;
         private final String hookDesc;
+        private final Type[] args;
 
-        HeadInterceptor(MethodVisitor mv, String hookOwner, String hookName, String hookDesc) {
+        HeadInterceptor(MethodVisitor mv, String hookOwner, String hookName, String hookDesc, Type[] args) {
             super(Opcodes.ASM9, mv);
             this.hookOwner = hookOwner;
             this.hookName = hookName;
             this.hookDesc = hookDesc;
+            this.args = args;
         }
 
         @Override
         public void visitCode() {
             super.visitCode();
-            mv.visitVarInsn(Opcodes.LLOAD, 1); // window
-            mv.visitVarInsn(Opcodes.ILOAD, 3); // action
-            mv.visitVarInsn(Opcodes.ALOAD, 4); // event (ref)
+            int slot = 1; // 인스턴스 메서드: 0=this
+            for (Type a : args) {
+                mv.visitVarInsn(a.getOpcode(Opcodes.ILOAD), slot);
+                slot += a.getSize(); // long/double 은 2슬롯
+            }
             mv.visitMethodInsn(Opcodes.INVOKESTATIC, hookOwner, hookName, hookDesc, false);
             Label cont = new Label();
             mv.visitJumpInsn(Opcodes.IFEQ, cont);
             mv.visitInsn(Opcodes.RETURN);
             mv.visitLabel(cont);
             mv.visitFrame(Opcodes.F_SAME, 0, null, 0, null);
+        }
+    }
+
+    // =========================================================================
+    // H4: 반환값 변조 — (T)T 메서드의 모든 return 직전에 훅을 끼워 top-of-stack 값을 교체.
+    //     분기를 추가하지 않으므로 스택맵 프레임 문제가 없다.
+    // =========================================================================
+
+    static byte[] injectReturnTransform(byte[] input, String targetMethod, String targetDesc,
+                                        String hookOwner, String hookName) {
+        Type ret = Type.getReturnType(targetDesc);
+        String hookDesc = "(" + ret.getDescriptor() + ")" + ret.getDescriptor();
+        int returnOpcode = ret.getOpcode(Opcodes.IRETURN);
+        return rewrite(input, targetMethod, targetDesc, mv ->
+            new ReturnTransformer(mv, hookOwner, hookName, hookDesc, returnOpcode));
+    }
+
+    private static final class ReturnTransformer extends MethodVisitor {
+        private final String hookOwner;
+        private final String hookName;
+        private final String hookDesc;
+        private final int returnOpcode;
+
+        ReturnTransformer(MethodVisitor mv, String hookOwner, String hookName, String hookDesc, int returnOpcode) {
+            super(Opcodes.ASM9, mv);
+            this.hookOwner = hookOwner;
+            this.hookName = hookName;
+            this.hookDesc = hookDesc;
+            this.returnOpcode = returnOpcode;
+        }
+
+        @Override
+        public void visitInsn(int opcode) {
+            if (opcode == returnOpcode) { // 반환 직전: top-of-stack 값을 훅으로 교체
+                mv.visitMethodInsn(Opcodes.INVOKESTATIC, hookOwner, hookName, hookDesc, false);
+            }
+            super.visitInsn(opcode);
         }
     }
 

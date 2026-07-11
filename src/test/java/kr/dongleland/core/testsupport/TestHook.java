@@ -18,4 +18,9 @@ public final class TestHook {
     public static void tailHook() {
         tailCount++;
     }
+
+    /** 반환값 변조(H4) 테스트용: 값을 2배로. */
+    public static float transformFloat(float x) {
+        return x * 2.0f;
+    }
 }

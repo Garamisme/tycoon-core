@@ -1,6 +1,7 @@
 package kr.dongleland.core;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import kr.dongleland.core.features.camera.ZoomController;
 import kr.dongleland.core.features.quickmenu.QuickMenuScreen;
 import kr.dongleland.core.features.timer.TimerHud;
 import kr.dongleland.core.features.timer.TimerService;
@@ -16,9 +17,11 @@ import net.minecraft.client.input.KeyEvent;
  */
 public final class Hooks {
 
+    private static final int GLFW_RELEASE = 0;
     private static final int GLFW_PRESS = 1;
 
     private static volatile int quickmenuKeyCache = Integer.MIN_VALUE;
+    private static volatile int zoomKeyCache = Integer.MIN_VALUE;
     private static volatile boolean loggedClassloaders = false;
 
     private Hooks() {
@@ -30,24 +33,57 @@ public final class Hooks {
      */
     public static boolean onKeyPress(long window, int action, KeyEvent event) {
         try {
-            if (action != GLFW_PRESS || event == null) {
+            if (event == null) {
                 return false;
             }
-            if (event.key() != quickmenuGlfwKey()) {
+            int key = event.key();
+
+            // 줌(홀드): 누름/뗌 모두 처리, 소비하지 않음(관찰).
+            if (key == zoomGlfwKey()) {
+                if (action == GLFW_PRESS) {
+                    ZoomController.setZoomActive(true);
+                } else if (action == GLFW_RELEASE) {
+                    ZoomController.setZoomActive(false);
+                }
                 return false;
             }
-            Minecraft mc = Minecraft.getInstance();
-            if (mc == null || mc.player == null || mc.level == null) {
-                return false; // 인게임 아님
+
+            // 퀵메뉴: 누름 && 인게임 && screen==null → 열고 소비.
+            if (action == GLFW_PRESS && key == quickmenuGlfwKey()) {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc == null || mc.player == null || mc.level == null) {
+                    return false; // 인게임 아님
+                }
+                if (mc.screen != null) {
+                    return false; // 채팅/다른 화면 열림 → 미반응
+                }
+                logClassloadersOnce(mc);
+                mc.setScreen(new QuickMenuScreen());
+                return true; // 소비
             }
-            if (mc.screen != null) {
-                return false; // 채팅/다른 화면 열림 → 미반응
-            }
-            logClassloadersOnce(mc);
-            mc.setScreen(new QuickMenuScreen());
-            return true; // 소비
+            return false;
         } catch (Throwable t) {
             CoreLog.error("onKeyPress failed", t);
+            return false; // 바닐라가 이기게
+        }
+    }
+
+    /** H4 — {@code Camera.calculateFov} 반환값 변조 (줌 FOV 보간). */
+    public static float modifyFov(float vanillaFov) {
+        try {
+            return ZoomController.modifyFov(vanillaFov);
+        } catch (Throwable t) {
+            CoreLog.error("modifyFov failed", t);
+            return vanillaFov; // 바닐라가 이기게
+        }
+    }
+
+    /** H7 — {@code MouseHandler.onScroll} HEAD. 줌 중이면 배율 조절하고 소비(핫바 차단). */
+    public static boolean onScroll(long window, double xScroll, double yScroll) {
+        try {
+            return ZoomController.onScroll(yScroll);
+        } catch (Throwable t) {
+            CoreLog.error("onScroll failed", t);
             return false; // 바닐라가 이기게
         }
     }
@@ -81,6 +117,21 @@ public final class Hooks {
                 c = 67; // GLFW_KEY_C
             }
             quickmenuKeyCache = c;
+        }
+        return c;
+    }
+
+    /** 줌 키의 GLFW 코드 (설정값 "key.keyboard.z" 등을 1회 해석·캐시). */
+    public static int zoomGlfwKey() {
+        int c = zoomKeyCache;
+        if (c == Integer.MIN_VALUE) {
+            try {
+                c = InputConstants.getKey(Config.get().keys.zoom).getValue();
+            } catch (Throwable t) {
+                CoreLog.error("zoom key resolve failed, defaulting to Z(90)", t);
+                c = 90; // GLFW_KEY_Z
+            }
+            zoomKeyCache = c;
         }
         return c;
     }
