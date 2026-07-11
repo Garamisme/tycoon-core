@@ -1,7 +1,6 @@
 package kr.dongleland.core.agent;
 
 import java.lang.instrument.Instrumentation;
-import kr.dongleland.core.Config;
 import kr.dongleland.core.CoreLog;
 
 /**
@@ -19,7 +18,8 @@ public final class AgentMain {
         try {
             CoreLog.init();
             CoreLog.info("agent starting (DonglelandCore 0.2.0, target MC 26.1)");
-            Config.get(); // 조기 로드 + 폴백(실패해도 기본값)
+            // Config/Hooks/features 는 premain(app 로더)에서 건드리지 않는다 —
+            // Fabric 환경에선 Knot 이 로드해야 net.minecraft 참조가 게임과 일치한다.
             inst.addTransformer(new CoreTransformer());
             CoreLog.info("agent loaded - targets (active: H1,H2,H3,H4,H5,H6,H7,H8,H9,H10)");
         } catch (Throwable t) {

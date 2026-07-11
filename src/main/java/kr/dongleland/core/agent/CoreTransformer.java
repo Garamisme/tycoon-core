@@ -36,6 +36,9 @@ public final class CoreTransformer implements ClassFileTransformer {
     @Override
     public byte[] transform(ClassLoader loader, String className, Class<?> classBeingRedefined,
                             ProtectionDomain protectionDomain, byte[] classfileBuffer) {
+        // Fabric(Knot) 로더 위라면 우리 jar 를 Knot 클래스패스에 노출한다(1회). 그래야 게임이
+        // 삽입된 Hooks 를 Knot 로 로드해 net.minecraft 참조가 게임과 동일 사본이 된다.
+        KnotExposure.ensureExposed(loader);
         if (className == null) {
             return null;
         }
