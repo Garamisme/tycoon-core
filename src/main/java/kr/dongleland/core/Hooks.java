@@ -69,7 +69,7 @@ public final class Hooks {
             return;
         }
         loggedClassloaders = true;
-        CoreLog.info("classloaders — Minecraft=" + mc.getClass().getClassLoader()
+        CoreLog.info("classloaders - Minecraft=" + mc.getClass().getClassLoader()
             + " Hooks=" + Hooks.class.getClassLoader());
     }
 }

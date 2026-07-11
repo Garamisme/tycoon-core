@@ -1,6 +1,7 @@
 import groovy.json.JsonSlurper
 import java.net.URI
 import java.security.MessageDigest
+import java.util.zip.ZipFile
 
 plugins {
     java
@@ -153,5 +154,172 @@ fun downloadMinecraftArtifacts(version: String, clientJar: File, versionJson: Fi
         logger.lifecycle("client-$version.jar sha1 OK ($actual)")
     } else {
         logger.lifecycle("client-$version.jar up to date (sha1 $clientSha1), skipping")
+    }
+}
+
+// ---------------------------------------------------------------------------
+// run_dev (SPEC §3 / Phase 2-5): 바닐라 클라이언트를 런처 없이 -javaagent 로 띄운다.
+//   downloadRuntime : 라이브러리 + 네이티브 + 에셋 (os rules 필터, sha1, 증분)
+//   runDev          : 위 자산으로 JavaExec 기동 (개발용 오프라인 더미 토큰)
+// ---------------------------------------------------------------------------
+val minecraftLibrariesDir = minecraftDir.dir("libraries").asFile
+val minecraftNativesDir = minecraftDir.dir("natives-$mcVersion").asFile
+val minecraftAssetsDir = minecraftDir.dir("assets").asFile
+
+fun currentOsName(): String {
+    val os = System.getProperty("os.name").lowercase()
+    return when {
+        os.contains("win") -> "windows"
+        os.contains("mac") || os.contains("darwin") -> "osx"
+        else -> "linux"
+    }
+}
+
+@Suppress("UNCHECKED_CAST")
+fun libraryAllowed(lib: Map<String, Any>): Boolean {
+    val rules = lib["rules"] as? List<Map<String, Any>> ?: return true
+    var allowed = false
+    val os = currentOsName()
+    for (rule in rules) {
+        val osSpec = rule["os"] as? Map<String, Any>
+        val applies = osSpec == null || osSpec["name"] == os
+        if (applies) {
+            allowed = (rule["action"] == "allow")
+        }
+    }
+    return allowed
+}
+
+fun isNativesLib(name: String): Boolean = name.contains(":natives-")
+
+/** 네이티브 jar에서 .dll/.so/.dylib 를 파일명만 남겨 nativesDir 로 평탄화 추출. */
+fun extractNatives(nativeJar: File, nativesDir: File) {
+    nativesDir.mkdirs()
+    ZipFile(nativeJar).use { zip ->
+        val entries = zip.entries()
+        while (entries.hasMoreElements()) {
+            val entry = entries.nextElement()
+            if (entry.isDirectory) continue
+            val lower = entry.name.lowercase()
+            if (lower.endsWith(".dll") || lower.endsWith(".so") || lower.endsWith(".dylib")) {
+                val out = File(nativesDir, File(entry.name).name)
+                zip.getInputStream(entry).use { input ->
+                    out.outputStream().use { output -> input.copyTo(output) }
+                }
+            }
+        }
+    }
+}
+
+@Suppress("UNCHECKED_CAST")
+fun readVersionData(): Map<String, Any> {
+    if (!minecraftVersionJson.exists()) {
+        throw GradleException("version json missing — run downloadMinecraft first.")
+    }
+    return JsonSlurper().parseText(minecraftVersionJson.readText()) as Map<String, Any>
+}
+
+@Suppress("UNCHECKED_CAST")
+fun allowedLibraries(): List<Map<String, Any>> =
+    (readVersionData()["libraries"] as List<Map<String, Any>>).filter { libraryAllowed(it) }
+
+@Suppress("UNCHECKED_CAST")
+fun libraryArtifact(lib: Map<String, Any>): Map<String, Any> =
+    (lib["downloads"] as Map<String, Any>)["artifact"] as Map<String, Any>
+
+@Suppress("UNCHECKED_CAST")
+fun downloadAssets() {
+    val ai = readVersionData()["assetIndex"] as Map<String, Any>
+    val id = ai["id"] as String
+    val indexFile = File(minecraftAssetsDir, "indexes/$id.json")
+    if (!indexFile.exists() || sha1Of(indexFile) != ai["sha1"]) {
+        logger.lifecycle("Downloading asset index $id ...")
+        downloadTo(ai["url"] as String, indexFile)
+    }
+    val objects = (JsonSlurper().parseText(indexFile.readText()) as Map<String, Any>)["objects"]
+        as Map<String, Map<String, Any>>
+    val objectsDir = File(minecraftAssetsDir, "objects")
+    val total = objects.size
+    var done = 0
+    for ((_, meta) in objects) {
+        val hash = meta["hash"] as String
+        val sub = hash.substring(0, 2)
+        val dest = File(objectsDir, "$sub/$hash")
+        if (!dest.exists() || sha1Of(dest) != hash) {
+            downloadTo("https://resources.download.minecraft.net/$sub/$hash", dest)
+        }
+        done++
+        if (done % 500 == 0) {
+            logger.lifecycle("assets $done/$total ...")
+        }
+    }
+    logger.lifecycle("assets ready ($total objects) -> $minecraftAssetsDir")
+}
+
+val downloadRuntime by tasks.registering {
+    group = "minecraft"
+    description = "Downloads libraries + natives + assets needed to launch $mcVersion."
+    dependsOn(downloadMinecraft)
+    doLast {
+        logger.lifecycle("Resolving runtime for $mcVersion on ${currentOsName()} ...")
+        minecraftNativesDir.mkdirs()
+        var count = 0
+        for (lib in allowedLibraries()) {
+            val name = lib["name"] as String
+            val art = libraryArtifact(lib)
+            val dest = File(minecraftLibrariesDir, art["path"] as String)
+            val sha1 = art["sha1"] as String
+            if (!dest.exists() || sha1Of(dest) != sha1) {
+                downloadTo(art["url"] as String, dest)
+                if (sha1Of(dest) != sha1) {
+                    throw GradleException("library sha1 mismatch: $name")
+                }
+            }
+            count++
+            if (isNativesLib(name)) {
+                extractNatives(dest, minecraftNativesDir)
+            }
+        }
+        logger.lifecycle("libraries ready ($count), natives -> $minecraftNativesDir")
+        downloadAssets()
+    }
+}
+
+tasks.register<JavaExec>("runDev") {
+    group = "minecraft"
+    description = "Launches vanilla $mcVersion with the DonglelandCore agent attached (dev)."
+    dependsOn(tasks.shadowJar, downloadRuntime)
+    workingDir = layout.projectDirectory.asFile
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) })
+    doFirst {
+        val data = readVersionData()
+        val assetIndexId = (data["assetIndex"] as Map<*, *>)["id"] as String
+
+        val cp = allowedLibraries()
+            .filter { !isNativesLib(it["name"] as String) }
+            .map { File(minecraftLibrariesDir, libraryArtifact(it)["path"] as String) }
+            .toMutableList()
+        cp.add(minecraftClientJar)
+        classpath = files(cp)
+        mainClass.set(data["mainClass"] as String)
+
+        val runDir = File(projectDir, "run").apply { mkdirs() }
+        val agentJar = tasks.shadowJar.get().archiveFile.get().asFile
+        jvmArgs(
+            "-javaagent:${agentJar.absolutePath}",
+            "-Djava.library.path=${minecraftNativesDir.absolutePath}",
+            "-Dorg.lwjgl.librarypath=${minecraftNativesDir.absolutePath}"
+        )
+        args(
+            "--username", "Dev",
+            "--version", "dev",
+            "--gameDir", runDir.absolutePath,
+            "--assetsDir", minecraftAssetsDir.absolutePath,
+            "--assetIndex", assetIndexId,
+            "--uuid", "00000000000000000000000000000000",
+            "--accessToken", "0",
+            "--userType", "legacy",
+            "--versionType", "release"
+        )
     }
 }
