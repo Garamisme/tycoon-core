@@ -5,6 +5,7 @@ public final class TestHook {
 
     public static volatile boolean consume = false;
     public static volatile int lastAction = -999;
+    public static volatile int tailCount = 0;
 
     private TestHook() {
     }
@@ -12,5 +13,9 @@ public final class TestHook {
     public static boolean hook(long window, int action, Object event) {
         lastAction = action;
         return consume;
+    }
+
+    public static void tailHook() {
+        tailCount++;
     }
 }

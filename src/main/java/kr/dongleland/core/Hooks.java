@@ -2,7 +2,10 @@ package kr.dongleland.core;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import kr.dongleland.core.features.quickmenu.QuickMenuScreen;
+import kr.dongleland.core.features.timer.TimerHud;
+import kr.dongleland.core.features.timer.TimerService;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 
 /**
@@ -46,6 +49,24 @@ public final class Hooks {
         } catch (Throwable t) {
             CoreLog.error("onKeyPress failed", t);
             return false; // 바닐라가 이기게
+        }
+    }
+
+    /** H2 — {@code Minecraft.tick} TAIL. 타이머 상태 갱신(현실 시간 기준). */
+    public static void onClientTick() {
+        try {
+            TimerService.update();
+        } catch (Throwable t) {
+            CoreLog.error("onClientTick failed", t);
+        }
+    }
+
+    /** H3 — {@code Gui.extractRenderState} TAIL. 타이머 HUD 오버레이. */
+    public static void onHudRender(GuiGraphicsExtractor graphics) {
+        try {
+            TimerHud.render(graphics);
+        } catch (Throwable t) {
+            CoreLog.error("onHudRender failed", t);
         }
     }
 

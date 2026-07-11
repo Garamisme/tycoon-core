@@ -78,6 +78,53 @@ class CoreTransformerTest {
         return loader.loadClass(SYN_NAME);
     }
 
+    // ---- TAIL 삽입(H2/H3 형태): 프레임 문제 없고, 원본 실행 후 훅이 호출됨 ----
+
+    @Test
+    void tailInjectionVerifiesAndRunsAfterBody() throws Exception {
+        byte[] original = readResource("/" + SYN_INTERNAL + ".class");
+        byte[] transformed = CoreTransformer.injectTailCall(
+            original, "syn", "(JILjava/lang/Object;)V", HOOK_INTERNAL, "tailHook", "()V", java.util.List.of());
+
+        StringWriter sw = new StringWriter();
+        CheckClassAdapter.verify(new ClassReader(transformed), false, new PrintWriter(sw));
+        assertEquals("", sw.toString().trim(), "bytecode verification errors:\n" + sw);
+
+        SingleClassLoader loader = new SingleClassLoader(getClass().getClassLoader(), SYN_NAME, transformed);
+        Class<?> c = loader.loadClass(SYN_NAME);
+        Object instance = c.getDeclaredConstructor().newInstance();
+        Method syn = c.getMethod("syn", long.class, int.class, Object.class);
+        Field trace = c.getField("trace");
+
+        TestHook.tailCount = 0;
+        syn.invoke(instance, 0L, 2, "y");
+
+        assertEquals("01x", trace.get(instance), "original body must run");
+        assertEquals(1, TestHook.tailCount, "tail hook must fire once on return");
+    }
+
+    @Test
+    void realMinecraftTickGetsTailHook() throws Exception {
+        assertRealTransform("net/minecraft/client/Minecraft", "onClientTick");
+    }
+
+    @Test
+    void realGuiExtractRenderStateGetsTailHook() throws Exception {
+        assertRealTransform("net/minecraft/client/gui/Gui", "onHudRender");
+    }
+
+    private void assertRealTransform(String internalName, String expectedHook) throws Exception {
+        Path jar = Path.of("minecraft/client-26.1.jar");
+        assumeTrue(Files.exists(jar), "client jar not downloaded; run downloadMinecraft");
+        byte[] original = readJarEntry(jar, internalName + ".class");
+        byte[] transformed = new CoreTransformer().transform(null, internalName, null, null, original);
+        assertNotNull(transformed, "transform must not return null for " + internalName);
+        new ClassReader(transformed); // 재파싱 가능
+        String asText = new String(transformed, StandardCharsets.ISO_8859_1);
+        assertTrue(asText.contains("kr/dongleland/core/Hooks"), "Hooks owner must be present");
+        assertTrue(asText.contains(expectedHook), expectedHook + " must be in the constant pool");
+    }
+
     // ---- 실물 KeyboardHandler: 변환이 던지지 않고, 재파싱 가능하며, 훅 호출이 삽입됨 ----
 
     @Test
