@@ -1,0 +1,54 @@
+[13:40:51] [Datafixer Bootstrap/INFO]: 291 Datafixer optimizations took 505 milliseconds
+[13:40:57] [main/INFO]: Completely ignored arguments: [--userType, legacy]
+[13:40:57] [Render thread/INFO]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, profilesHost=https://api.mojang.com, name=PROD]
+[13:40:57] [Render thread/INFO]: Setting user: Dev
+[13:40:57] [Render thread/INFO]: Backend library: LWJGL version 3.4.1+2
+[13:40:58] [Download-2/ERROR]: Failed to fetch user properties
+com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401
+	at com.mojang.authlib.exceptions.MinecraftClientHttpException.toAuthenticationException(MinecraftClientHttpException.java:59)
+	at com.mojang.authlib.yggdrasil.YggdrasilUserApiService.fetchProperties(YggdrasilUserApiService.java:150)
+	at net.minecraft.client.Minecraft.lambda$new$1(Minecraft.java:459)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1789)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+Caused by: com.mojang.authlib.exceptions.MinecraftClientHttpException: Status: 401
+	at com.mojang.authlib.minecraft.client.MinecraftClient.readInputStream(MinecraftClient.java:103)
+	at com.mojang.authlib.minecraft.client.MinecraftClient.get(MinecraftClient.java:56)
+	at com.mojang.authlib.yggdrasil.YggdrasilUserApiService.fetchProperties(YggdrasilUserApiService.java:121)
+	... 5 more
+[13:40:58] [Render thread/INFO]: [STDERR]: java.lang.NoClassDefFoundError: Could not initialize class org.lwjgl.system.Library
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at org.lwjgl.glfw.GLFW.<clinit>(GLFW.java:24)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at com.mojang.blaze3d.platform.Window.getPlatform(Window.java:156)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at net.minecraft.SystemReport.setDetail(SystemReport.java:91)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at net.minecraft.client.Minecraft.fillSystemReport(Minecraft.java:2577)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at net.minecraft.client.Minecraft.fillReport(Minecraft.java:2549)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at net.minecraft.client.main.Main.main(Main.java:241)
+[13:40:58] [Render thread/INFO]: [STDERR]: Caused by: java.lang.ExceptionInInitializerError: Exception java.lang.UnsatisfiedLinkError: C:\Users\rlark\Documents\dev_Launcher\dongleland-core\minecraft\natives-26.1\lwjgl.dll: Can't load this .dll (machine code=0x14c) on a AMD 64-bit platform [in thread "Render thread"]
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at java.base/jdk.internal.loader.NativeLibraries.load(Native Method)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at java.base/jdk.internal.loader.NativeLibraries$NativeLibraryImpl.open(NativeLibraries.java:321)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at java.base/jdk.internal.loader.NativeLibraries.loadLibrary(NativeLibraries.java:187)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at java.base/jdk.internal.loader.NativeLibraries.loadLibrary(NativeLibraries.java:129)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at java.base/java.lang.ClassLoader.loadLibrary(ClassLoader.java:2245)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at java.base/java.lang.Runtime.load0(Runtime.java:767)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at java.base/java.lang.System.load(System.java:1647)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at org.lwjgl.system.Library.loadSystem(Library.java:192)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at org.lwjgl.system.Library.loadSystemFromLibraryPath(Library.java:182)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at org.lwjgl.system.Library.loadSystem(Library.java:113)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at org.lwjgl.system.Library.loadSystem(Library.java:67)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at org.lwjgl.system.Library.<clinit>(Library.java:55)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at org.lwjgl.system.MemoryUtil.<clinit>(MemoryUtil.java:53)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at org.lwjgl.system.MemoryStack.create(MemoryStack.java:96)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at org.lwjgl.system.MemoryStack.create(MemoryStack.java:85)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at org.lwjgl.system.MemoryStack.create(MemoryStack.java:74)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at java.base/java.lang.ThreadLocal$SuppliedThreadLocal.initialValue(ThreadLocal.java:344)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at java.base/java.lang.ThreadLocal.setInitialValue(ThreadLocal.java:203)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at java.base/java.lang.ThreadLocal.get(ThreadLocal.java:193)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at java.base/java.lang.ThreadLocal.get(ThreadLocal.java:171)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at org.lwjgl.system.MemoryStack.stackGet(MemoryStack.java:899)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at org.lwjgl.system.MemoryStack.stackPush(MemoryStack.java:908)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at com.mojang.blaze3d.platform.Window.checkGlfwError(Window.java:179)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at com.mojang.blaze3d.platform.GLX._initGlfw(GLX.java:42)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at com.mojang.blaze3d.systems.RenderSystem.initBackendSystem(RenderSystem.java:179)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at net.minecraft.client.Minecraft.<init>(Minecraft.java:503)
+[13:40:58] [Render thread/INFO]: [STDERR]: 	at net.minecraft.client.main.Main.main(Main.java:232)

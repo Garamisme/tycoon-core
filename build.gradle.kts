@@ -192,6 +192,22 @@ fun libraryAllowed(lib: Map<String, Any>): Boolean {
 
 fun isNativesLib(name: String): Boolean = name.contains(":natives-")
 
+/**
+ * 네이티브 분류자가 현재 CPU 아키텍처와 맞는지. rules는 os.name만 담고 arch 구분은
+ * 분류자 이름(`natives-windows` / `-x86` / `-arm64`)으로만 하므로 여기서 걸러야 한다.
+ */
+fun nativeArchMatches(name: String): Boolean {
+    val classifier = name.substringAfterLast(':').lowercase()
+    val arch = System.getProperty("os.arch").lowercase()
+    val isArm = arch.contains("aarch64") || arch.contains("arm")
+    val is64 = arch == "amd64" || arch == "x86_64"
+    return when {
+        classifier.endsWith("-arm64") -> isArm
+        classifier.endsWith("-x86") -> arch == "x86" || arch == "i386" || arch == "i686"
+        else -> is64 && !isArm // 분류자에 arch 접미사가 없으면 x64 기본
+    }
+}
+
 /** 네이티브 jar에서 .dll/.so/.dylib 를 파일명만 남겨 nativesDir 로 평탄화 추출. */
 fun extractNatives(nativeJar: File, nativesDir: File) {
     nativesDir.mkdirs()
@@ -261,11 +277,17 @@ val downloadRuntime by tasks.registering {
     description = "Downloads libraries + natives + assets needed to launch $mcVersion."
     dependsOn(downloadMinecraft)
     doLast {
-        logger.lifecycle("Resolving runtime for $mcVersion on ${currentOsName()} ...")
+        logger.lifecycle("Resolving runtime for $mcVersion on ${currentOsName()}/${System.getProperty("os.arch")} ...")
+        // 스테일(잘못된 arch) 네이티브 제거 후 매 실행 재추출.
+        minecraftNativesDir.deleteRecursively()
         minecraftNativesDir.mkdirs()
         var count = 0
         for (lib in allowedLibraries()) {
             val name = lib["name"] as String
+            val natives = isNativesLib(name)
+            if (natives && !nativeArchMatches(name)) {
+                continue // 현재 arch와 다른 네이티브 제외
+            }
             val art = libraryArtifact(lib)
             val dest = File(minecraftLibrariesDir, art["path"] as String)
             val sha1 = art["sha1"] as String
@@ -276,7 +298,7 @@ val downloadRuntime by tasks.registering {
                 }
             }
             count++
-            if (isNativesLib(name)) {
+            if (natives) {
                 extractNatives(dest, minecraftNativesDir)
             }
         }
@@ -318,7 +340,6 @@ tasks.register<JavaExec>("runDev") {
             "--assetIndex", assetIndexId,
             "--uuid", "00000000000000000000000000000000",
             "--accessToken", "0",
-            "--userType", "legacy",
             "--versionType", "release"
         )
     }
