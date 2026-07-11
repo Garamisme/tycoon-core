@@ -109,10 +109,13 @@ public final class TimerScreen extends Screen {
         }
     }
 
-    /** 스톱워치 ↔ 타이머 모드 토글. 버튼 라벨은 전환할 대상 모드를 보여준다. */
+    /** 스톱워치 ↔ 타이머 모드 토글. 진행 중이던 기능은 중단·초기화하고 전환한다. */
     private void toggleMode() {
         stopwatchMode = !stopwatchMode;
         modeButton.setMessage(modeButtonLabel());
+        TimerService.zero(); // 실행 중이면 중단 + 표시 0
+        setFields(0, 0, 0);
+        refreshPrimary();
     }
 
     private Component modeButtonLabel() {
