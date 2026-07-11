@@ -66,3 +66,21 @@ CoreTransformer 화이트리스트(6개 internal name): `KeyboardHandler`, `Mine
 ## 검증 규약 (R1)
 
 CoreTransformer는 각 훅의 (메서드, 디스크립터) 매칭 여부를 확인 → 불일치 시 **원본 바이트 그대로 반환(기능만 비활성) + `HOOK MISSING:` 로그**. 게임 기동·다른 기능은 영향 없음. 26.1.x/26.2 업데이트 시 이 표부터 갱신한다.
+
+---
+
+## Fabric 런처 통합 (검증 완료)
+
+동글랜드 런처는 Fabric 프로필로 게임을 띄운다. 코어 모드는 **`-javaagent` 로만** 붙이고
+**mods/·fabric.mod.json 을 쓰지 않는다** (모드 목록 미노출 = 서버 미허용 모드 검사 통과).
+
+Knot 클래스로더가 시스템 클래스패스의 우리 클래스를 게임에 노출하지 않는 문제는,
+`agent/KnotExposure` 가 `CoreTransformer.transform()` 에서 Knot 로더를 감지하면 1회
+`FabricLauncherBase.getLauncher().addToClassPath(우리jar)` 를 호출해 해결한다. 이러면 Knot 이
+우리 클래스를 직접 로드해 `net.minecraft.*` 참조가 게임과 동일 사본이 된다(모드 등록 아님).
+
+시도했다 버린 방법(반복 금지): mods/+fabric.mod.json(→검사에 걸림),
+`-Dfabric.debug.disableClassPathIsolation=true`(→app 로더 위임으로 loader constraint LinkageError).
+바닐라(runDev)에선 KnotExposure 가 no-op.
+
+상세: 런처 저장소의 `DONGLELANDCORE_INTEGRATION.md`.
