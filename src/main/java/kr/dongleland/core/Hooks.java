@@ -7,6 +7,7 @@ import kr.dongleland.core.features.camera.PhotoModeController;
 import kr.dongleland.core.features.camera.ScreenshotService;
 import kr.dongleland.core.features.camera.ZoomController;
 import kr.dongleland.core.features.calc.CalcScreen;
+import kr.dongleland.core.features.chat.ChatController;
 import kr.dongleland.core.features.quickmenu.QuickMenuScreen;
 import kr.dongleland.core.features.control.ToggleSprintController;
 import kr.dongleland.core.features.fishing.FishingController;
@@ -415,9 +416,50 @@ public final class Hooks {
             if (message == null || source != GuiMessageSource.SYSTEM_SERVER) {
                 return;
             }
-            WhisperService.onChatLine(message.getString());
+            // 타임스탬프를 붙였다면 떼고 원문으로 판다(파서가 앞머리에 걸리지 않게).
+            WhisperService.onChatLine(ChatController.undecorate(message.getString()));
         } catch (Throwable t) {
             CoreLog.error("onChatMessage failed", t);
+        }
+    }
+
+    // H17 — ChatComponent 의 private 크기 계산 3종(getWidth/getHeight/getScale) 반환값 변조.
+    // 모듈이 꺼져 있으면 바닐라 값을 그대로 돌려주므로 픽셀 단위로 동일하다.
+
+    public static int chatWidth(int vanilla) {
+        try {
+            return ChatController.width(vanilla);
+        } catch (Throwable t) {
+            return vanilla; // 바닐라가 이기게
+        }
+    }
+
+    public static int chatHeight(int vanilla) {
+        try {
+            return ChatController.height(vanilla);
+        } catch (Throwable t) {
+            return vanilla;
+        }
+    }
+
+    public static double chatScale(double vanilla) {
+        try {
+            return ChatController.scale(vanilla);
+        } catch (Throwable t) {
+            return vanilla;
+        }
+    }
+
+    /**
+     * H18 — {@code ChatComponent.addMessage} 의 Component 인자 재작성(타임스탬프).
+     * <b>표시 계층 전용</b> — 이미 도착한 줄의 앞머리만 바꾼다. 전송·서명 경로와 무관하다.
+     */
+    public static Component decorateChatLine(Component line) {
+        try {
+            return ChatController.decorate(line);
+        } catch (Throwable t) {
+            CoreLog.error("decorateChatLine failed", t);
+            return line; // 바닐라가 이기게
         }
     }
 

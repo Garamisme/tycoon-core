@@ -119,7 +119,19 @@ public final class CoreTransformer implements ClassFileTransformer {
                         HOOKS, "onChatMessage",
                         "(Lnet/minecraft/network/chat/Component;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;)V",
                         List.of(new ArgLoad(Opcodes.ALOAD, 1), new ArgLoad(Opcodes.ALOAD, 3)));
-                    CoreLog.info("transformed " + CHAT_COMPONENT + ".addMessage [H11]");
+                    // H17: 크기 계산 3종 반환값 변조. 모듈 OFF 면 바닐라 값을 그대로 돌려준다.
+                    out = injectReturnTransform(out, "getWidth", "()I", HOOKS, "chatWidth");
+                    out = injectReturnTransform(out, "getHeight", "()I", HOOKS, "chatHeight");
+                    out = injectReturnTransform(out, "getScale", "()D", HOOKS, "chatScale");
+                    // H18: 표시용 Component 앞머리(타임스탬프). 전송 경로와 무관.
+                    out = injectArgRewrite(out, "addMessage",
+                        "(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;"
+                            + "Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;"
+                            + "Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V",
+                        List.of(new ArgRewrite(1, Type.getObjectType("net/minecraft/network/chat/Component"),
+                            HOOKS, "decorateChatLine")));
+                    CoreLog.info("transformed " + CHAT_COMPONENT
+                        + ".addMessage[H11·H18] + getWidth/getHeight/getScale[H17]");
                     return out;
                 }
                 case LIGHTMAP_EXTRACTOR -> {

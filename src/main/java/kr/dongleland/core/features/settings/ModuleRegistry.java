@@ -22,6 +22,14 @@ final class ModuleRegistry {
     private static final String[] DIRECTION = {"세로", "가로"};
     private static final String[] SPEED_UNITS = {"블록/초", "km/h"};
     private static final String[] HELD_PRESETS = {"자유 배치", "조준선 아래", "핫바 위"};
+    private static final String[] TIME_FORMATS = {"14:59", "14:59:30", "오후 2:59"};
+
+    /** 바닐라 값에 곱하는 배율 슬라이더(30% ~ 200%, 100% = 바닐라 그대로). */
+    private static Opt factor(String label, java.util.function.DoubleSupplier get,
+                              java.util.function.DoubleConsumer set) {
+        return Opt.slider(label, 0.3, 2.0, 0.05, get, set,
+            () -> Math.round(get.getAsDouble() * 100.0) + "%");
+    }
 
     private ModuleRegistry() {
     }
@@ -61,6 +69,21 @@ final class ModuleRegistry {
             .toggle(c -> c.modules.whisper, (c, v) -> c.modules.whisper = v)
             .quick(c -> c.modules.quickWhisper, (c, v) -> c.modules.quickWhisper = v)
             .action(() -> "귓속말 열기", () -> open(new WhisperScreen(Minecraft.getInstance().screen))));
+
+        out.add(new ClientModule("chat", "사용자 지정 채팅창",
+            "채팅창 폭·높이·글자 크기와 타임스탬프 (표시만 바꿉니다)", "채팅")
+            .toggle(c -> c.chat.enabled, (c, v) -> c.chat.enabled = v)
+            .opts(() -> List.of(
+                factor("폭", () -> Config.get().chat.width, v -> Config.get().chat.width = v),
+                factor("높이 (열림)", () -> Config.get().chat.heightFocused,
+                    v -> Config.get().chat.heightFocused = v),
+                factor("높이 (닫힘)", () -> Config.get().chat.heightUnfocused,
+                    v -> Config.get().chat.heightUnfocused = v),
+                factor("글자 크기", () -> Config.get().chat.scale, v -> Config.get().chat.scale = v),
+                Opt.toggle("타임스탬프", () -> Config.get().chat.timestamp,
+                    v -> Config.get().chat.timestamp = v),
+                Opt.cycle("타임스탬프 형식", TIME_FORMATS,
+                    () -> Config.get().chat.timeFormat, v -> Config.get().chat.timeFormat = v))));
 
         out.add(new ClientModule("camera", "셀프 카메라", "독립 오빗 카메라 포토 모드", "카메라")
             .key(c -> c.keys.photoToggle)

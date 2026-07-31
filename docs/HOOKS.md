@@ -28,6 +28,8 @@
 | H13 | `net/minecraft/client/sounds/SoundEngine` | `calculateVolume` (private) | `(Lnet/minecraft/client/resources/sounds/SoundInstance;)F` | RETURN 수정 (+SoundInstance) | 값 수정 | ✅ 확정 (낚시 소리 조절) |
 | H15 | `net/minecraft/client/sounds/SoundEngine` | `play` | `(Lnet/minecraft/client/resources/sounds/SoundInstance;)Lnet/minecraft/client/sounds/SoundEngine$PlayResult;` | ARG 재작성 | 인자 변조 | ✅ 확정 |
 | H16 | `net/minecraft/client/gui/Gui` | `extractEffects` (private) | `(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V` | HEAD | 가로채기(boolean) | ✅ 확정 (바닐라 물약 표시 억제) |
+| H17 | `net/minecraft/client/gui/components/ChatComponent` | `getWidth` / `getHeight` / `getScale` (전부 private) | `()I` / `()I` / `()D` | RETURN 수정 | 값 수정 | ✅ 확정 (채팅창 크기) |
+| H18 | `net/minecraft/client/gui/components/ChatComponent` | `addMessage` (private) | H11과 동일 | HEAD ARG 재작성 (슬롯1) | 인자 변조 | ✅ 확정 (타임스탬프) |
 
 가로채기형 훅(H1 H6 H7 H9 H16) 공통 규약: `Hooks.xxx(...)` 가 **true 반환 = 이벤트 소비 → 원본 메서드 즉시 RETURN**, false = 바닐라 계속. 관찰형(H2 H3 H10 H11)은 반환값 없이 호출만.
 
@@ -38,6 +40,30 @@ H9 는 휠클릭 촬영 외에 **좌·우클릭 누름을 CPS 카운터에 기�
 H11 근거: 화면에 찍히는 모든 채팅 라인(플레이어/시스템/클라)은 private `addMessage` 단일 깔때기를 지난다(public `add*Message`가 전부 위임). 반환 지점 1곳, 슬롯1(Component)·슬롯3(GuiMessageSource) 불변 확인 → H3와 동일한 TAIL 방식에 `ALOAD 1, ALOAD 3` 로 두 인자 전달. `Hooks.onChatMessage` 는 **`GuiMessageSource.SYSTEM_SERVER` 인 라인만** 파싱한다 — 플레이어가 공개 채팅으로 귓속말/이름 라인을 위조하는 것을 차단(보안). 바닐라 채팅은 그대로 두고 관찰만 한다. 상세 SPEC_WHISPER_v0.1.
 
 CoreTransformer 화이트리스트: `KeyboardHandler`, `Minecraft`, `gui/Gui`(H3·H16), `Camera`, `MouseHandler`, `player/KeyboardInput`, `renderer/GameRenderer`, `gui/components/ChatComponent`, `renderer/LightmapRenderStateExtractor`(H12), `sounds/SoundEngine`(H13·H15).
+
+## H17·H18 — 사용자 지정 채팅창 (표시 계층 전용)
+
+**전송 경로는 건드리지 않는다**(규칙 9). 메시지 생성·서명·전송에 일절 개입하지 않고,
+이미 화면에 들어온 줄의 크기와 앞머리만 바꾼다.
+
+**H17**: 채팅 크기 계산은 private `getWidth()I` · `getHeight()I` · `getScale()D` 세 곳으로 모인다
+(클래스 내 호출 지점 8곳이 전부 이 셋을 지난다 — 디컴파일 확인). 각각 바닐라 계산값에
+**배율을 곱하는** RETURN 수정이라 모듈을 끄면 곱이 사라져 **바닐라와 픽셀 단위로 동일**하다.
+절대 픽셀을 저장하지 않으므로 해상도·GUI 스케일이 바뀌어도 바닐라 규칙을 그대로 따라간다.
+열림/닫힘 높이는 훅 안에서 `screen instanceof ChatScreen` 으로 갈라 쓴다(바닐라 `isChatFocused` 와 같은 판정).
+
+**H18**: `addMessage` 의 슬롯1(Component)을 `Hooks.decorateChatLine` 결과로 덮어써 시각을 앞에 붙인다.
+H11(같은 메서드 TAIL 관찰)은 **H18 이 덮어쓴 뒤의 값**을 보므로, 귓속말 파서는
+`ChatController.undecorate` 로 앞머리를 뗀 원문을 받는다. 붙이는 쪽과 떼는 쪽이 어긋나면
+귓속말 인식이 조용히 멈추므로 `ChatStampTest` 가 왕복을 잠가둔다.
+
+**이번 범위에서 뺀 것** (깨끗한 삽입 지점이 없어서):
+- *채팅창 위치 이동* — 위치는 렌더 호출부에서 정해지고 별도 계산 메서드가 없다.
+- *페이드아웃 시간* — private `forEachLine` 안 알파 계산 람다에 묻혀 있다.
+- *히스토리 보관 줄 수* — `MAX_CHAT_HISTORY` 가 `private static final int` 라 상수 인라인된다.
+- *배경·글자 불투명도* — 바닐라에 이미 있는 설정(설정 &gt; 채팅)이라 중복해 만들지 않았다.
+
+`ChatInjectionTest` 가 실물 jar 주입 + 바이트코드 검증기 통과를 확인한다(대상이 전부 private).
 
 ## H12 보충 — 셰이더팩에서 밝기 조절이 듣지 않는 이유 (2026-07-31 조사)
 
