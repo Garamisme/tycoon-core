@@ -1,0 +1,256 @@
+package kr.dongleland.core.features.hud;
+
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import kr.dongleland.core.Config;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+
+/** HUD에 표시할 정보 요소. 각각이 독립 모듈이며 자체 위치/투명도/크기를 갖는다. */
+public enum InfoElement {
+    FPS("FPS", "hud_fps"),
+    CLOCK("실시간 시계", "hud_clock"),
+    GAME_TIME("인게임 시각", "hud_gametime"),
+    PING("핑", "hud_ping"),
+    SYSTEM("시스템", "hud_system"),
+    // 아래 넷은 "인벤토리 HUD" 한 모듈의 하위 토글이라 모듈 id 가 같다(우클릭 시 같은 설정으로).
+    POTION("물약 효과", "inventory"),
+    ARMOR("갑옷 내구도", "inventory"),
+    TOOL("도구 내구도", "inventory"),
+    SPEED("이동 속도", "hud_speed"),
+    HELD_COUNT("아이템 개수", "hud_held"),
+    SLOTS("남은 슬롯 · 화살", "inventory");
+
+    /** 증폭 레벨 표기(0=I 은 생략). 바닐라와 같은 로마숫자. */
+    private static final String[] ROMAN = {"", " II", " III", " IV", " V"};
+
+    private static final DateTimeFormatter CLOCK_FMT = DateTimeFormatter.ofPattern("HH:mm");
+
+    private final String label;
+    private final String moduleId;
+
+    InfoElement(String label, String moduleId) {
+        this.label = label;
+        this.moduleId = moduleId;
+    }
+
+    public String label() {
+        return label;
+    }
+
+    /** 허브 모듈 카드의 id. 이 요소의 모듈은 이 id 하나로 식별된다. */
+    public String moduleId() {
+        return moduleId;
+    }
+
+    /** 가로/세로 배치 선택이 의미 있는 요소(아이콘 목록형). */
+    public boolean supportsLayout() {
+        return this == ARMOR || this == TOOL;
+    }
+
+    /** 켤 때 왼쪽 위 스택 규칙(이미 있는 HUD 아래 자동 배치)을 따르는가. 화면 특정 위치에 붙는 것은 제외. */
+    public boolean autoStacks() {
+        return this != ARMOR && this != TOOL && this != HELD_COUNT;
+    }
+
+    /** 이 요소의 설정(표시 여부·배치). */
+    public Config.Hud.Elem cfg() {
+        return cfg(Config.get().hud);
+    }
+
+    /** 주어진 Hud 설정 뭉치에서 이 요소의 항목. {@code new Config.Hud()} 를 넘기면 기본값. */
+    public Config.Hud.Elem cfg(Config.Hud h) {
+        return switch (this) {
+            case FPS -> h.fps;
+            case CLOCK -> h.clock;
+            case GAME_TIME -> h.gameTime;
+            case PING -> h.ping;
+            case SYSTEM -> h.system;
+            case POTION -> h.potion;
+            case ARMOR -> h.armor;
+            case TOOL -> h.tool;
+            case SPEED -> h.speed;
+            case HELD_COUNT -> h.heldCount;
+            case SLOTS -> h.slots;
+        };
+    }
+
+    /**
+     * 인벤토리 모듈 묶음인가 — 장비·도구·물약·남은 슬롯은 하나의 모듈(하위 토글)로 묶여 있고
+     * 홀드 키 모드를 함께 따른다. (27칸 격자는 InfoElement 가 아니라 별도 위젯)
+     */
+    public boolean inInventoryGroup() {
+        return this == ARMOR || this == TOOL || this == POTION || this == SLOTS;
+    }
+
+    /** 표시할 줄들. 비어 있으면 그리지 않는다. */
+    public List<HudRow> rows(Minecraft mc) {
+        return switch (this) {
+            case FPS -> List.of(HudRow.of(mc.getFps() + " FPS"));
+            case CLOCK -> List.of(HudRow.of(LocalTime.now().format(CLOCK_FMT)));
+            case GAME_TIME -> gameTimeRows(mc);
+            case PING -> pingRows(mc);
+            case SYSTEM -> systemRows();
+            case POTION -> potionRows(mc);
+            case ARMOR -> armorRows(mc);
+            case TOOL -> toolRows(mc);
+            case SPEED -> speedRows();
+            case HELD_COUNT -> heldRows(mc);
+            case SLOTS -> slotRows(mc);
+        };
+    }
+
+    /** 남은 인벤토리 칸 + 소지 화살. 화살이 없으면 화살 줄은 만들지 않는다. */
+    private static List<HudRow> slotRows(Minecraft mc) {
+        if (mc.player == null) {
+            return List.of();
+        }
+        Inventory inv = mc.player.getInventory();
+        List<HudRow> out = new ArrayList<>();
+        out.add(HudRow.of("빈 칸 " + InventoryHud.emptySlots(inv)));
+        int arrows = InventoryHud.arrows(inv);
+        if (arrows > 0) {
+            out.add(HudRow.of("화살 " + arrows));
+        }
+        return out;
+    }
+
+    /** 값은 H2에서 표본화한 것을 읽기만 한다(수평 성분·이동평균은 SpeedTracker 책임). */
+    private static List<HudRow> speedRows() {
+        Config.Hud.Speed c = Config.get().hud.speed;
+        double v = SpeedTracker.blocksPerSecond();
+        if (c.unit == 1) {
+            v *= 3.6;   // 1블록 = 1m → km/h
+        }
+        String txt = String.format("%." + Math.max(0, Math.min(2, c.decimals)) + "f", v);
+        if (c.showUnit) {
+            txt += c.unit == 1 ? " km/h" : " b/s";
+        }
+        return List.of(HudRow.of(txt));
+    }
+
+    /** 손에 든 아이템의 인벤토리 전체 합계(+ 최근 증감). 손이 비면 줄이 없어 위젯이 자동으로 숨는다. */
+    private static List<HudRow> heldRows(Minecraft mc) {
+        if (mc.player == null || !HeldCountTracker.hasItem()) {
+            return List.of();
+        }
+        String txt = Integer.toString(HeldCountTracker.total());
+        int d = HeldCountTracker.recentDelta();
+        if (d != 0) {
+            txt += d > 0 ? "  +" + d : "  " + d;
+        }
+        return List.of(new HudRow(mc.player.getInventory().getSelectedItem(), txt));
+    }
+
+    private static List<HudRow> pingRows(Minecraft mc) {
+        if (mc.player == null || mc.getConnection() == null) {
+            return List.of();
+        }
+        PlayerInfo info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+        if (info == null) {
+            return List.of();   // 아직 플레이어 목록이 안 온 순간
+        }
+        return List.of(HudRow.of(info.getLatency() + " ms"));
+    }
+
+    /** 값은 H2에서 샘플링한 것을 읽기만 한다 (매 프레임 CPU 측정 금지). */
+    private static List<HudRow> systemRows() {
+        List<HudRow> out = new ArrayList<>();
+        out.add(HudRow.of("RAM " + SystemStats.usedMb() + "/" + SystemStats.maxMb() + "MB"));
+        int cpu = SystemStats.cpuPercent();
+        if (cpu >= 0) {   // JDK 구현이 아니면 CPU 는 표시하지 않는다
+            out.add(HudRow.of("CPU " + cpu + "%"));
+        }
+        return out;
+    }
+
+    private static List<HudRow> potionRows(Minecraft mc) {
+        if (mc.player == null) {
+            return List.of();
+        }
+        List<HudRow> out = new ArrayList<>();
+        for (MobEffectInstance e : mc.player.getActiveEffects()) {
+            String name = e.getEffect().value().getDisplayName().getString();
+            int amp = e.getAmplifier();
+            String lvl = (amp >= 0 && amp < ROMAN.length) ? ROMAN[amp] : " " + (amp + 1);
+            String left = e.isInfiniteDuration() ? "∞" : formatTicks(e.getDuration());
+            out.add(HudRow.of(name + lvl + " " + left));
+        }
+        return out;
+    }
+
+    /** 남은 틱 → m:ss (한 시간 넘으면 h:mm:ss). */
+    private static String formatTicks(int ticks) {
+        long total = Math.max(0, ticks) / 20L;
+        long h = total / 3600L;
+        long m = (total % 3600L) / 60L;
+        long s = total % 60L;
+        return h > 0 ? String.format("%d:%02d:%02d", h, m, s) : String.format("%d:%02d", m, s);
+    }
+
+    private static List<HudRow> gameTimeRows(Minecraft mc) {
+        if (mc.level == null) {
+            return List.of();
+        }
+        // 26.1: getDayTime() 없음 → getOverworldClockTime() (네더/엔드에서도 오버월드 시각)
+        long t = Math.floorMod(mc.level.getOverworldClockTime(), 24000L);
+        long hour = (t / 1000L + 6L) % 24L;      // dayTime 0 = 06:00
+        long minute = (t % 1000L) * 60L / 1000L;
+        boolean night = t >= 13000L && t < 23000L;
+        return List.of(HudRow.of(String.format("%02d:%02d", hour, minute) + (night ? " · 밤" : " · 낮")));
+    }
+
+    /** 투구·흉갑·각반·부츠 묶음. */
+    private static List<HudRow> armorRows(Minecraft mc) {
+        if (mc.player == null) {
+            return List.of();
+        }
+        List<HudRow> out = new ArrayList<>();
+        addDurable(out, mc.player.getItemBySlot(EquipmentSlot.HEAD));
+        addDurable(out, mc.player.getItemBySlot(EquipmentSlot.CHEST));
+        addDurable(out, mc.player.getItemBySlot(EquipmentSlot.LEGS));
+        addDurable(out, mc.player.getItemBySlot(EquipmentSlot.FEET));
+        return out;
+    }
+
+    /** 오른손(주손) + 왼손(보조손). */
+    private static List<HudRow> toolRows(Minecraft mc) {
+        if (mc.player == null) {
+            return List.of();
+        }
+        List<HudRow> out = new ArrayList<>();
+        addDurable(out, mc.player.getItemBySlot(EquipmentSlot.MAINHAND));
+        addDurable(out, mc.player.getItemBySlot(EquipmentSlot.OFFHAND));
+        return out;
+    }
+
+    /**
+     * 내구도가 있는 아이템만 "아이콘 + 남은 내구도". 없거나 안 닳으면 줄을 만들지 않는다.
+     * 남은 비율이 낮아지면 색으로 경고한다(바닐라 내구도 바와 같은 감각: 노랑 → 빨강).
+     */
+    private static void addDurable(List<HudRow> out, ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.isDamageableItem()) {
+            return;
+        }
+        int max = stack.getMaxDamage();
+        if (max <= 0) {
+            return;
+        }
+        int left = Math.max(0, max - stack.getDamageValue());
+        out.add(new HudRow(stack, Integer.toString(left), durabilityRgb(left / (double) max)));
+    }
+
+    /** 25% 이하 노랑, 10% 이하 빨강. */
+    private static int durabilityRgb(double ratio) {
+        if (ratio <= 0.10) {
+            return 0xFF5555;
+        }
+        return ratio <= 0.25 ? 0xFFFF55 : 0xFFFFFF;
+    }
+}

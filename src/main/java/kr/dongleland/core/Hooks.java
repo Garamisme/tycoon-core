@@ -6,17 +6,30 @@ import kr.dongleland.core.features.camera.GridlinesHud;
 import kr.dongleland.core.features.camera.PhotoModeController;
 import kr.dongleland.core.features.camera.ScreenshotService;
 import kr.dongleland.core.features.camera.ZoomController;
+import kr.dongleland.core.features.calc.CalcScreen;
 import kr.dongleland.core.features.quickmenu.QuickMenuScreen;
-import kr.dongleland.core.features.timer.TimerHud;
-import kr.dongleland.core.features.timer.TimerService;
+import kr.dongleland.core.features.control.ToggleSprintController;
+import kr.dongleland.core.features.fishing.FishingController;
+import kr.dongleland.core.features.hud.CpsCounter;
+import kr.dongleland.core.features.hud.Widgets;
+import kr.dongleland.core.features.settings.ModuleSettingsScreen;
+import kr.dongleland.core.features.visual.BrightnessController;
+import kr.dongleland.core.features.timer.TimerScreen;
+import kr.dongleland.core.features.timer.TimerManager;
+import kr.dongleland.core.features.whisper.WhisperScreen;
+import kr.dongleland.core.features.whisper.WhisperService;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.chat.GuiMessageSource;
+import net.minecraft.client.renderer.state.LightmapRenderState;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.KeyboardInput;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec2;
 
 /**
@@ -30,6 +43,7 @@ public final class Hooks {
     private static final int GLFW_RELEASE = 0;
     private static final int GLFW_PRESS = 1;
     private static final int GLFW_MOUSE_BUTTON_MIDDLE = 2;
+    private static final int GLFW_KEY_ESCAPE = 256;
 
     private static volatile int quickmenuKeyCache = Integer.MIN_VALUE;
     private static volatile int zoomKeyCache = Integer.MIN_VALUE;
@@ -56,20 +70,32 @@ public final class Hooks {
                 return false;
             }
             int key = event.key();
+            Minecraft mc = Minecraft.getInstance();
 
-            // 줌(홀드): 누름/뗌 모두 처리, 소비하지 않음(관찰).
+            // ESC: 포토 모드 중이면 종료(소비 → 일시정지 메뉴가 뜨지 않게).
+            if (action == GLFW_PRESS && key == GLFW_KEY_ESCAPE && PhotoModeController.isActive()) {
+                PhotoModeController.toggle();
+                return true;
+            }
+
+            // 줌(홀드): 아무 화면도 안 열린 인게임에서만 활성. 뗌은 항상 해제(채팅 중 눌러도 남지 않게).
             if (key == zoomGlfwKey()) {
                 if (action == GLFW_PRESS) {
-                    ZoomController.setZoomActive(true);
+                    if (idleInGame(mc)) {
+                        ZoomController.setZoomActive(true);
+                    }
                 } else if (action == GLFW_RELEASE) {
                     ZoomController.setZoomActive(false);
                 }
                 return false;
             }
 
-            // 셀프 카메라 토글(누름), 소비하지 않음. (바닐라 조작 설정에서 리바인딩 가능)
+            // 셀프 카메라 토글(누름): 아무 화면도 안 열린 인게임에서만. (alt-tab/채팅 중 오발동 방지)
+            // 단, 이미 포토 모드면 어떤 상황에서도 끌 수 있게 허용.
             if (action == GLFW_PRESS && KeyBindings.matchesPhotoToggle(event)) {
-                PhotoModeController.toggle();
+                if (PhotoModeController.isActive() || idleInGame(mc)) {
+                    PhotoModeController.toggle();
+                }
                 return false;
             }
 
@@ -79,24 +105,60 @@ public final class Hooks {
                 return false;
             }
 
+            // 클라이언트 허브(RShift): 누름 && 인게임 && screen==null → 열고 소비.
+            if (action == GLFW_PRESS && KeyBindings.matchesSettings(event)) {
+                if (!idleInGame(mc)) {
+                    return false;
+                }
+                mc.setScreen(new ModuleSettingsScreen());
+                return true;
+            }
+
             // 퀵메뉴: 누름 && 인게임 && screen==null → 열고 소비. (바닐라 조작 설정에서 리바인딩 가능)
             if (action == GLFW_PRESS && KeyBindings.matchesQuickmenu(event)) {
-                Minecraft mc = Minecraft.getInstance();
-                if (mc == null || mc.player == null || mc.level == null) {
-                    return false; // 인게임 아님
-                }
-                if (mc.screen != null) {
-                    return false; // 채팅/다른 화면 열림 → 미반응
+                if (!idleInGame(mc)) {
+                    return false; // 인게임 아님/다른 화면 열림 → 미반응
                 }
                 logClassloadersOnce(mc);
                 mc.setScreen(new QuickMenuScreen());
                 return true; // 소비
+            }
+
+            // 개별 기능 열기(기본 미지정). 열기만 — 닫기는 각 화면의 닫기 버튼/ESC (입력창 타이핑 안전).
+            if (action == GLFW_PRESS && KeyBindings.matchesCalc(event) && idleInGame(mc)) {
+                mc.setScreen(new CalcScreen(null));
+                return true;
+            }
+            if (action == GLFW_PRESS && KeyBindings.matchesTimer(event) && idleInGame(mc)) {
+                mc.setScreen(new TimerScreen(null));
+                return true;
+            }
+            if (action == GLFW_PRESS && KeyBindings.matchesWhisper(event) && idleInGame(mc)) {
+                mc.setScreen(new WhisperScreen(null));
+                return true;
+            }
+
+            // 자동 달리기 토글(누름): 인게임에서만. 스프린트 키와 별개 — 상태만 뒤집는다.
+            if (action == GLFW_PRESS && KeyBindings.matchesAutoSprint(event) && idleInGame(mc)) {
+                ToggleSprintController.toggle();
+                return false;
+            }
+
+            // 밝기 조절 토글(누름): 인게임에서만. 켜면 저장된 세기값을 라이트맵에 적용.
+            if (action == GLFW_PRESS && KeyBindings.matchesBrightness(event) && idleInGame(mc)) {
+                BrightnessController.toggle();
+                return false;
             }
             return false;
         } catch (Throwable t) {
             CoreLog.error("onKeyPress failed", t);
             return false; // 바닐라가 이기게
         }
+    }
+
+    /** 아무 화면도 안 열린 인게임 상태(플레이어·월드 존재, 채팅/GUI 없음)인지. */
+    private static boolean idleInGame(Minecraft mc) {
+        return mc != null && mc.player != null && mc.level != null && mc.screen == null;
     }
 
     /** H4 — {@code Camera.calculateFov} 반환값 변조 (줌 FOV 보간). */
@@ -106,6 +168,36 @@ public final class Hooks {
         } catch (Throwable t) {
             CoreLog.error("modifyFov failed", t);
             return vanillaFov; // 바닐라가 이기게
+        }
+    }
+
+    /** H13 — {@code SoundEngine.calculateVolume(SoundInstance)} 반환값 변조. 낚시 소리 볼륨 조절. */
+    public static float modifyFishingVolume(float vanillaVolume, SoundInstance instance) {
+        long t0 = HookProfiler.start();
+        try {
+            return FishingController.modifyVolume(vanillaVolume, instance);
+        } catch (Throwable t) {
+            CoreLog.error("modifyFishingVolume failed", t);
+            return vanillaVolume; // 바닐라가 이기게
+        } finally {
+            HookProfiler.end("H13.sound", t0);
+        }
+    }
+
+    /**
+     * H15 — {@code SoundEngine.play(SoundInstance)} 의 인자 재작성.
+     * play() 는 H13(calculateVolume(SoundInstance))을 거치지 않으므로, 재생 직전 여기서
+     * 낚시 소리의 볼륨을 실제로 낮춘다. 항상 같은 인스턴스를 그대로 돌려준다.
+     */
+    public static SoundInstance prepareSound(SoundInstance instance) {
+        long t0 = HookProfiler.start();
+        try {
+            return FishingController.prepareVolume(instance);
+        } catch (Throwable t) {
+            CoreLog.error("prepareSound failed", t);
+            return instance; // 바닐라가 이기게
+        } finally {
+            HookProfiler.end("H15.soundPlay", t0);
         }
     }
 
@@ -219,6 +311,10 @@ public final class Hooks {
                 ScreenshotService.request(); // 다음 프레임에 구도선 없이 촬영
                 return true; // 소비
             }
+            // CPS: 누름만 센다(홀드 = 1회). 화면이 열린 상태의 UI 클릭은 세지 않는다.
+            if (info != null && action == GLFW_PRESS && idleInGame(Minecraft.getInstance())) {
+                CpsCounter.onClick(info.button());
+            }
             return false;
         } catch (Throwable t) {
             CoreLog.error("onMouseButton failed", t);
@@ -228,35 +324,85 @@ public final class Hooks {
 
     /** H2 — {@code Minecraft.tick} TAIL. 타이머 갱신 + 셀프 카메라 관전자 자동 해제 + 키바인딩 등록/감시. */
     public static void onClientTick() {
+        long t0 = HookProfiler.start();
         try {
-            TimerService.update();
+            ClassPreloader.ensurePreloaded(); // 지연 로딩 레이스(jar 교체 시 ZipException) 방지 — 1회
+            TimerManager.update();
+            long a = HookProfiler.start();
+            Widgets.tick();   // 위젯 표본(시스템·속도·아이템 개수) — 렌더에서 측정하지 않으려고
+            HookProfiler.end("H2.widgetTick", a);
             PhotoModeController.tick();
             Minecraft mc = Minecraft.getInstance();
             if (mc != null) {
+                a = HookProfiler.start();
                 KeyBindings.tick(mc);
+                HookProfiler.end("H2.keyBinds", a);
+                ToggleSprintController.tick(mc);
             }
         } catch (Throwable t) {
             CoreLog.error("onClientTick failed", t);
+        } finally {
+            HookProfiler.end("H2.tick", t0);
         }
     }
 
-    /** H3 — {@code Gui.extractRenderState} TAIL. 타이머 HUD + 포토 모드 구도선. */
+    /** H12 — {@code LightmapRenderStateExtractor.extract} TAIL. 밝기 조절 활성 시 라이트맵 밝기를 덮어쓴다. */
+    public static void onLightmapExtract(LightmapRenderState state) {
+        long t0 = HookProfiler.start();
+        try {
+            if (state != null && BrightnessController.isActive()) {
+                state.brightness = BrightnessController.targetBrightness();
+                state.needsUpdate = true;
+            }
+        } catch (Throwable t) {
+            CoreLog.error("onLightmapExtract failed", t);
+        } finally {
+            HookProfiler.end("H12.lightmap", t0);
+        }
+    }
+
+    /** H3 — {@code Gui.extractRenderState} TAIL. 화면 위젯 전부 + 포토 모드 구도선. */
     public static void onHudRender(GuiGraphicsExtractor graphics) {
+        long t0 = HookProfiler.start();
         try {
             ScreenshotService.beforeHudExtract(); // 예약 촬영이 있으면 이 프레임 구도선 억제
-            TimerHud.render(graphics);
+            // 위젯은 반드시 이 진입점 하나로만 그린다(개별 예외 격리는 Widgets 안에서).
+            Widgets.renderAll(graphics);
+            long a = HookProfiler.start();
             GridlinesHud.render(graphics);
+            HookProfiler.end("H3.gridlines", a);
         } catch (Throwable t) {
             CoreLog.error("onHudRender failed", t);
+        } finally {
+            HookProfiler.end("H3.hudRender", t0);
         }
     }
 
     /** H10 — {@code GameRenderer.render} TAIL. 프레임 끝: 예약된 스크린샷을 캡처(구도선 없는 프레임). */
     public static void onFrameEnd() {
+        long t0 = HookProfiler.start();
         try {
             ScreenshotService.afterFrame();
         } catch (Throwable t) {
             CoreLog.error("onFrameEnd failed", t);
+        } finally {
+            HookProfiler.end("H10.frameEnd", t0);
+        }
+    }
+
+    /**
+     * H11 — {@code ChatComponent.addMessage} TAIL 관찰. 귓속말 라인을 파싱해 대화방에 반영(바닐라 채팅은 그대로).
+     * <b>서버 시스템 메시지(SYSTEM_SERVER)만</b> 처리한다 — 플레이어 공개채팅으로 귓속말/이름 라인을
+     * 위조하는 것을 차단(보안). 플러그인 귓속말은 [System] 태그(SYSTEM_SERVER)로 도착한다.
+     */
+    public static void onChatMessage(Component message, GuiMessageSource source) {
+        try {
+            if (message == null || source != GuiMessageSource.SYSTEM_SERVER) {
+                return;
+            }
+            WhisperService.onChatLine(message.getString());
+        } catch (Throwable t) {
+            CoreLog.error("onChatMessage failed", t);
         }
     }
 
@@ -307,6 +453,17 @@ public final class Hooks {
             quickmenuKeyCache = c;
         }
         return c;
+    }
+
+    /**
+     * 설정에서 키를 다시 바인딩했을 때 해석 캐시를 버린다.
+     * (KeyBindings 가 config 에 쓴 직후 호출 — 없으면 재시작 전까지 옛 키가 먹는다.)
+     */
+    public static void invalidateKeyCaches() {
+        quickmenuKeyCache = Integer.MIN_VALUE;
+        zoomKeyCache = Integer.MIN_VALUE;
+        photoKeyCache = Integer.MIN_VALUE;
+        gridlinesKeyCache = Integer.MIN_VALUE;
     }
 
     /** 줌 키의 GLFW 코드 (설정값 "key.keyboard.z" 등을 1회 해석·캐시). */

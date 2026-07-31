@@ -1,0 +1,97 @@
+package kr.dongleland.core.features.hud;
+
+import java.util.ArrayList;
+import java.util.List;
+import kr.dongleland.core.CoreLog;
+import kr.dongleland.core.HookProfiler;
+import kr.dongleland.core.features.timer.TimerHud;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
+/**
+ * 화면 위젯 레지스트리 + <b>유일한 HUD 렌더 진입점</b>(H3). 새 위젯은 {@link #CUSTOM} 에 한 줄.
+ *
+ * <p>H3 훅에 위젯별 코드를 직접 붙이지 않는다(HANDOFF 규칙 10) — 위젯 하나가 예외를 던져도
+ * 나머지 위젯과 게임은 정상이어야 하므로, 순회는 여기 한 곳에서만 하고 각 렌더를 개별로 감싼다.
+ */
+public final class Widgets {
+
+    /** 자체 렌더를 가진 위젯(정보 요소·타이머 외). */
+    private static final List<HudTarget> CUSTOM =
+        List.of(new KeystrokesWidget(), new InventoryHud.Grid());
+
+    private static List<HudTarget> all;
+
+    private Widgets() {
+    }
+
+    /** 배치 화면이 다루는 위젯 전체(꺼진 것 포함). */
+    public static List<HudTarget> all() {
+        if (all == null) {
+            List<HudTarget> t = new ArrayList<>();
+            for (InfoElement e : InfoElement.values()) {
+                t.add(new InfoTarget(e));
+            }
+            t.addAll(CUSTOM);
+            t.add(new TimerTarget());
+            all = List.copyOf(t);
+        }
+        return all;
+    }
+
+    /** H2(클라 틱)에서 호출 — 위젯이 쓰는 표본은 전부 틱에서만 갱신한다(렌더는 읽기만). */
+    public static void tick() {
+        try {
+            SystemStats.tick();
+            SpeedTracker.tick();
+            HeldCountTracker.tick();
+        } catch (Throwable t) {
+            CoreLog.error("widget tick failed", t);
+        }
+    }
+
+    /** H3에서 호출되는 단 하나의 진입점. */
+    public static void renderAll(GuiGraphicsExtractor graphics) {
+        render(graphics, "H3.timerHud", TimerHud::render);
+        render(graphics, "H3.infoHud", InfoHud::render);
+        render(graphics, "H3.custom", Widgets::renderCustom);
+    }
+
+    private static void renderCustom(GuiGraphicsExtractor graphics) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.player == null || mc.level == null
+            || mc.screen instanceof HudLayoutScreen) {   // 배치 화면에서는 프리뷰가 대신 그린다
+            return;
+        }
+        int screenW = mc.getWindow().getGuiScaledWidth();
+        int screenH = mc.getWindow().getGuiScaledHeight();
+        for (HudTarget t : CUSTOM) {
+            if (!t.enabled() || !t.visibleNow()) {
+                continue;
+            }
+            try {
+                int[] size = t.size(mc.font);
+                t.draw(graphics, mc.font,
+                    HudUtil.anchorX(screenW, size[0], t.x()),
+                    HudUtil.anchorY(screenH, size[1], t.y()));
+            } catch (Throwable th) {
+                CoreLog.error("widget render failed: " + t.moduleId(), th);
+            }
+        }
+    }
+
+    private interface Draw {
+        void run(GuiGraphicsExtractor graphics);
+    }
+
+    private static void render(GuiGraphicsExtractor graphics, String label, Draw draw) {
+        long t0 = HookProfiler.start();
+        try {
+            draw.run(graphics);
+        } catch (Throwable t) {
+            CoreLog.error(label + " render failed", t);
+        } finally {
+            HookProfiler.end(label, t0);
+        }
+    }
+}
