@@ -93,12 +93,16 @@ public final class ItemBeamController {
     }
 
     /**
-     * H23 — 엔티티 제출 직후. <b>바닐라 신호기 빔을 그대로 재사용</b>한다
-     * ({@code BeaconRenderer.submitBeaconBeam} 공개 API + 바닐라 빔 텍스처). 우리 지오메트리도
-     * 셰이더도 만들지 않으므로 셰이더팩은 이걸 그냥 신호기 빔으로 취급한다.
+     * H23 — 엔티티 제출 직후(월드 렌더 말미). 빔 정점을 직접 찍는다.
      *
-     * <p>PoseStack 은 카메라 원점 기준이라 아이템 위치에서 카메라 위치를 빼서 옮긴다.
-     * 빔 그리기가 내부에서 (0.5, 0, 0.5) 만큼 블록 중앙으로 옮기므로 그만큼 미리 빼 둔다.
+     * <p>바닐라 헬퍼({@code submitBeaconBeam})로는 두께와 알파 페이드를 동시에 낼 수 없다 —
+     * 눈에 보이는 두께를 내는 심지가 {@code BEACON_BEAM_OPAQUE}(블렌드 단계 자체가 없는
+     * 파이프라인)로 그려지기 때문이다. 텍스처와 렌더 타입은 바닐라 것을 그대로 쓰므로
+     * 셰이더팩에는 평범한 신호기 빔 드로우다(규칙 8: 커스텀 셰이더 없음).
+     *
+     * <p><b>PoseStack 은 건드리지 않는다.</b> push/pop 이 하나라도 어긋나면 바닐라가
+     * {@code checkPoseStack} 에서 "Pose stack not empty" 로 게임을 죽인다(실제로 그렇게 죽었다).
+     * 위치는 카메라 기준 오프셋으로 계산해 정점 좌표에 직접 더한다.
      */
     public static void submitBeams(PoseStack pose, SubmitNodeCollector collector) {
         Config.Beam c = cfg();
@@ -111,33 +115,19 @@ public final class ItemBeamController {
         }
         Vec3 cam = mc.gameRenderer.getMainCamera().position();
         float anim = (System.currentTimeMillis() % 100000L) / 1000.0f;   // 텍스처 스크롤
+        float r = (float) c.thickness;
+        float h = (float) c.height;
+        int peak = peakAlpha(c);
         for (ItemEntity e : TARGETS) {
             if (e.isRemoved()) {
                 continue;
             }
             int rgb = colorOf(c, e.getItem());
-            pose.pushPose();
-            pose.translate(e.getX() - 0.5 - cam.x, e.getY() + BASE_Y - cam.y, e.getZ() - 0.5 - cam.z);
-            // 위아래 끝으로 갈수록 투명해지게 — 빔을 토막 내 토막마다 알파를 다르게 준다.
-            //
-            // 바닐라 빔은 두 번 그려진다: 안쪽 심지는 beaconBeam(texture, false) = 불투명 렌더
-            // 타입이라 알파를 무시하고, 바깥 글로우는 beaconBeam(texture, true) = 반투명
-            // (BlendFunction.TRANSLUCENT) 이라 우리가 넘긴 알파를 그대로 쓴다.
-            // 그래서 심지는 안 보일 만큼 가늘게(SOLID_HAIRLINE) 두고 글로우만 눈에 보이게 한다.
-            // 굵기는 끝까지 일정하고 투명도만 변한다.
-            //
-            // 정점을 직접 찍는다. 바닐라 헬퍼(submitBeaconBeam)는 눈에 보이는 두께를 불투명
-            // 파이프라인(BEACON_BEAM_OPAQUE, ColorTargetState 자체가 없다)으로만 낼 수 있어
-            // 알파가 원천적으로 안 먹었다. 텍스처와 렌더 타입은 그대로 바닐라 것을 쓰므로
-            // 셰이더팩 입장에서는 여전히 평범한 신호기 빔 드로우다(규칙 8: 커스텀 셰이더 없음).
-            float r = (float) c.thickness;
-            float h = (float) c.height;
-            int peak = peakAlpha(c);
-            pose.pushPose();
-            pose.translate(e.getX() - cam.x, e.getY() + BASE_Y - cam.y, e.getZ() - cam.z);
+            float dx = (float) (e.getX() - cam.x);
+            float dy = (float) (e.getY() + BASE_Y - cam.y);
+            float dz = (float) (e.getZ() - cam.z);
             collector.submitCustomGeometry(pose, beamType(),
-                (p, vc) -> emitBeam(p, vc, r, h, rgb, anim, peak));
-            pose.popPose();
+                (p, vc) -> emitBeam(p, vc, dx, dy, dz, r, h, rgb, anim, peak));
         }
     }
 
@@ -145,16 +135,17 @@ public final class ItemBeamController {
      * 세로 기둥 4면. 각 면을 위·아래 두 띠로 나눠 <b>정점 알파</b>를 0 → 진하게 → 0 으로 준다.
      * GPU 가 정점 사이를 보간하므로 계단이 아니라 매끄러운 그러데이션이 된다.
      */
-    private static void emitBeam(PoseStack.Pose p, VertexConsumer vc,
+    private static void emitBeam(PoseStack.Pose p, VertexConsumer vc, float ox, float oy, float oz,
                                  float r, float h, int rgb, float scroll, int peak) {
         float mid = h * 0.5f;
-        // 면마다 (x0,z0)→(x1,z1). 네 면이 기둥을 두른다.
+        // 면마다 (x0,z0)→(x1,z1). 네 면이 기둥을 두른다. 좌표는 카메라 기준 오프셋을 더한 값.
         float[][] faces = {
-            {-r, -r, -r, r}, {-r, r, r, r}, {r, r, r, -r}, {r, -r, -r, -r},
+            {ox - r, oz - r, ox - r, oz + r}, {ox - r, oz + r, ox + r, oz + r},
+            {ox + r, oz + r, ox + r, oz - r}, {ox + r, oz - r, ox - r, oz - r},
         };
         for (float[] f : faces) {
-            band(p, vc, f, 0.0f, mid, 0, peak, rgb, scroll);
-            band(p, vc, f, mid, h, peak, 0, rgb, scroll);
+            band(p, vc, f, oy, oy + mid, 0, peak, rgb, scroll);
+            band(p, vc, f, oy + mid, oy + h, peak, 0, rgb, scroll);
         }
     }
 
