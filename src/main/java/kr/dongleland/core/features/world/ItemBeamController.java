@@ -100,29 +100,33 @@ public final class ItemBeamController {
             int rgb = colorOf(c, e.getItem());
             pose.pushPose();
             pose.translate(e.getX() - 0.5 - cam.x, e.getY() + BASE_Y - cam.y, e.getZ() - 0.5 - cam.z);
-            // 위아래 끝으로 갈수록 사라지게 — 빔을 토막 내 토막마다 굵기를 줄인다.
-            // 알파가 아니라 굵기인 이유: 빔 안쪽 심지는 beaconBeam(texture, false),
-            // 즉 불투명 렌더 타입이라 우리가 넘긴 알파를 무시한다(바깥 글로우만 알파를 쓴다).
-            // 반지름을 0 으로 좁히면 심지까지 실제로 사라진다.
+            // 위아래 끝으로 갈수록 투명해지게 — 빔을 토막 내 토막마다 알파를 다르게 준다.
+            //
+            // 바닐라 빔은 두 번 그려진다: 안쪽 심지는 beaconBeam(texture, false) = 불투명 렌더
+            // 타입이라 알파를 무시하고, 바깥 글로우는 beaconBeam(texture, true) = 반투명이라
+            // 우리가 넘긴 알파를 그대로 쓴다. 그래서 심지 반지름을 0 으로 두어(퇴화 사각형이라
+            // 아무것도 안 그려진다) 알파가 먹는 글로우만 남긴다. 굵기는 끝까지 일정하고
+            // 투명도만 변한다.
+            //
             // 높이 인자가 int 라 소수 높이는 Y 스케일로 만든다(반지름은 X·Z 라 영향 없음).
             for (int i = 0; i < FADE_SEGMENTS; i++) {
-                float w = taper(i);
                 pose.pushPose();
                 pose.translate(0.0f, i * segH, 0.0f);
                 pose.scale(1.0f, segH, 1.0f);
                 BeaconRenderer.submitBeaconBeam(pose, collector, BeaconRenderer.BEAM_LOCATION,
-                    1.0f, anim, 0, 1, (Math.round(255 * w) << 24) | rgb,
-                    (float) (c.thickness * w), (float) (c.thickness * 1.25 * w));
+                    1.0f, anim, 0, 1, (fadeAlpha(i) << 24) | rgb,
+                    0.0f, (float) c.thickness);
                 pose.popPose();
             }
             pose.popPose();
         }
     }
 
-    /** 가운데 1.0, 양 끝 0 에 가까운 곡선. 굵기·글로우 알파에 함께 곱한다. */
-    private static float taper(int segment) {
+    /** 가운데가 가장 진하고 양 끝이 0 에 가까운 알파(0~255). */
+    private static int fadeAlpha(int segment) {
         double t = (segment + 0.5) / FADE_SEGMENTS;
-        return (float) Math.pow(Math.sin(Math.PI * t), 1.5);
+        double w = Math.pow(Math.sin(Math.PI * t), 1.5);
+        return Math.max(0, Math.min(255, (int) Math.round(255 * w)));
     }
 
     /** 거리 안의 아이템을 모아 가까운 순으로 자른다. */
