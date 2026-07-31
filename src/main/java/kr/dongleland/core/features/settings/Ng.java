@@ -96,7 +96,9 @@ final class Ng {
                 out.add(fit(f, rest.toString(), maxW));
                 return out;
             }
-            out.add(line.toString());
+            // 모든 줄에 fit 을 건다. 공백 없는 긴 낱말(예: "WASD·스페이스·웅크리기·달리기")은
+            // 빈 줄에 강제로 얹히므로, 마지막 줄에만 걸면 카드 밖으로 삐져나간다.
+            out.add(fit(f, line.toString(), maxW));
             line.setLength(0);
             line.append(words[i]);
         }

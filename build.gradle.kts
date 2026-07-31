@@ -59,6 +59,9 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // Config 는 dongleland.dir → ./run 순으로 파일을 찾는다. 지정하지 않으면 테스트가 개발용
+    // run/mod_config.json(실제로 게임에 쓰는 설정)을 읽고, 마이그레이션이 걸리면 덮어쓴다.
+    systemProperty("dongleland.dir", layout.buildDirectory.dir("test-config").get().asFile.absolutePath)
 }
 
 tasks.jar {

@@ -92,6 +92,9 @@ public final class InventoryHud {
                 return;
             }
             Inventory inv = mc.player.getInventory();
+            int[] size = size(font);
+            HudUtil.background(graphics, cfg(), x, y, size[0], size[1]);   // 뒤에 깔리는 검은 판
+
             Matrix3x2fStack pose = graphics.pose();
             pose.pushMatrix();
             pose.translate(x, y);
@@ -99,13 +102,13 @@ public final class InventoryHud {
             if (s != 1.0f) {
                 pose.scale(s);
             }
+            gridLines(graphics);
             // 인벤토리 창과 같은 9열 × 3행 고정. 세로형은 실제 인벤토리와 모양이 달라 헷갈린다.
             for (int i = 0; i < COLS * ROWS; i++) {
-                int cx = (i % COLS) * SLOT;
-                int cy = (i / COLS) * SLOT;
-                slotFrame(graphics, cx, cy);
                 ItemStack stack = inv.getItem(FIRST + i);
                 if (!stack.isEmpty()) {
+                    int cx = (i % COLS) * SLOT;
+                    int cy = (i / COLS) * SLOT;
                     graphics.item(stack, cx + 1, cy + 1);
                     graphics.itemDecorations(font, stack, cx + 1, cy + 1);
                 }
@@ -114,25 +117,25 @@ public final class InventoryHud {
         }
 
         /**
-         * 바닐라 인벤토리 칸을 흑백·반투명으로 옮긴 것. 진짜 인벤토리 칸은 눌린 홈처럼 보이는데,
-         * 그 느낌은 <b>위·왼쪽은 어둡게, 아래·오른쪽은 밝게</b> 1px 테두리를 두르는 데서 나온다.
-         * 이게 있어야 칸 경계가 구분된다.
+         * 검은 판 위에 칸 경계선만 얹는다. 칸마다 사각형을 따로 칠하면 판과 두 겹이 되어
+         * 배경 투명도를 내려도 격자가 그대로 남는다 — 판과 선 모두 <b>배경</b> 투명도를 따른다.
          */
-        private void slotFrame(GuiGraphicsExtractor g, int cx, int cy) {
-            // 칸과 테두리는 '배경'이다 — 배경 투명도를 따라가야지, 글자 투명도를 따라가면
-            // 배경 슬라이더를 내려도 격자만 그대로 남는다.
+        private void gridLines(GuiGraphicsExtractor g) {
             int a = bgAlpha();
             if (a <= 0) {
-                return;
+                return;   // 배경을 끄면 선도 없다(아이템만 뜬다)
             }
-            int inner = ((a * 2 / 3) << 24);                      // 칸 안쪽(검정)
-            int shadow = (a << 24);                               // 위·왼쪽 그림자
-            int light = ((a / 2) << 24) | 0xFFFFFF;               // 아래·오른쪽 하이라이트
-            g.fill(cx, cy, cx + SLOT, cy + SLOT, inner);
-            g.fill(cx, cy, cx + SLOT, cy + 1, shadow);            // 위
-            g.fill(cx, cy, cx + 1, cy + SLOT, shadow);            // 왼쪽
-            g.fill(cx, cy + SLOT - 1, cx + SLOT, cy + SLOT, light);   // 아래
-            g.fill(cx + SLOT - 1, cy, cx + SLOT, cy + SLOT, light);   // 오른쪽
+            int line = ((a / 2) << 24) | 0xFFFFFF;
+            int w = COLS * SLOT;
+            int h = ROWS * SLOT;
+            for (int c = 0; c <= COLS; c++) {
+                int cx = Math.min(c * SLOT, w - 1);
+                g.fill(cx, 0, cx + 1, h, line);
+            }
+            for (int r = 0; r <= ROWS; r++) {
+                int cy = Math.min(r * SLOT, h - 1);
+                g.fill(0, cy, w, cy + 1, line);
+            }
         }
     }
 }

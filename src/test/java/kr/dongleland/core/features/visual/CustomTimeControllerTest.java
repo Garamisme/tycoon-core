@@ -3,12 +3,25 @@ package kr.dongleland.core.features.visual;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Files;
 import kr.dongleland.core.Config;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** 시각 계산 — 날짜 보존(달 위상)과 구간 밖 무개입이 핵심. */
 class CustomTimeControllerTest {
+
+    /**
+     * Config 는 싱글턴이라 처음 부르는 쪽이 파일 위치를 정한다. 지정하지 않으면 개발용
+     * {@code ./run} 의 <b>실제 설정 파일</b>을 읽고, 마이그레이션이 걸리면 그걸 덮어쓴다 —
+     * 테스트가 개발자의 설정을 건드리지 않도록 임시 폴더로 못박는다.
+     */
+    @BeforeAll
+    static void isolateConfigFile() throws Exception {
+        System.setProperty("dongleland.dir",
+            Files.createTempDirectory("tycoon-core-test").toString());
+    }
 
     @AfterEach
     void reset() {

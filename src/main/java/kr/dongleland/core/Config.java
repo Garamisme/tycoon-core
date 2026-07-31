@@ -15,7 +15,13 @@ import java.util.List;
  */
 public final class Config {
 
-    public int version = 1;
+    /** 설정 스키마 버전. 올릴 때는 반드시 {@link #migrate()} 에 옮기는 규칙을 같이 적는다. */
+    public static final int CURRENT_VERSION = 2;
+
+    public int version = CURRENT_VERSION;
+
+    /** 이번 로드에서 마이그레이션이 일어났는가(그러면 곧바로 저장해 다음 실행에 반복되지 않게). */
+    private transient boolean migrated;
     public Keys keys = new Keys();
     public Timer timer = new Timer();
     public Calc calc = new Calc();
@@ -374,6 +380,29 @@ public final class Config {
         return c;
     }
 
+    /**
+     * 옛 설정 파일을 현재 스키마로 옮긴다. <b>사용자가 정한 값은 건드리지 않는다</b> —
+     * 옛 <i>기본값</i> 그대로인 항목만 새 기본값으로 옮긴다(손댄 값은 그 사람의 선택이므로).
+     */
+    private void migrate() {
+        if (version >= CURRENT_VERSION) {
+            return;
+        }
+        if (version < 2) {
+            // 배치2 진행 중 광선 기본값을 재조정했다(높이 3→2, 반지름 0.12→0.05).
+            // 같은 배치 안에서 생긴 항목이라, 옛 기본값이면 새 기본값으로 옮겨준다.
+            Beam d = new Beam();
+            if (beam.height == 3) {
+                beam.height = d.height;
+            }
+            if (beam.thickness == 0.12) {
+                beam.thickness = d.thickness;
+            }
+        }
+        version = CURRENT_VERSION;
+        migrated = true;
+    }
+
     static Config load() {
         Path file = CoreLog.baseDir().resolve("mod_config.json");
         try {
@@ -382,6 +411,10 @@ public final class Config {
                 if (c != null) {
                     c.normalize();
                     CoreLog.info("config loaded from " + file);
+                    if (c.migrated) {
+                        c.save();   // 옮긴 결과를 즉시 굳힌다(다음 실행에 되돌아가지 않게)
+                        CoreLog.info("config migrated to version " + CURRENT_VERSION);
+                    }
                     return c;
                 }
             }
@@ -427,6 +460,7 @@ public final class Config {
         if (beam == null) {
             beam = new Beam();
         }
+        migrate();
         beam.normalize();
         fishing.normalize();
         chat.normalize();
