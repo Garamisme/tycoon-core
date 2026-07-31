@@ -35,8 +35,16 @@ public final class ItemBeamController {
     /** 광선 밑동을 아이템보다 살짝 위에서 시작해 바닥에 묻히지 않게. */
     private static final double BASE_Y = 0.25;
 
-    /** 끝을 좁힐 때 빔을 나누는 토막 수. 많을수록 부드럽지만 제출 횟수가 그만큼 는다. */
+    /** 끝을 옅게 만들 때 빔을 나누는 토막 수. 많을수록 부드럽지만 제출 횟수가 그만큼 는다. */
     private static final int FADE_SEGMENTS = 8;
+
+    /**
+     * 안쪽 심지 반지름. <b>0 을 넣으면 안 된다</b> — 바닐라가 심지의 UV 를
+     * {@code 0.5f / solidRadius} 로 계산해서 0 이면 Infinity 가 정점에 실린다.
+     * 실제로 보이지 않을 만큼만 가늘게 주고(1/1000 블록), 눈에 보이는 빔은 알파가 먹는
+     * 바깥 글로우가 담당한다.
+     */
+    private static final float SOLID_HAIRLINE = 0.001f;
 
     private static final List<ItemEntity> TARGETS = new ArrayList<>();
     /** 파티클 흩뿌림용. 월드 random 은 protected 라 우리 것을 쓴다(시각 효과라 재현성 불필요). */
@@ -103,10 +111,10 @@ public final class ItemBeamController {
             // 위아래 끝으로 갈수록 투명해지게 — 빔을 토막 내 토막마다 알파를 다르게 준다.
             //
             // 바닐라 빔은 두 번 그려진다: 안쪽 심지는 beaconBeam(texture, false) = 불투명 렌더
-            // 타입이라 알파를 무시하고, 바깥 글로우는 beaconBeam(texture, true) = 반투명이라
-            // 우리가 넘긴 알파를 그대로 쓴다. 그래서 심지 반지름을 0 으로 두어(퇴화 사각형이라
-            // 아무것도 안 그려진다) 알파가 먹는 글로우만 남긴다. 굵기는 끝까지 일정하고
-            // 투명도만 변한다.
+            // 타입이라 알파를 무시하고, 바깥 글로우는 beaconBeam(texture, true) = 반투명
+            // (BlendFunction.TRANSLUCENT) 이라 우리가 넘긴 알파를 그대로 쓴다.
+            // 그래서 심지는 안 보일 만큼 가늘게(SOLID_HAIRLINE) 두고 글로우만 눈에 보이게 한다.
+            // 굵기는 끝까지 일정하고 투명도만 변한다.
             //
             // 높이 인자가 int 라 소수 높이는 Y 스케일로 만든다(반지름은 X·Z 라 영향 없음).
             for (int i = 0; i < FADE_SEGMENTS; i++) {
@@ -115,7 +123,7 @@ public final class ItemBeamController {
                 pose.scale(1.0f, segH, 1.0f);
                 BeaconRenderer.submitBeaconBeam(pose, collector, BeaconRenderer.BEAM_LOCATION,
                     1.0f, anim, 0, 1, (fadeAlpha(i) << 24) | rgb,
-                    0.0f, (float) c.thickness);
+                    SOLID_HAIRLINE, (float) c.thickness);
                 pose.popPose();
             }
             pose.popPose();
