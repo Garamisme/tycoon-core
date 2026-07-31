@@ -75,6 +75,37 @@ final class Ng {
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
 
+    /** maxW 안에 들어가도록 단어 단위로 줄바꿈한다(최대 maxLines 줄, 넘치면 마지막 줄만 …로 자름). */
+    static java.util.List<String> wrap(Font f, String s, int maxW, int maxLines) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        String[] words = s.split(" ");
+        StringBuilder line = new StringBuilder();
+        for (int i = 0; i < words.length; i++) {
+            String candidate = line.isEmpty() ? words[i] : line + " " + words[i];
+            if (f.width(candidate) <= maxW || line.isEmpty()) {
+                line.setLength(0);
+                line.append(candidate);
+                continue;
+            }
+            if (out.size() == maxLines - 1) {
+                // 마지막 줄: 남은 단어를 전부 이어 붙이고 넘치는 만큼만 …로 자른다.
+                StringBuilder rest = new StringBuilder(line);
+                for (int k = i; k < words.length; k++) {
+                    rest.append(' ').append(words[k]);
+                }
+                out.add(fit(f, rest.toString(), maxW));
+                return out;
+            }
+            out.add(line.toString());
+            line.setLength(0);
+            line.append(words[i]);
+        }
+        if (!line.isEmpty()) {
+            out.add(fit(f, line.toString(), maxW));
+        }
+        return out;
+    }
+
     /** maxW 를 넘으면 …로 자른다. */
     static String fit(Font f, String s, int maxW) {
         if (f.width(s) <= maxW) {

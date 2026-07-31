@@ -35,6 +35,9 @@ public final class ItemBeamController {
     /** 광선 밑동을 아이템보다 살짝 위에서 시작해 바닥에 묻히지 않게. */
     private static final double BASE_Y = 0.25;
 
+    /** 끝을 옅게 만들 때 빔을 나누는 토막 수. 많을수록 부드럽지만 제출 횟수가 그만큼 는다. */
+    private static final int FADE_SEGMENTS = 6;
+
     private static final List<ItemEntity> TARGETS = new ArrayList<>();
     /** 파티클 흩뿌림용. 월드 random 은 protected 라 우리 것을 쓴다(시각 효과라 재현성 불필요). */
     private static final java.util.random.RandomGenerator RANDOM =
@@ -91,16 +94,33 @@ public final class ItemBeamController {
         float solid = (float) c.thickness;
         float glow = (float) (c.thickness * 1.25);
         float anim = (System.currentTimeMillis() % 100000L) / 50.0f;   // 텍스처 스크롤
+        float segH = c.height / (float) FADE_SEGMENTS;
         for (ItemEntity e : TARGETS) {
             if (e.isRemoved()) {
                 continue;
             }
+            int rgb = colorOf(c, e.getItem());
             pose.pushPose();
             pose.translate(e.getX() - 0.5 - cam.x, e.getY() + BASE_Y - cam.y, e.getZ() - 0.5 - cam.z);
-            BeaconRenderer.submitBeaconBeam(pose, collector, BeaconRenderer.BEAM_LOCATION,
-                1.0f, anim, 0, c.height, colorOf(c, e.getItem()), solid, glow);
+            // 위아래 끝으로 갈수록 옅어지게 — 빔을 토막 내 토막마다 알파를 다르게 준다.
+            // 높이 인자가 int 라 소수 높이는 Y 스케일로 만든다(반지름은 X·Z 라 영향 없음).
+            for (int i = 0; i < FADE_SEGMENTS; i++) {
+                pose.pushPose();
+                pose.translate(0.0f, i * segH, 0.0f);
+                pose.scale(1.0f, segH, 1.0f);
+                BeaconRenderer.submitBeaconBeam(pose, collector, BeaconRenderer.BEAM_LOCATION,
+                    1.0f, anim, 0, 1, (fadeAlpha(i) << 24) | rgb, solid, glow);
+                pose.popPose();
+            }
             pose.popPose();
         }
+    }
+
+    /** 가운데가 가장 진하고 양 끝이 옅은 곡선. 색은 ARGB 라 알파 바이트가 그대로 먹는다. */
+    private static int fadeAlpha(int segment) {
+        double t = (segment + 0.5) / FADE_SEGMENTS;
+        double w = Math.pow(Math.sin(Math.PI * t), 1.5);
+        return Math.max(0, Math.min(255, (int) Math.round(255 * w)));
     }
 
     /** 거리 안의 아이템을 모아 가까운 순으로 자른다. */
@@ -136,13 +156,17 @@ public final class ItemBeamController {
                 double h = RANDOM.nextDouble() * c.height;
                 double dx = (RANDOM.nextDouble() - 0.5) * 2 * c.thickness;
                 double dz = (RANDOM.nextDouble() - 0.5) * 2 * c.thickness;
-                mc.level.addParticle(new DustParticleOptions(rgb, 1.0f),
+                // 파티클 색은 RGB — 빔과 달리 알파 바이트를 넣으면 안 된다.
+                mc.level.addParticle(new DustParticleOptions(rgb & 0xFFFFFF, 1.0f),
                     e.getX() + dx, e.getY() + BASE_Y + h, e.getZ() + dz, 0.0, 0.0, 0.0);
             }
         }
     }
 
-    /** 지정 색이면 그대로, 아니면 아이템 등급 색(바닐라 툴팁과 같은 색). */
+    /**
+     * 지정 색이면 그대로, 아니면 아이템 등급 색(바닐라 툴팁과 같은 색). <b>RGB 만</b> 돌려준다 —
+     * 알파는 부르는 쪽에서 붙인다(빔은 ARGB, 파티클은 RGB 라 요구가 다르다).
+     */
     static int colorOf(Config.Beam c, ItemStack stack) {
         if (c.colorMode == 1) {
             return c.color & 0xFFFFFF;

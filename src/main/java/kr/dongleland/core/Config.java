@@ -32,8 +32,8 @@ public final class Config {
     public static final class Beam {
         public boolean enabled = false;
         public int style = 0;             // 0 = 신호기 빔(바닐라 에셋), 1 = 파티클
-        public int height = 3;            // 광선 높이(블록) 1~10
-        public double thickness = 0.12;   // 흩어짐 반경(블록) 0.02~0.5
+        public int height = 2;            // 광선 높이(블록) 1~10
+        public double thickness = 0.05;   // 반지름(블록) 0.02~0.5
         public double density = 1.0;      // 틱당 파티클 수 0.2~4
         public int distance = 32;         // 거리 컷오프(블록)
         public int maxItems = 64;         // 개수 상한 — 대량 드롭 상황 대비

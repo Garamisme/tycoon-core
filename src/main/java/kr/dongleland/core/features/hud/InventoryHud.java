@@ -92,9 +92,6 @@ public final class InventoryHud {
                 return;
             }
             Inventory inv = mc.player.getInventory();
-            int[] size = size(font);
-            HudUtil.background(graphics, cfg(), x, y, size[0], size[1]);
-
             Matrix3x2fStack pose = graphics.pose();
             pose.pushMatrix();
             pose.translate(x, y);
@@ -122,10 +119,15 @@ public final class InventoryHud {
          * 이게 있어야 칸 경계가 구분된다.
          */
         private void slotFrame(GuiGraphicsExtractor g, int cx, int cy) {
-            int a = alpha();
-            int inner = ((a / 3) << 24);                          // 칸 안쪽(검정)
-            int shadow = ((Math.min(255, a * 2 / 3) << 24));      // 위·왼쪽 그림자
-            int light = ((a / 4) << 24) | 0xFFFFFF;               // 아래·오른쪽 하이라이트
+            // 칸과 테두리는 '배경'이다 — 배경 투명도를 따라가야지, 글자 투명도를 따라가면
+            // 배경 슬라이더를 내려도 격자만 그대로 남는다.
+            int a = bgAlpha();
+            if (a <= 0) {
+                return;
+            }
+            int inner = ((a * 2 / 3) << 24);                      // 칸 안쪽(검정)
+            int shadow = (a << 24);                               // 위·왼쪽 그림자
+            int light = ((a / 2) << 24) | 0xFFFFFF;               // 아래·오른쪽 하이라이트
             g.fill(cx, cy, cx + SLOT, cy + SLOT, inner);
             g.fill(cx, cy, cx + SLOT, cy + 1, shadow);            // 위
             g.fill(cx, cy, cx + 1, cy + SLOT, shadow);            // 왼쪽

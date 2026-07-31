@@ -70,6 +70,8 @@ public final class ModuleSettingsScreen extends CoreScreen {
     private int[] filtered = new int[0];
     private int modal = -1;             // 열린 모달의 모듈 인덱스(-1=없음)
     private List<Opt> modalOpts = List.of();   // 열린 모듈의 설정 스키마
+    private List<String> modalDesc = List.of();
+    private int modalDescFor = -1;             // modalDesc 가 어느 모듈 것인지
     private float modalScroll;
     private int draggingOpt = -1;       // 드래그 중인 슬라이더 항목 인덱스(-1=없음)
     private float scroll;
@@ -316,7 +318,11 @@ public final class ModuleSettingsScreen extends CoreScreen {
         if (!key.isEmpty()) {
             g.text(f, "[" + key + "]", x + 10 + f.width(m.name) + 6, y + 8, Ng.TEXT_FAINT, false);
         }
-        g.text(f, Ng.fit(f, m.desc, CARD_W - 20), x + 10, y + 21, Ng.TEXT_MUTED, false);
+        // 카드는 자리가 좁아 두 줄까지만. 전문은 카드를 눌러 연 모달에서 다 보인다.
+        List<String> lines = Ng.wrap(f, m.desc, CARD_W - 20, 2);
+        for (int li = 0; li < lines.size(); li++) {
+            g.text(f, lines.get(li), x + 10, y + 21 + li * 9, Ng.TEXT_MUTED, false);
+        }
 
         int by = y + CARD_H - 17;
         if (m.quickable()) {
@@ -579,6 +585,24 @@ public final class ModuleSettingsScreen extends CoreScreen {
         return h;
     }
 
+    /**
+     * 설명 줄들(여러 줄로 접힘). 폰트는 init 이후에야 있으므로 그릴 때 만들고, 모듈이 바뀔 때만
+     * 다시 만든다. 설명이 잘리지 않게 하려고 헤더 높이가 줄 수에 따라 늘어난다.
+     */
+    private List<String> modalDesc() {
+        if (modalDescFor != modal) {
+            modalDesc = modal < 0 ? List.of()
+                : Ng.wrap(this.font, modules.get(modal).desc, MODAL_W - 28, 4);
+            modalDescFor = modal;
+        }
+        return modalDesc;
+    }
+
+    /** 제목 + 설명(여러 줄) + 헤더 컨트롤 + 구분선까지의 높이. */
+    private int headH() {
+        return MODAL_HEAD + Math.max(0, modalDesc().size() - 1) * 10;
+    }
+
     /** 실행 버튼이 없는 모듈은 아래 여백만. */
     private int modalFoot() {
         return modal >= 0 && modules.get(modal).hasAction() ? MODAL_FOOT : 8;
@@ -590,7 +614,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
     }
 
     private int modalH() {
-        return Math.min(this.height - 2 * MARGIN, MODAL_HEAD + bodyH() + modalFoot() + 4);
+        return Math.min(this.height - 2 * MARGIN, headH() + bodyH() + modalFoot() + 4);
     }
 
     private int modalX() {
@@ -609,8 +633,9 @@ public final class ModuleSettingsScreen extends CoreScreen {
         return modalW() - 32;
     }
 
+    /** ON/OFF·★·키 뱃지가 놓이는 줄. 설명이 길어지면 그만큼 내려간다. */
     private int headRowY() {
-        return modalY() + 42;
+        return modalY() + 42 + Math.max(0, modalDesc().size() - 1) * 10;
     }
 
     private int favX() {
@@ -618,7 +643,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
     }
 
     private int bodyTop() {
-        return modalY() + MODAL_HEAD;
+        return modalY() + headH();
     }
 
     private int bodyBottom() {
@@ -656,7 +681,10 @@ public final class ModuleSettingsScreen extends CoreScreen {
         g.text(f, m.name, mx0 + 14, my0 + 12, Ng.TEXT_STRONG, false);
         boolean xHov = Ng.in(mouseX, mouseY, mx0 + mw - 20, my0 + 8, 14, 14);
         g.text(f, "✕", mx0 + mw - 17, my0 + 10, xHov ? Ng.TEXT_STRONG : Ng.TEXT_MUTED, false);
-        g.text(f, Ng.fit(f, m.desc, mw - 28), mx0 + 14, my0 + 26, Ng.TEXT_MUTED, false);
+        List<String> desc = modalDesc();
+        for (int i = 0; i < desc.size(); i++) {
+            g.text(f, desc.get(i), mx0 + 14, my0 + 26 + i * 10, Ng.TEXT_MUTED, false);
+        }
 
         // 헤더 고정 3요소(모든 모듈 동일 위치): ON/OFF · 즐겨찾기 ★ · 키바인딩 뱃지
         Ng.toggle(g, mx0 + 14, headRowY(), m.isEnabled() ? 1f : 0f);
@@ -666,7 +694,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
         String key = m.keyDisplay();
         String badge = key.isEmpty() ? "전용 키 없음" : "키 " + key;
         g.text(f, badge, mx0 + mw - 14 - f.width(badge), headRowY() + 3, Ng.TEXT_FAINT, false);
-        g.fill(mx0 + 14, my0 + 60, mx0 + mw - 14, my0 + 61, Ng.EDGE_SOFT);
+        g.fill(mx0 + 14, headRowY() + 18, mx0 + mw - 14, headRowY() + 19, Ng.EDGE_SOFT);
 
         modalScroll = clamp(modalScroll, 0, maxModalScroll());
         g.enableScissor(mx0, bodyTop(), mx0 + mw, bodyBottom());
