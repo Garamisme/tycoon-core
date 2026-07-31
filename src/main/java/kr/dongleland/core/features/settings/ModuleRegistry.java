@@ -171,7 +171,7 @@ final class ModuleRegistry {
                 o.add(Opt.slider("굵기", 0.01, 0.5, 0.01,
                     () -> Config.get().beam.thickness, v -> Config.get().beam.thickness = v,
                     () -> String.format("%.2f", Config.get().beam.thickness)));
-                o.add(Opt.slider("진하기 (파티클 전용)", 0.2, 4.0, 0.2,
+                o.add(Opt.slider("진하기", 0.2, 4.0, 0.2,
                     () -> Config.get().beam.density, v -> Config.get().beam.density = v,
                     () -> String.format("%.1f", Config.get().beam.density)));
                 o.add(Opt.cycle("색상", BEAM_COLOR_MODES,

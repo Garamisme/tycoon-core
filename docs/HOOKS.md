@@ -94,11 +94,18 @@ SubmitNodeCollector(슬롯3)를 받아 같은 수집기로 우리 빔을 제출�
 
 | 부분 | 렌더 타입 | 우리가 넘긴 알파 |
 |---|---|---|
-| 안쪽 심지 | `beaconBeam(texture, false)` — 불투명 | **무시됨** |
-| 바깥 글로우 | `beaconBeam(texture, true)` — 반투명 | 그대로 적용 |
+| 안쪽 심지 | `beaconBeam(texture, false)` → `BEACON_BEAM_OPAQUE` | **무시됨** |
+| 바깥 글로우 | `beaconBeam(texture, true)` → `BEACON_BEAM_TRANSLUCENT` | 그대로 적용 |
+
+`BEACON_BEAM_OPAQUE` 파이프라인에는 `ColorTargetState`(=`BlendFunction`) 자체가 없다 —
+심지는 **구조적으로** 알파를 못 쓴다. 반면 `BEACON_BEAM_TRANSLUCENT` 는 `BlendFunction.TRANSLUCENT`.
 
 그래서 심지를 **안 보일 만큼 가늘게(0.001블록)** 두고 글로우만 눈에 보이게 한다. 빔을 토막 내
 토막마다 알파를 주면 굵기는 일정한 채 **양 끝으로 갈수록 투명해진다**.
+
+글로우 한 겹은 심지보다 흐리다. 그래서 **같은 굵기로 여러 겹 포갠다**(진하기 설정 → 1~6겹).
+겹칠수록 `1-(1-a)^n` 로 짙어지지만 끝은 `a→0` 이라 그대로 사라진다 — 알파 페이드가 살아 있는
+채로 심지만큼 진한 빔이 된다. 겹칠 때 반지름을 2%씩 키워 z-파이팅을 피한다.
 
 > ⚠ **심지 반지름에 0 을 넣으면 안 된다.** 바닐라가 심지의 텍스처 V 좌표를
 > `height × textureScale × (0.5f / solidRadius)` 로 계산한다(디컴파일 offset 129~134).

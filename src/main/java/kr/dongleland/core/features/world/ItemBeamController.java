@@ -36,7 +36,10 @@ public final class ItemBeamController {
     private static final double BASE_Y = 0.25;
 
     /** 끝을 옅게 만들 때 빔을 나누는 토막 수. 많을수록 부드럽지만 제출 횟수가 그만큼 는다. */
-    private static final int FADE_SEGMENTS = 8;
+    private static final int FADE_SEGMENTS = 6;
+
+    /** 겹쳐 그릴 때마다 반지름을 조금씩 키운다 — 정확히 겹치면 z-파이팅이 난다. */
+    private static final float PASS_STEP = 0.02f;
 
     /**
      * 안쪽 심지 반지름. <b>0 을 넣으면 안 된다</b> — 바닐라가 심지의 UV 를
@@ -116,18 +119,29 @@ public final class ItemBeamController {
             // 그래서 심지는 안 보일 만큼 가늘게(SOLID_HAIRLINE) 두고 글로우만 눈에 보이게 한다.
             // 굵기는 끝까지 일정하고 투명도만 변한다.
             //
+            // 글로우 한 겹은 심지보다 흐리다. 같은 굵기로 여러 겹 포개면 심지처럼 진해지면서도
+            // 알파는 그대로 살아 있다(겹칠수록 1-(1-a)^n 로 짙어지고, 끝은 a→0 이라 그대로 사라진다).
             // 높이 인자가 int 라 소수 높이는 Y 스케일로 만든다(반지름은 X·Z 라 영향 없음).
+            int passes = passCount(c);
             for (int i = 0; i < FADE_SEGMENTS; i++) {
+                int argb = (fadeAlpha(i) << 24) | rgb;
                 pose.pushPose();
                 pose.translate(0.0f, i * segH, 0.0f);
                 pose.scale(1.0f, segH, 1.0f);
-                BeaconRenderer.submitBeaconBeam(pose, collector, BeaconRenderer.BEAM_LOCATION,
-                    1.0f, anim, 0, 1, (fadeAlpha(i) << 24) | rgb,
-                    SOLID_HAIRLINE, (float) c.thickness);
+                for (int p = 0; p < passes; p++) {
+                    BeaconRenderer.submitBeaconBeam(pose, collector, BeaconRenderer.BEAM_LOCATION,
+                        1.0f, anim, 0, 1, argb,
+                        SOLID_HAIRLINE, (float) (c.thickness * (1.0 + PASS_STEP * p)));
+                }
                 pose.popPose();
             }
             pose.popPose();
         }
+    }
+
+    /** 진하기 설정 → 겹쳐 그릴 횟수. 1이면 바닐라 글로우 한 겹만큼 흐리다. */
+    private static int passCount(Config.Beam c) {
+        return Math.max(1, Math.min(6, (int) Math.round(c.density * 3.0)));
     }
 
     /** 가운데가 가장 진하고 양 끝이 0 에 가까운 알파(0~255). */
