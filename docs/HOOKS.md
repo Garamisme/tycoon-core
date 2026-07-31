@@ -23,10 +23,20 @@
 | H7 | `net/minecraft/client/MouseHandler` | `onScroll` | `(JDD)V` | HEAD | 가로채기(boolean) | ✅ 확정 |
 | H8 | `net/minecraft/client/player/KeyboardInput` | `tick` | `()V` | TAIL + self | 값 재매핑 | ✅ 확정 |
 | H9 | `net/minecraft/client/MouseHandler` | `onButton` | `(JLnet/minecraft/client/input/MouseButtonInfo;I)V` | HEAD | 가로채기(boolean) | ✅ 확정 (명세 외, 휠클릭 촬영) |
+| H10 | `net/minecraft/client/renderer/GameRenderer` | `render` | `(Lnet/minecraft/client/DeltaTracker;Z)V` | TAIL | 관찰(프레임 끝) | ✅ 확정 (스크린샷 캡처) |
+| H11 | `net/minecraft/client/gui/components/ChatComponent` | `addMessage` (private) | `(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V` | TAIL | 관찰(Component+GuiMessageSource 전달) | ✅ 확정 (귓속말 채팅화) |
+| H13 | `net/minecraft/client/sounds/SoundEngine` | `calculateVolume` (private) | `(Lnet/minecraft/client/resources/sounds/SoundInstance;)F` | RETURN 수정 (+SoundInstance) | 값 수정 | ✅ 확정 (낚시 소리 조절) |
+| H15 | `net/minecraft/client/sounds/SoundEngine` | `play` | `(Lnet/minecraft/client/resources/sounds/SoundInstance;)Lnet/minecraft/client/sounds/SoundEngine$PlayResult;` | ARG 재작성 | 인자 변조 | ✅ 확정 |
 
-가로채기형 훅(H1 H6 H7) 공통 규약: `Hooks.xxx(...)` 가 **true 반환 = 이벤트 소비 → 원본 메서드 즉시 RETURN**, false = 바닐라 계속. 관찰형(H2 H3)은 반환값 없이 호출만.
+가로채기형 훅(H1 H6 H7) 공통 규약: `Hooks.xxx(...)` 가 **true 반환 = 이벤트 소비 → 원본 메서드 즉시 RETURN**, false = 바닐라 계속. 관찰형(H2 H3 H10 H11)은 반환값 없이 호출만.
 
-CoreTransformer 화이트리스트(6개 internal name): `KeyboardHandler`, `Minecraft`, `gui/Gui`, `Camera`, `MouseHandler`, `player/KeyboardInput`.
+H11 근거: 화면에 찍히는 모든 채팅 라인(플레이어/시스템/클라)은 private `addMessage` 단일 깔때기를 지난다(public `add*Message`가 전부 위임). 반환 지점 1곳, 슬롯1(Component)·슬롯3(GuiMessageSource) 불변 확인 → H3와 동일한 TAIL 방식에 `ALOAD 1, ALOAD 3` 로 두 인자 전달. `Hooks.onChatMessage` 는 **`GuiMessageSource.SYSTEM_SERVER` 인 라인만** 파싱한다 — 플레이어가 공개 채팅으로 귓속말/이름 라인을 위조하는 것을 차단(보안). 바닐라 채팅은 그대로 두고 관찰만 한다. 상세 SPEC_WHISPER_v0.1.
+
+CoreTransformer 화이트리스트: `KeyboardHandler`, `Minecraft`, `gui/Gui`, `Camera`, `MouseHandler`, `player/KeyboardInput`, `renderer/GameRenderer`, `gui/components/ChatComponent`, `renderer/LightmapRenderStateExtractor`(H12), `sounds/SoundEngine`(H13·H15).
+
+**H13 (낚시 소리, RETURN 수정 + 인자 전달).** 인젝터 `injectReturnTransformWithArg`: 반환값 top-of-stack 위로 인자 1개(SoundInstance 슬롯1)를 로드해 훅 `(T, extra)T` 로 교체. 분기 없음 → 프레임 문제 없음. 로직은 `features/fishing/FishingController` 위임.
+
+> **H14(파티클 투명도)는 2026-07-29 제거됐다.** 서버마다 커스텀 파티클/사운드를 써서 vanilla id 필터를 신뢰할 수 없었다. 낚시 조절은 **타인 입질음 볼륨만** 남았다.
 
 ---
 
@@ -84,3 +94,25 @@ Knot 클래스로더가 시스템 클래스패스의 우리 클래스를 게임�
 바닐라(runDev)에선 KnotExposure 가 no-op.
 
 상세: 런처 저장소의 `DONGLELANDCORE_INTEGRATION.md`.
+
+
+---
+
+## H15 보충 — 왜 H13 만으로는 부족한가 (2026-07-29 실측)
+
+`SoundEngine` 에는 `calculateVolume` 오버로드가 **둘** 있다.
+
+| 오버로드 | 호출하는 곳 |
+|---|---|
+| `calculateVolume(SoundInstance)` | `tickInGameSound()`, `refreshCategoryVolume` 람다 |
+| `calculateVolume(float, SoundSource)` | **`play(SoundInstance)`** |
+
+즉 **소리가 처음 재생될 때는 `(SoundInstance)` 오버로드를 거치지 않는다.**
+H13(= `(SoundInstance)` 반환 변조)만 걸면 낚시 소리처럼 **일회성 소리에는 전혀 적용되지 않는다**
+(재생 중 볼륨 갱신·카테고리 변경 때만 먹는다).
+
+→ **H15**: `play(SoundInstance)` 의 인자를 `Hooks.prepareSound` 로 통과시켜, 엔진이
+`getVolume()` 을 읽기 **전에** `AbstractSoundInstance.volume`(final 아님) 을 직접 조정한다.
+
+검증: `SoundEngineInjectionTest` 가 **실제 게임 jar 의 클래스**에 두 훅이 주입되는지 확인한다.
+버전이 올라 시그니처가 바뀌면 이 테스트가 먼저 깨진다.

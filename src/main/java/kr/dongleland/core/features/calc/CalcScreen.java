@@ -74,6 +74,10 @@ public final class CalcScreen extends CoreScreen {
                     .bounds(x, y, btnW, btnH).build());
             }
         }
+
+        int closeY = gridTop + KEYPAD.length * (btnH + gap);
+        addRenderableWidget(Button.builder(Component.literal("닫기"), b -> onClose())
+            .bounds(left, closeY, panelW, btnH).build());
     }
 
     private void onKey(String label) {

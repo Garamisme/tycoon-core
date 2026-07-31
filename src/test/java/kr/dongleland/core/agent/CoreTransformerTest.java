@@ -241,6 +241,11 @@ class CoreTransformerTest {
         assertRealTransform("net/minecraft/client/renderer/GameRenderer", "onFrameEnd");
     }
 
+    @Test
+    void realChatComponentAddMessageGetsTailHook() throws Exception {
+        assertRealTransform("net/minecraft/client/gui/components/ChatComponent", "onChatMessage");
+    }
+
     // ---- R1: 시그니처 불일치 시 원본 바이트 그대로(기능만 비활성) ----
 
     @Test

@@ -55,7 +55,10 @@ class ConfigTest {
         try {
             Config c = Config.load();
             assertEquals("key.keyboard.c", c.keys.quickmenu);
-            assertEquals("key.keyboard.left.alt", c.keys.photoToggle);
+            assertEquals("key.keyboard.unknown", c.keys.photoToggle); // 기본 미지정
+            assertEquals("key.keyboard.unknown", c.keys.calc);
+            assertEquals("key.keyboard.unknown", c.keys.timer);
+            assertEquals("key.keyboard.unknown", c.keys.whisper);
             assertTrue(c.calc.kmbNotation);
         } finally {
             System.clearProperty("dongleland.dir");

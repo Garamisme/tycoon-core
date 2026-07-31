@@ -32,6 +32,9 @@ public final class CoreTransformer implements ClassFileTransformer {
     private static final String MOUSE_HANDLER = "net/minecraft/client/MouseHandler";
     private static final String KEYBOARD_INPUT = "net/minecraft/client/player/KeyboardInput";
     private static final String GAME_RENDERER = "net/minecraft/client/renderer/GameRenderer";
+    private static final String CHAT_COMPONENT = "net/minecraft/client/gui/components/ChatComponent";
+    private static final String LIGHTMAP_EXTRACTOR = "net/minecraft/client/renderer/LightmapRenderStateExtractor";
+    private static final String SOUND_ENGINE = "net/minecraft/client/sounds/SoundEngine";
 
     @Override
     public byte[] transform(ClassLoader loader, String className, Class<?> classBeingRedefined,
@@ -99,6 +102,47 @@ public final class CoreTransformer implements ClassFileTransformer {
                     byte[] out = injectTailCall(classfileBuffer, "render",
                         "(Lnet/minecraft/client/DeltaTracker;Z)V", HOOKS, "onFrameEnd", "()V", List.of());
                     CoreLog.info("transformed " + GAME_RENDERER + ".render [H10]");
+                    return out;
+                }
+                case CHAT_COMPONENT -> {
+                    // H11: addMessage TAIL 관찰 — Component(슬롯1) + GuiMessageSource(슬롯3)를 넘긴다.
+                    // source 로 서버 시스템 메시지만 걸러 플레이어 공개채팅 위조를 차단(보안). 관찰만(바닐라 그대로).
+                    byte[] out = injectTailCall(classfileBuffer, "addMessage",
+                        "(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;"
+                            + "Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;"
+                            + "Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V",
+                        HOOKS, "onChatMessage",
+                        "(Lnet/minecraft/network/chat/Component;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;)V",
+                        List.of(new ArgLoad(Opcodes.ALOAD, 1), new ArgLoad(Opcodes.ALOAD, 3)));
+                    CoreLog.info("transformed " + CHAT_COMPONENT + ".addMessage [H11]");
+                    return out;
+                }
+                case LIGHTMAP_EXTRACTOR -> {
+                    // H12: extract TAIL — 밝기 조절 활성 시 LightmapRenderState.brightness 를 덮어쓴다.
+                    byte[] out = injectTailCall(classfileBuffer, "extract",
+                        "(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V",
+                        HOOKS, "onLightmapExtract",
+                        "(Lnet/minecraft/client/renderer/state/LightmapRenderState;)V",
+                        List.of(new ArgLoad(Opcodes.ALOAD, 1)));
+                    CoreLog.info("transformed " + LIGHTMAP_EXTRACTOR + ".extract [H12]");
+                    return out;
+                }
+                case SOUND_ENGINE -> {
+                    // H13: calculateVolume(SoundInstance) RETURN — 반환 볼륨 + SoundInstance 를 훅에 넘겨 조절.
+                    byte[] out = injectReturnTransformWithArg(classfileBuffer, "calculateVolume",
+                        "(Lnet/minecraft/client/resources/sounds/SoundInstance;)F",
+                        HOOKS, "modifyFishingVolume",
+                        "(FLnet/minecraft/client/resources/sounds/SoundInstance;)F",
+                        new ArgLoad(Opcodes.ALOAD, 1));
+                    // H15: play(SoundInstance) 의 인자를 훅에 통과시켜 재생 직전 볼륨을 조정한다.
+                    // (play 는 calculateVolume(SoundInstance) 를 호출하지 않는다 — 26.1 확인)
+                    out = injectArgRewrite(out, "play",
+                        "(Lnet/minecraft/client/resources/sounds/SoundInstance;)"
+                        + "Lnet/minecraft/client/sounds/SoundEngine$PlayResult;",
+                        List.of(new ArgRewrite(1,
+                            Type.getObjectType("net/minecraft/client/resources/sounds/SoundInstance"),
+                            HOOKS, "prepareSound")));
+                    CoreLog.info("transformed " + SOUND_ENGINE + ".calculateVolume [H13] + play [H15]");
                     return out;
                 }
                 default -> {
@@ -206,6 +250,46 @@ public final class CoreTransformer implements ClassFileTransformer {
         @Override
         public void visitInsn(int opcode) {
             if (opcode == returnOpcode) { // 반환 직전: top-of-stack 값을 훅으로 교체
+                mv.visitMethodInsn(Opcodes.INVOKESTATIC, hookOwner, hookName, hookDesc, false);
+            }
+            super.visitInsn(opcode);
+        }
+    }
+
+    // =========================================================================
+    // H13: 반환값 변조 + 인자 전달 — (…)T 메서드의 모든 return 직전에, top-of-stack(반환값)
+    //     위로 추가 인자 1개를 로드해 훅(T, extra)T 로 교체한다. 분기 없음 → 프레임 문제 없음.
+    // =========================================================================
+
+    static byte[] injectReturnTransformWithArg(byte[] input, String targetMethod, String targetDesc,
+                                               String hookOwner, String hookName, String hookDesc, ArgLoad extra) {
+        Type ret = Type.getReturnType(targetDesc);
+        int returnOpcode = ret.getOpcode(Opcodes.IRETURN);
+        return rewrite(input, targetMethod, targetDesc, mv ->
+            new ReturnTransformerWithArg(mv, hookOwner, hookName, hookDesc, returnOpcode, extra));
+    }
+
+    private static final class ReturnTransformerWithArg extends MethodVisitor {
+        private final String hookOwner;
+        private final String hookName;
+        private final String hookDesc;
+        private final int returnOpcode;
+        private final ArgLoad extra;
+
+        ReturnTransformerWithArg(MethodVisitor mv, String hookOwner, String hookName, String hookDesc,
+                                 int returnOpcode, ArgLoad extra) {
+            super(Opcodes.ASM9, mv);
+            this.hookOwner = hookOwner;
+            this.hookName = hookName;
+            this.hookDesc = hookDesc;
+            this.returnOpcode = returnOpcode;
+            this.extra = extra;
+        }
+
+        @Override
+        public void visitInsn(int opcode) {
+            if (opcode == returnOpcode) { // [retVal] → [retVal, extra] → 훅 → [retVal']
+                mv.visitVarInsn(extra.opcode(), extra.slot());
                 mv.visitMethodInsn(Opcodes.INVOKESTATIC, hookOwner, hookName, hookDesc, false);
             }
             super.visitInsn(opcode);

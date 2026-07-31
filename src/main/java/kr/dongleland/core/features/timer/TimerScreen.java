@@ -1,180 +1,181 @@
 package kr.dongleland.core.features.timer;
 
+import java.util.List;
+import kr.dongleland.core.Config;
 import kr.dongleland.core.features.CoreScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
- * 타이머 화면. 시:분:초 EditBox + 프리셋(누적) + 통합 시작/일시정지/재개 + 스톱워치 + 리셋 + 설정.
- * HUD on/off·투명도·위치는 [설정] → {@link TimerSettingsScreen} 으로 분리했다.
+ * 타이머 창. 실행 중 타이머(최대 4개, 클릭=재설정/일시정지/삭제) + [타이머 추가] + 최근 타이머(클릭=즉시 시작).
+ * 추가/재설정은 {@link TimerSetupScreen} 으로.
  */
 public final class TimerScreen extends CoreScreen {
 
+    private static final int PANEL_W = 260;
+    private static final int ROW_H = 24;
+
     private final Screen parent;
-    private EditBox hours;
-    private EditBox minutes;
-    private EditBox seconds;
-    private Button primaryButton;
-    private Button modeButton;
-    private boolean stopwatchMode = false;
-    private int panelLeft;
-    private int fieldsY;
+    private int left;
+    private int top;
+    private int recentsY;
 
     public TimerScreen(Screen parent) {
         super(Component.literal("타이머"));
         this.parent = parent;
     }
 
+    private int runY(int i) {
+        return top + 22 + i * ROW_H;
+    }
+
     @Override
     protected void init() {
-        int panelW = 200;
-        int left = this.width / 2 - panelW / 2;
-        int top = this.height / 2 - 60;
-        panelLeft = left;
-        fieldsY = top;
+        left = this.width / 2 - PANEL_W / 2;
+        top = this.height / 2 - 96;
 
-        int fieldW = 56;
-        int gap = 16;
-        hours = numberField(left, top, fieldW);
-        minutes = numberField(left + fieldW + gap, top, fieldW);
-        seconds = numberField(left + 2 * (fieldW + gap), top, fieldW);
-        addRenderableWidget(hours);
-        addRenderableWidget(minutes);
-        addRenderableWidget(seconds);
+        int addY = runY(TimerManager.MAX) + 4;
+        addRenderableWidget(Button.builder(Component.literal("＋ 타이머 추가"),
+                b -> Minecraft.getInstance().setScreen(new TimerSetupScreen(this)))
+            .bounds(left, addY, PANEL_W, 20).build());
 
-        int py = top + 34;
-        addRenderableWidget(Button.builder(Component.literal("+10초"), b -> addPreset(10))
-            .bounds(left, py, 60, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("+10분"), b -> addPreset(600))
-            .bounds(left + 68, py, 60, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("+1시간"), b -> addPreset(3600))
-            .bounds(left + 136, py, 60, 20).build());
+        recentsY = addY + 34;
 
-        int cy = top + 62;
-        primaryButton = Button.builder(primaryLabel(), b -> primaryAction())
-            .bounds(left, cy, 100, 20).build();
-        addRenderableWidget(primaryButton);
-        modeButton = Button.builder(modeButtonLabel(), b -> toggleMode())
-            .bounds(left + 104, cy, 96, 20).build();
-        addRenderableWidget(modeButton);
-        addRenderableWidget(Button.builder(Component.literal("리셋"), b -> reset())
-            .bounds(left, cy + 24, 100, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("설정"),
+        int footY = recentsY + 30;
+        int half = (PANEL_W - 8) / 2;
+        addRenderableWidget(Button.builder(Component.literal("타이머 설정"),
                 b -> Minecraft.getInstance().setScreen(new TimerSettingsScreen(this)))
-            .bounds(left + 104, cy + 24, 96, 20).build());
+            .bounds(left, footY, half, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("닫기"), b -> onClose())
+            .bounds(left + half + 8, footY, half, 20).build());
     }
 
-    private EditBox numberField(int x, int y, int w) {
-        EditBox box = new EditBox(this.font, x, y, w, 20, Component.literal(""));
-        box.setMaxLength(6);
-        box.setValue("0");
-        return box;
+    // ── 실행 중 행의 클릭 영역 ───────────────────────────────────────────────
+    private int settingsX() {
+        return left + PANEL_W - 62;
     }
 
-    private void primaryAction() {
-        switch (TimerService.state()) {
-            case RUNNING -> TimerService.pause();
-            case PAUSED -> TimerService.resume();
-            default -> start(); // IDLE / FINISHED
-        }
-        refreshPrimary();
-    }
-
-    private Component primaryLabel() {
-        return Component.literal(switch (TimerService.state()) {
-            case RUNNING -> "일시정지";
-            case PAUSED -> "재개";
-            default -> "시작";
-        });
-    }
-
-    private void refreshPrimary() {
-        if (primaryButton != null) {
-            primaryButton.setMessage(primaryLabel());
-        }
-    }
-
-    private void start() {
-        if (stopwatchMode) {
-            TimerService.startStopwatch();
-        } else {
-            long duration = durationNanos();
-            if (duration > 0) {
-                TimerService.startCountdown(duration);
-            }
-        }
-    }
-
-    /** 스톱워치 ↔ 타이머 모드 토글. 진행 중이던 기능은 중단·초기화하고 전환한다. */
-    private void toggleMode() {
-        stopwatchMode = !stopwatchMode;
-        modeButton.setMessage(modeButtonLabel());
-        TimerService.zero(); // 실행 중이면 중단 + 표시 0
-        setFields(0, 0, 0);
-        refreshPrimary();
-    }
-
-    private Component modeButtonLabel() {
-        return Component.literal(stopwatchMode ? "타이머" : "스톱워치");
-    }
-
-    /** 실행/일시정지 중이면 멈추고 설정값 유지. IDLE/FINISHED면 입력·표시를 0으로(처음 상태). */
-    private void reset() {
-        TimerService.State s = TimerService.state();
-        if (s == TimerService.State.RUNNING || s == TimerService.State.PAUSED) {
-            TimerService.reset();
-        } else {
-            setFields(0, 0, 0);
-            TimerService.zero();
-        }
-    }
-
-    private void addPreset(long addSeconds) {
-        long total = parse(hours) * 3600L + parse(minutes) * 60L + parse(seconds) + addSeconds;
-        setFields(total / 3600L, (total % 3600L) / 60L, total % 60L);
-    }
-
-    private void setFields(long h, long m, long s) {
-        hours.setValue(Long.toString(h));
-        minutes.setValue(Long.toString(m));
-        seconds.setValue(Long.toString(s));
-    }
-
-    private long durationNanos() {
-        long totalSeconds = parse(hours) * 3600L + parse(minutes) * 60L + parse(seconds);
-        return totalSeconds * 1_000_000_000L;
-    }
-
-    private long parse(EditBox box) {
-        try {
-            return Math.max(0, Long.parseLong(box.getValue().trim()));
-        } catch (NumberFormatException e) {
-            return 0;
-        }
+    private int removeX() {
+        return left + PANEL_W - 20;
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        refreshPrimary();
-        Font f = this.font;
-        String title = getTitle().getString();
-        graphics.text(f, title, this.width / 2 - f.width(title) / 2, fieldsY - 28, 0xFFFFFFFF);
-        // 시/분/초 라벨을 각 입력칸 위 중앙에
-        int fieldW = 56;
-        graphics.text(f, "시", panelLeft + fieldW / 2 - f.width("시") / 2, fieldsY - 10, 0xFFAAAAAA);
-        graphics.text(f, "분", panelLeft + 72 + fieldW / 2 - f.width("분") / 2, fieldsY - 10, 0xFFAAAAAA);
-        graphics.text(f, "초", panelLeft + 144 + fieldW / 2 - f.width("초") / 2, fieldsY - 10, 0xFFAAAAAA);
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == 0) {
+            double mx = event.x();
+            double my = event.y();
+            List<Timer> timers = TimerManager.timers();
+            for (int i = 0; i < timers.size() && i < TimerManager.MAX; i++) {
+                int ry = runY(i);
+                if (my >= ry && my < ry + ROW_H - 2 && mx >= left && mx < left + PANEL_W) {
+                    Timer t = timers.get(i);
+                    if (mx >= removeX()) {
+                        TimerManager.remove(t);
+                    } else if (mx >= settingsX()) {
+                        Minecraft.getInstance().setScreen(new TimerSetupScreen(this, t));
+                    } else {
+                        t.togglePause();
+                    }
+                    return true;
+                }
+            }
+            // 최근 타이머 pill 클릭 → 즉시 시작
+            List<Config.Timer.Recent> recents = TimerManager.recents();
+            int rx = left;
+            for (Config.Timer.Recent r : recents) {
+                int w = pillW(r);
+                if (rx + w > left + PANEL_W) {
+                    break;
+                }
+                if (in(mx, my, rx, recentsY, w, 18)) {
+                    TimerManager.add(r.countdown, r.seconds * 1_000_000_000L, r.name, r.color);
+                    return true;
+                }
+                rx += w + 4;
+            }
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
 
-        String status = TimerService.state()
-            + (TimerService.isCountdown() ? " (카운트다운) " : " (스톱워치) ")
-            + TimerHud.format(TimerService.displayNanos());
-        graphics.text(f, status, this.width / 2 - f.width(status) / 2, fieldsY + 116, 0xFF55FF55);
+    private int pillW(Config.Timer.Recent r) {
+        return this.font.width(pillLabel(r)) + 14;
+    }
+
+    private String pillLabel(Config.Timer.Recent r) {
+        String base = r.name.isEmpty() ? (r.countdown ? TimerHud.format(r.seconds * 1_000_000_000L) : "스톱워치") : r.name;
+        return base;
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        Font f = this.font;
+        g.text(f, "타이머", this.width / 2 - f.width("타이머") / 2, top - 16, 0xFFFFFFFF);
+        g.text(f, "실행 중 (" + TimerManager.timers().size() + "/" + TimerManager.MAX + ")", left, top + 10, 0xFFAAAAAA);
+
+        List<Timer> timers = TimerManager.timers();
+        for (int i = 0; i < TimerManager.MAX; i++) {
+            int ry = runY(i);
+            boolean hover = mouseY >= ry && mouseY < ry + ROW_H - 2 && mouseX >= left && mouseX < left + PANEL_W;
+            g.fill(left, ry, left + PANEL_W, ry + ROW_H - 2, hover && i < timers.size() ? 0x33FFFFFF : 0x22000000);
+            if (i < timers.size()) {
+                Timer t = timers.get(i);
+                boolean fin = t.state() == Timer.State.FINISHED;
+                int rgb = fin ? 0xFF5555 : (t.color() & 0xFFFFFF);
+                g.fill(left + 3, ry + 5, left + 6, ry + ROW_H - 7, 0xFF000000 | rgb);
+                String nm = t.name().isEmpty() ? "(이름 없음)" : t.name();
+                g.text(f, nm, left + 12, ry + 3, 0xFF000000 | rgb, false);
+                String time = TimerHud.format(t.displayNanos())
+                    + (t.state() == Timer.State.PAUSED ? " ⏸" : "");
+                g.text(f, time, left + 12, ry + 13, 0xFFCFCFCF, false);
+                int by = ry + (ROW_H - 2 - f.lineHeight) / 2;
+                g.text(f, "설정", settingsX(), by, 0xFFBFD8FF, false);
+                g.text(f, "✕", removeX(), by, 0xFFF7A0A0, false);
+            } else {
+                g.text(f, "— 비어 있음 —", left + 12, ry + 8, 0xFF666666, false);
+            }
+        }
+
+        // 최근 타이머 pill
+        g.text(f, "최근 타이머", left, recentsY - 12, 0xFFAAAAAA);
+        List<Config.Timer.Recent> recents = TimerManager.recents();
+        if (recents.isEmpty()) {
+            g.text(f, "최근 사용한 타이머가 없습니다", left, recentsY + 4, 0xFF666666, false);
+        }
+        int rx = left;
+        Config.Timer.Recent hovered = null;
+        for (Config.Timer.Recent r : recents) {
+            int w = pillW(r);
+            if (rx + w > left + PANEL_W) {
+                break;
+            }
+            boolean hov = in(mouseX, mouseY, rx, recentsY, w, 18);
+            g.fill(rx, recentsY, rx + w, recentsY + 18, hov ? 0x40FFFFFF : 0x28FFFFFF);
+            g.fill(rx, recentsY, rx + 3, recentsY + 18, 0xFF000000 | (r.color & 0xFFFFFF));
+            g.text(f, pillLabel(r), rx + 7, recentsY + 5, 0xFFEEEEEE, false);
+            if (hov) {
+                hovered = r;
+            }
+            rx += w + 4;
+        }
+        if (hovered != null) {
+            String tip = (hovered.name.isEmpty() ? "(이름 없음)" : hovered.name) + " · "
+                + (hovered.countdown ? TimerHud.format(hovered.seconds * 1_000_000_000L) : "스톱워치");
+            int tw = f.width(tip) + 8;
+            int tx = Math.min(mouseX + 8, this.width - tw - 2);
+            int ty = mouseY - 14;
+            g.fill(tx, ty, tx + tw, ty + 12, 0xF0000000);
+            g.text(f, tip, tx + 4, ty + 2, 0xFFFFFFFF, false);
+        }
+    }
+
+    private static boolean in(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
     }
 
     @Override

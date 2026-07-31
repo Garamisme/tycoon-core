@@ -333,8 +333,23 @@ tasks.register<JavaExec>("runDev") {
 
         val runDir = File(projectDir, "run").apply { mkdirs() }
         val agentJar = tasks.shadowJar.get().archiveFile.get().asFile
+        // -Pnoagent 를 주면 에이전트를 붙이지 않는다 — "끊김이 코어 모드 때문인가"를
+        // 가르는 A/B 테스트용. 자산·게임설정·JVM 이 모두 같고 변수는 에이전트 하나뿐이라
+        // 두 번 돌려보면 원인이 코어인지 시스템(드라이버)인지 바로 갈린다.
+        //   ./gradlew runDev            (에이전트 있음)
+        //   ./gradlew runDev -Pnoagent  (에이전트 없음)
+        if (!project.hasProperty("noagent")) {
+            jvmArgs("-javaagent:${agentJar.absolutePath}")
+        } else {
+            logger.lifecycle("[runDev] -Pnoagent: 코어 에이전트 없이 순수 바닐라로 실행합니다.")
+        }
+        // -Pprofile 이면 훅별 소요시간을 5초마다 dongleland-core.log 에 남긴다.
+        //   ./gradlew runDev -Pprofile
+        if (project.hasProperty("profile")) {
+            jvmArgs("-Ddongleland.profile=true")
+            logger.lifecycle("[runDev] -Pprofile: 훅 프로파일러 켜짐 (run/dongleland-core.log 확인)")
+        }
         jvmArgs(
-            "-javaagent:${agentJar.absolutePath}",
             "-Djava.library.path=${minecraftNativesDir.absolutePath}",
             "-Dorg.lwjgl.librarypath=${minecraftNativesDir.absolutePath}"
         )

@@ -1,0 +1,78 @@
+package kr.dongleland.core;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 훅별 소요시간 측정기 — "어느 훅이 프레임을 잡아먹는가"를 재현 없이 숫자로 답하기 위한 도구.
+ *
+ * <p>기본은 <b>꺼짐</b>. {@code -Ddongleland.profile=true} 로만 켜진다({@code ON} 이
+ * {@code static final} 이라 꺼져 있으면 JIT 가 호출을 통째로 지운다 — 상시 오버헤드 0).
+ *
+ * <p>사용: {@code long t0 = HookProfiler.start(); try { ... } finally { HookProfiler.end("H3", t0); }}
+ * 5초마다 호출수·평균·최대(µs)를 {@code dongleland-core.log} 에 한 줄로 남긴다.
+ * 프레임 스톨의 범인은 보통 <b>평균이 아니라 최대값</b>에서 드러난다.
+ */
+public final class HookProfiler {
+
+    public static final boolean ON = Boolean.getBoolean("dongleland.profile");
+
+    private static final long REPORT_NANOS = 5_000_000_000L;
+
+    private static final class Stat {
+        long calls;
+        long total;
+        long max;
+    }
+
+    private static final Map<String, Stat> STATS = new ConcurrentHashMap<>();
+    private static volatile long lastReport;
+
+    private HookProfiler() {
+    }
+
+    public static long start() {
+        return ON ? System.nanoTime() : 0L;
+    }
+
+    public static void end(String name, long t0) {
+        if (!ON || t0 == 0L) {
+            return;
+        }
+        long dt = System.nanoTime() - t0;
+        Stat s = STATS.computeIfAbsent(name, k -> new Stat());
+        // 클라 메인 스레드 전용이라 락 없이 누적한다(다른 스레드에서 불릴 일 없음).
+        s.calls++;
+        s.total += dt;
+        if (dt > s.max) {
+            s.max = dt;
+        }
+        long now = System.nanoTime();
+        if (lastReport == 0L) {
+            lastReport = now;   // 첫 호출은 기준점만 잡는다(표본 1개짜리 보고 방지)
+            return;
+        }
+        if (now - lastReport >= REPORT_NANOS) {
+            lastReport = now;
+            report();
+        }
+    }
+
+    private static void report() {
+        StringBuilder sb = new StringBuilder("profile(5s):");
+        STATS.entrySet().stream()
+            .sorted((a, b) -> Long.compare(b.getValue().max, a.getValue().max))
+            .forEach(e -> {
+                Stat s = e.getValue();
+                if (s.calls == 0) {
+                    return;
+                }
+                sb.append(String.format(" %s[n=%d avg=%.0fus max=%.0fus]",
+                    e.getKey(), s.calls, s.total / 1000.0 / s.calls, s.max / 1000.0));
+                s.calls = 0;
+                s.total = 0;
+                s.max = 0;
+            });
+        CoreLog.info(sb.toString());
+    }
+}

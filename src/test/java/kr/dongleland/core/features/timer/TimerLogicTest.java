@@ -8,58 +8,53 @@ import kr.dongleland.core.Config;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-/** 게임 의존 없는 타이머 로직 검증: 리셋 2단계(표시 0) + HUD 토글이 다시 켜지는지. */
+/** 게임 의존 없는 타이머 로직 검증: 일시정지/재개, HUD 표시 토글, 매니저 4개 상한. */
 class TimerLogicTest {
 
     private static final long ONE_MINUTE = 60_000_000_000L;
 
     @AfterEach
     void cleanup() {
-        TimerService.zero();
+        while (!TimerManager.timers().isEmpty()) {
+            TimerManager.remove(TimerManager.timers().get(0));
+        }
+        Config.get().timer.recents.clear();
         Config.get().timer.hudEnabled = true;
-    }
-
-    @Test
-    void twoStageResetZeroesDisplay() {
-        TimerService.startCountdown(5_000_000_000L);
-        assertEquals(TimerService.State.RUNNING, TimerService.state());
-
-        TimerService.reset(); // 1단계: 멈춤(IDLE), 표시는 설정값 유지
-        assertEquals(TimerService.State.IDLE, TimerService.state());
-        assertTrue(TimerService.displayNanos() > 0, "first reset keeps the set duration");
-
-        TimerService.zero(); // 2단계: 표시까지 0
-        assertEquals(0, TimerService.displayNanos(), "second reset zeroes the display");
-    }
-
-    @Test
-    void hudHiddenWhenIdleEvenIfEnabled() {
-        TimerService.zero();
-        Config.get().timer.hudEnabled = true;
-        assertFalse(TimerHud.shouldRender(), "IDLE => nothing to show");
-    }
-
-    @Test
-    void hudToggleOffThenOnBringsItBackWhileRunning() {
-        TimerService.startCountdown(ONE_MINUTE);
-        Config.get().timer.hudEnabled = true;
-        assertTrue(TimerHud.shouldRender(), "running + enabled -> visible");
-
-        Config.get().timer.hudEnabled = false;
-        assertFalse(TimerHud.shouldRender(), "disabled -> hidden");
-
-        Config.get().timer.hudEnabled = true;
-        assertTrue(TimerHud.shouldRender(), "re-enabled -> visible again (no stuck state)");
     }
 
     @Test
     void pauseResumeCountdownKeepsRemaining() {
-        TimerService.startCountdown(ONE_MINUTE);
-        TimerService.pause();
-        assertEquals(TimerService.State.PAUSED, TimerService.state());
-        long paused = TimerService.displayNanos();
-        TimerService.resume();
-        assertEquals(TimerService.State.RUNNING, TimerService.state());
-        assertTrue(Math.abs(TimerService.displayNanos() - paused) < 1_000_000_000L);
+        Timer t = new Timer(true, ONE_MINUTE, "test", 0xFFFFFF);
+        t.pause();
+        assertEquals(Timer.State.PAUSED, t.state());
+        long paused = t.displayNanos();
+        t.resume();
+        assertEquals(Timer.State.RUNNING, t.state());
+        assertTrue(Math.abs(t.displayNanos() - paused) < 1_000_000_000L);
+    }
+
+    @Test
+    void hudHiddenWhenNoTimers() {
+        Config.get().timer.hudEnabled = true;
+        assertFalse(TimerHud.shouldRender(), "타이머 없음 => 표시 안 함");
+    }
+
+    @Test
+    void hudToggleOffThenOnBringsItBackWithTimer() {
+        TimerManager.add(true, ONE_MINUTE, "a", 0xFFFFFF);
+        Config.get().timer.hudEnabled = true;
+        assertTrue(TimerHud.shouldRender(), "타이머 존재 + 켜짐 -> 표시");
+        Config.get().timer.hudEnabled = false;
+        assertFalse(TimerHud.shouldRender(), "꺼짐 -> 숨김");
+        Config.get().timer.hudEnabled = true;
+        assertTrue(TimerHud.shouldRender(), "재활성 -> 다시 표시");
+    }
+
+    @Test
+    void managerCapsAtFour() {
+        for (int i = 0; i < 6; i++) {
+            TimerManager.add(true, ONE_MINUTE, "t" + i, 0xFFFFFF);
+        }
+        assertEquals(TimerManager.MAX, TimerManager.timers().size(), "최대 4개까지만 유지");
     }
 }
