@@ -11,6 +11,7 @@ import kr.dongleland.core.features.quickmenu.QuickMenuScreen;
 import kr.dongleland.core.features.control.ToggleSprintController;
 import kr.dongleland.core.features.fishing.FishingController;
 import kr.dongleland.core.features.hud.CpsCounter;
+import kr.dongleland.core.features.hud.InfoElement;
 import kr.dongleland.core.features.hud.Widgets;
 import kr.dongleland.core.features.settings.ModuleSettingsScreen;
 import kr.dongleland.core.features.visual.BrightnessController;
@@ -18,6 +19,7 @@ import kr.dongleland.core.features.timer.TimerScreen;
 import kr.dongleland.core.features.timer.TimerManager;
 import kr.dongleland.core.features.whisper.WhisperScreen;
 import kr.dongleland.core.features.whisper.WhisperService;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -375,6 +377,19 @@ public final class Hooks {
             CoreLog.error("onHudRender failed", t);
         } finally {
             HookProfiler.end("H3.hudRender", t0);
+        }
+    }
+
+    /**
+     * H16 — {@code Gui.extractEffects} HEAD. 우리 물약 효과 HUD가 켜져 있으면 바닐라 물약 아이콘
+     * 표시를 소비한다(같은 정보가 화면 두 곳에 나오지 않게). 꺼져 있으면 바닐라 그대로.
+     */
+    public static boolean onExtractEffects(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+        try {
+            return InfoElement.POTION.cfg().enabled;
+        } catch (Throwable t) {
+            CoreLog.error("onExtractEffects failed", t);
+            return false; // 바닐라가 이기게
         }
     }
 

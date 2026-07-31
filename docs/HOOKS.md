@@ -27,12 +27,37 @@
 | H11 | `net/minecraft/client/gui/components/ChatComponent` | `addMessage` (private) | `(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V` | TAIL | 관찰(Component+GuiMessageSource 전달) | ✅ 확정 (귓속말 채팅화) |
 | H13 | `net/minecraft/client/sounds/SoundEngine` | `calculateVolume` (private) | `(Lnet/minecraft/client/resources/sounds/SoundInstance;)F` | RETURN 수정 (+SoundInstance) | 값 수정 | ✅ 확정 (낚시 소리 조절) |
 | H15 | `net/minecraft/client/sounds/SoundEngine` | `play` | `(Lnet/minecraft/client/resources/sounds/SoundInstance;)Lnet/minecraft/client/sounds/SoundEngine$PlayResult;` | ARG 재작성 | 인자 변조 | ✅ 확정 |
+| H16 | `net/minecraft/client/gui/Gui` | `extractEffects` (private) | `(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V` | HEAD | 가로채기(boolean) | ✅ 확정 (바닐라 물약 표시 억제) |
 
-가로채기형 훅(H1 H6 H7) 공통 규약: `Hooks.xxx(...)` 가 **true 반환 = 이벤트 소비 → 원본 메서드 즉시 RETURN**, false = 바닐라 계속. 관찰형(H2 H3 H10 H11)은 반환값 없이 호출만.
+가로채기형 훅(H1 H6 H7 H9 H16) 공통 규약: `Hooks.xxx(...)` 가 **true 반환 = 이벤트 소비 → 원본 메서드 즉시 RETURN**, false = 바닐라 계속. 관찰형(H2 H3 H10 H11)은 반환값 없이 호출만.
+
+H16 근거: 물약 효과 HUD를 우리 위젯으로 옮기면 바닐라 우상단 아이콘과 **같은 정보가 두 군데** 나온다. `Gui.extractEffects` 는 그 아이콘 묶음만 그리는 전용 메서드(반환 void, 다른 HUD 요소와 분리)라 HEAD에서 소비하면 나머지 HUD는 그대로다. **우리 물약 HUD가 켜져 있을 때만** true — 모듈을 끄면 바닐라 표시가 즉시 돌아온다. `GuiInjectionTest` 가 실물 jar 주입 + 바이트코드 검증기 통과를 확인한다(private 메서드라 버전업 때 조용히 사라질 수 있어서).
+
+H9 는 휠클릭 촬영 외에 **좌·우클릭 누름을 CPS 카운터에 기록**한다(키입력 HUD). 인게임(화면 미열림)에서만 세고, 이벤트는 소비하지 않는다.
 
 H11 근거: 화면에 찍히는 모든 채팅 라인(플레이어/시스템/클라)은 private `addMessage` 단일 깔때기를 지난다(public `add*Message`가 전부 위임). 반환 지점 1곳, 슬롯1(Component)·슬롯3(GuiMessageSource) 불변 확인 → H3와 동일한 TAIL 방식에 `ALOAD 1, ALOAD 3` 로 두 인자 전달. `Hooks.onChatMessage` 는 **`GuiMessageSource.SYSTEM_SERVER` 인 라인만** 파싱한다 — 플레이어가 공개 채팅으로 귓속말/이름 라인을 위조하는 것을 차단(보안). 바닐라 채팅은 그대로 두고 관찰만 한다. 상세 SPEC_WHISPER_v0.1.
 
-CoreTransformer 화이트리스트: `KeyboardHandler`, `Minecraft`, `gui/Gui`, `Camera`, `MouseHandler`, `player/KeyboardInput`, `renderer/GameRenderer`, `gui/components/ChatComponent`, `renderer/LightmapRenderStateExtractor`(H12), `sounds/SoundEngine`(H13·H15).
+CoreTransformer 화이트리스트: `KeyboardHandler`, `Minecraft`, `gui/Gui`(H3·H16), `Camera`, `MouseHandler`, `player/KeyboardInput`, `renderer/GameRenderer`, `gui/components/ChatComponent`, `renderer/LightmapRenderStateExtractor`(H12), `sounds/SoundEngine`(H13·H15).
+
+## H12 보충 — 셰이더팩에서 밝기 조절이 듣지 않는 이유 (2026-07-31 조사)
+
+실측 사실 두 가지:
+
+1. **훅은 셰이더팩을 켜도 계속 실행된다.** Iris(`iris-fabric-1.10.9+mc26.1.1`)의 `MixinLightTexture` 는
+   `LightmapRenderState` 를 인자로 받아 **darkness 값만 캡처**한다. 라이트맵 상태를 만드는 것은 여전히
+   바닐라 `LightmapRenderStateExtractor.extract` 이므로 H12 는 정상적으로 걸린다. "훅이 안 붙어서"가 아니다.
+2. `extract` 는 **`needsUpdate` 가 false면 조기 return** 한다(디컴파일 offset 15). H12 는 TAIL(모든 RETURN
+   직전)이라 이 경로에서도 실행되고, 우리가 `needsUpdate=true` 로 되돌려 라이트맵을 다시 만들게 한다 —
+   바닐라에서 토글이 즉시 반영되는 이유가 이것이다.
+
+→ 남는 원인은 **셰이더팩 쪽**이다. 팩이 바닐라 라이트맵 텍스처를 그대로 샘플링하면 우리 값이 먹고,
+자체 조명 모델을 계산하는 팩이면 안 먹는다. 그래서 "어떤 팩은 되고 어떤 팩은 안 된다"로 보인다.
+셰이더팩이 공통으로 읽는 값은 `screenBrightness`(= 바닐라 gamma)뿐이라, 팩 적용 중일 때는
+`BrightnessController` 가 gamma 도 함께 올리고 끌 때 되돌린다. gamma 는 바닐라가 [0,1]로 제한하므로
+셰이더 상태의 밝기 폭은 라이트맵 경로보다 좁다.
+
+미검증 부분(인게임 재현 필요): 토글 시 `dongleland-core.log` 의
+`brightness toggle: active=… shaderPack=… iris=…` 한 줄로 어느 경로였는지 확정할 수 있다.
 
 **H13 (낚시 소리, RETURN 수정 + 인자 전달).** 인젝터 `injectReturnTransformWithArg`: 반환값 top-of-stack 위로 인자 1개(SoundInstance 슬롯1)를 로드해 훅 `(T, extra)T` 로 교체. 분기 없음 → 프레임 문제 없음. 로직은 `features/fishing/FishingController` 위임.
 

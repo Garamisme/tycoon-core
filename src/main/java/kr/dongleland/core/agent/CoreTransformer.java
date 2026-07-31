@@ -64,7 +64,12 @@ public final class CoreTransformer implements ClassFileTransformer {
                         "(L" + GUI_GRAPHICS_EXTRACTOR + ";Lnet/minecraft/client/DeltaTracker;)V",
                         HOOKS, "onHudRender", "(L" + GUI_GRAPHICS_EXTRACTOR + ";)V",
                         List.of(new ArgLoad(Opcodes.ALOAD, 1)));
-                    CoreLog.info("transformed " + GUI + ".extractRenderState [H3]");
+                    // H16: extractEffects HEAD 가로채기 — 우리 물약 효과 HUD가 켜져 있으면
+                    // 바닐라 물약 아이콘을 소비해 같은 정보가 두 군데 나오지 않게 한다.
+                    out = injectHeadIntercept(out, "extractEffects",
+                        "(L" + GUI_GRAPHICS_EXTRACTOR + ";Lnet/minecraft/client/DeltaTracker;)V",
+                        HOOKS, "onExtractEffects");
+                    CoreLog.info("transformed " + GUI + ".extractRenderState[H3] + extractEffects[H16]");
                     return out;
                 }
                 case CAMERA -> {
