@@ -30,6 +30,8 @@
 | H16 | `net/minecraft/client/gui/Gui` | `extractEffects` (private) | `(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V` | HEAD | 가로채기(boolean) | ✅ 확정 (바닐라 물약 표시 억제) |
 | H17 | `net/minecraft/client/gui/components/ChatComponent` | `getWidth` / `getHeight` / `getScale` (전부 private) | `()I` / `()I` / `()D` | RETURN 수정 | 값 수정 | ✅ 확정 (채팅창 크기) |
 | H18 | `net/minecraft/client/gui/components/ChatComponent` | `addMessage` (private) | H11과 동일 | HEAD ARG 재작성 (슬롯1) | 인자 변조 | ✅ 확정 (타임스탬프) |
+| H19 | `net/minecraft/client/renderer/SkyRenderer` | `extractRenderState` | `(Lnet/minecraft/client/multiplayer/ClientLevel;FLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/state/level/SkyRenderState;)V` | HEAD + TAIL | 구간 표시(소비 안 함) | ✅ 확정 (사용자 지정 시간) |
+| H20 | `net/minecraft/client/ClientClockManager` | `getTotalTicks` | `(Lnet/minecraft/core/Holder;)J` | RETURN 수정 | 값 수정 | ✅ 확정 (하늘 렌더 중에만) |
 
 가로채기형 훅(H1 H6 H7 H9 H16) 공통 규약: `Hooks.xxx(...)` 가 **true 반환 = 이벤트 소비 → 원본 메서드 즉시 RETURN**, false = 바닐라 계속. 관찰형(H2 H3 H10 H11)은 반환값 없이 호출만.
 
@@ -39,7 +41,7 @@ H9 는 휠클릭 촬영 외에 **좌·우클릭 누름을 CPS 카운터에 기�
 
 H11 근거: 화면에 찍히는 모든 채팅 라인(플레이어/시스템/클라)은 private `addMessage` 단일 깔때기를 지난다(public `add*Message`가 전부 위임). 반환 지점 1곳, 슬롯1(Component)·슬롯3(GuiMessageSource) 불변 확인 → H3와 동일한 TAIL 방식에 `ALOAD 1, ALOAD 3` 로 두 인자 전달. `Hooks.onChatMessage` 는 **`GuiMessageSource.SYSTEM_SERVER` 인 라인만** 파싱한다 — 플레이어가 공개 채팅으로 귓속말/이름 라인을 위조하는 것을 차단(보안). 바닐라 채팅은 그대로 두고 관찰만 한다. 상세 SPEC_WHISPER_v0.1.
 
-CoreTransformer 화이트리스트: `KeyboardHandler`, `Minecraft`, `gui/Gui`(H3·H16), `Camera`, `MouseHandler`, `player/KeyboardInput`, `renderer/GameRenderer`, `gui/components/ChatComponent`, `renderer/LightmapRenderStateExtractor`(H12), `sounds/SoundEngine`(H13·H15).
+CoreTransformer 화이트리스트: `KeyboardHandler`, `Minecraft`, `gui/Gui`(H3·H16), `Camera`, `MouseHandler`, `player/KeyboardInput`, `renderer/GameRenderer`, `gui/components/ChatComponent`(H11·H17·H18), `renderer/LightmapRenderStateExtractor`(H12), `sounds/SoundEngine`(H13·H15), `renderer/SkyRenderer`(H19), `ClientClockManager`(H20).
 
 ## H17·H18 — 사용자 지정 채팅창 (표시 계층 전용)
 
@@ -64,6 +66,32 @@ H11(같은 메서드 TAIL 관찰)은 **H18 이 덮어쓴 뒤의 값**을 보므�
 - *배경·글자 불투명도* — 바닐라에 이미 있는 설정(설정 &gt; 채팅)이라 중복해 만들지 않았다.
 
 `ChatInjectionTest` 가 실물 jar 주입 + 바이트코드 검증기 통과를 확인한다(대상이 전부 private).
+
+## H19·H20 — 사용자 지정 시간 (하늘만, 광원 불변)
+
+26.1 은 하늘을 **데이터 주도 타임라인**에서 뽑는다. 조사 결과(디컴파일):
+
+- `SkyRenderer.extractRenderState` 가 채우는 `SkyRenderState` 의 모든 값 —
+  `sunAngle` · `moonAngle` · `starAngle` · `starBrightness` · `moonPhase` · `skyColor` ·
+  `sunriseAndSunsetColor` — 은 전부 `EnvironmentAttributeProbe.getValue(속성, partialTick)` 에서 온다.
+- 그 속성값은 `world/timeline/AttributeTrackSampler.applyTimeBased(값, tickId)` 가
+  **클록 tick 을 키로** 샘플링한다. 클라이언트에서 tick 을 주는 곳은 `ClientClockManager.getTotalTicks`.
+- **밝기는 다른 속성이다**: `SKY_LIGHT_FACTOR` · `SKY_LIGHT_COLOR` · `AMBIENT_LIGHT_COLOR` ·
+  `BLOCK_LIGHT_TINT` 는 `LightmapRenderStateExtractor`(별도 render state)가 가져간다.
+
+그래서 **H19 로 하늘 렌더 구간에만 깃발을 세우고, 그 사이의 H20 조회에만 우리 시각을 돌려준다.**
+결과적으로 태양·달·별 각도와 하늘 색을 **바닐라가 직접** 우리 시각으로 계산한다 — 하늘 공식을
+다시 구현하지 않으므로 버전이 올라도 어긋나지 않는다.
+
+**광원 레벨 불변은 구조적으로 보장된다.** 라이트맵 계산은 이 구간 밖에서 돌기 때문이다.
+`SkyInjectionTest` 가 라이트맵 추출기에 시간 훅이 **붙지 않았다는 것**까지 검사한다.
+서버가 보낸 시간 값도 건드리지 않는다(스폰·농사·낮밤 판정 전부 서버 시간 그대로).
+
+날짜(총 틱 / 24000)는 유지하고 **하루 안의 시각만** 갈아끼운다 — 달 위상이 날짜에서 나오기 때문이다.
+
+주의: 하늘 렌더 도중 바닐라가 예외를 던지면 TAIL 을 못 지나 깃발이 남는다. H10(프레임 끝)에서
+매 프레임 내려 사고를 프레임 단위로 가둔다. 대기 안개(`AtmosphericFogEnvironment`)는 이 구간
+밖이라 서버 시간을 따른다(하늘과 안개 색이 어긋날 수 있음 — 알려진 한계).
 
 ## H12 보충 — 셰이더팩에서 밝기 조절이 듣지 않는 이유 (2026-07-31 조사)
 

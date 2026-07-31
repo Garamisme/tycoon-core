@@ -25,6 +25,22 @@ public final class Config {
     public Hud hud = new Hud();
     public Fishing fishing = new Fishing();
     public Chat chat = new Chat();
+    public Time time = new Time();
+
+    /**
+     * 사용자 지정 시간 — <b>하늘 렌더 전용</b>. 서버가 보낸 시간 값은 건드리지 않고,
+     * 하늘을 그리는 동안에만 다른 시각인 척한다(광원 레벨은 그대로).
+     */
+    public static final class Time {
+        public boolean enabled = false;
+        public int mode = 0;          // 0 = 고정 시각, 1 = 실시간 연동
+        public int fixed = 6000;      // 0 ~ 23999 (0 = 일출, 6000 = 정오, 12000 = 일몰, 18000 = 자정)
+
+        void normalize() {
+            mode = Math.max(0, Math.min(1, mode));
+            fixed = Math.floorMod(fixed, 24000);
+        }
+    }
 
     /**
      * 사용자 지정 채팅창 — <b>표시 계층 전용</b>. 크기 값은 바닐라 계산값에 곱하는 배율이라
@@ -64,6 +80,7 @@ public final class Config {
         public String autoSprint = "key.keyboard.unknown"; // 자동 달리기 토글: 기본 미지정
         public String brightness = "key.keyboard.unknown"; // 밝기 조절 토글: 기본 미지정
         public String invHold = "key.keyboard.unknown";    // 인벤토리 HUD 홀드: 기본 미지정
+        public String timePreset = "key.keyboard.unknown"; // 시간 프리셋 순환: 기본 미지정
     }
 
     /** 모듈 활성화 + C 퀵메뉴 표시 멤버십. RShift 클라이언트 허브에서 토글. */
@@ -364,8 +381,12 @@ public final class Config {
         if (chat == null) {
             chat = new Chat();
         }
+        if (time == null) {
+            time = new Time();
+        }
         fishing.normalize();
         chat.normalize();
+        time.normalize();
         hud.normalize();
     }
 

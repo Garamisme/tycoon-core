@@ -34,6 +34,8 @@ public final class CoreTransformer implements ClassFileTransformer {
     private static final String GAME_RENDERER = "net/minecraft/client/renderer/GameRenderer";
     private static final String CHAT_COMPONENT = "net/minecraft/client/gui/components/ChatComponent";
     private static final String LIGHTMAP_EXTRACTOR = "net/minecraft/client/renderer/LightmapRenderStateExtractor";
+    private static final String SKY_RENDERER = "net/minecraft/client/renderer/SkyRenderer";
+    private static final String CLIENT_CLOCK = "net/minecraft/client/ClientClockManager";
     private static final String SOUND_ENGINE = "net/minecraft/client/sounds/SoundEngine";
 
     @Override
@@ -100,6 +102,25 @@ public final class CoreTransformer implements ClassFileTransformer {
                     byte[] out = injectTailCallWithSelf(classfileBuffer, "tick", "()V",
                         HOOKS, "onMovementInput", KEYBOARD_INPUT);
                     CoreLog.info("transformed " + KEYBOARD_INPUT + ".tick [H8]");
+                    return out;
+                }
+                case SKY_RENDERER -> {
+                    // H19: 하늘 렌더 구간 표시(HEAD/TAIL). HEAD 훅은 항상 false 를 돌려주므로
+                    // 바닐라 하늘 렌더는 그대로 돈다 — 우리는 구간만 알면 된다.
+                    String desc = "(Lnet/minecraft/client/multiplayer/ClientLevel;FLnet/minecraft/client/Camera;"
+                        + "Lnet/minecraft/client/renderer/state/level/SkyRenderState;)V";
+                    byte[] out = injectHeadIntercept(classfileBuffer, "extractRenderState", desc,
+                        HOOKS, "onSkyExtractBegin");
+                    out = injectTailCall(out, "extractRenderState", desc,
+                        HOOKS, "onSkyExtractEnd", "()V", List.of());
+                    CoreLog.info("transformed " + SKY_RENDERER + ".extractRenderState [H19]");
+                    return out;
+                }
+                case CLIENT_CLOCK -> {
+                    // H20: 하늘 렌더 중에만 시각을 갈아끼운다. 그 밖에서는 서버 시간 그대로.
+                    byte[] out = injectReturnTransform(classfileBuffer, "getTotalTicks",
+                        "(Lnet/minecraft/core/Holder;)J", HOOKS, "skyClockTime");
+                    CoreLog.info("transformed " + CLIENT_CLOCK + ".getTotalTicks [H20]");
                     return out;
                 }
                 case GAME_RENDERER -> {

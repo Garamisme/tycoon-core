@@ -16,13 +16,17 @@ import kr.dongleland.core.features.hud.InfoElement;
 import kr.dongleland.core.features.hud.Widgets;
 import kr.dongleland.core.features.settings.ModuleSettingsScreen;
 import kr.dongleland.core.features.visual.BrightnessController;
+import kr.dongleland.core.features.visual.CustomTimeController;
 import kr.dongleland.core.features.timer.TimerScreen;
 import kr.dongleland.core.features.timer.TimerManager;
 import kr.dongleland.core.features.whisper.WhisperScreen;
 import kr.dongleland.core.features.whisper.WhisperService;
+import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.state.level.SkyRenderState;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.chat.GuiMessageSource;
 import net.minecraft.client.renderer.state.LightmapRenderState;
@@ -150,6 +154,13 @@ public final class Hooks {
             // 밝기 조절 토글(누름): 인게임에서만. 켜면 저장된 세기값을 라이트맵에 적용.
             if (action == GLFW_PRESS && KeyBindings.matchesBrightness(event) && idleInGame(mc)) {
                 BrightnessController.toggle();
+                return false;
+            }
+
+            // 시간 프리셋 순환(일출→정오→일몰→자정). 포토 모드 중에도 눌러야 하므로 screen 조건만.
+            if (action == GLFW_PRESS && KeyBindings.matchesTimePreset(event)
+                && mc != null && mc.level != null && mc.screen == null) {
+                CustomTimeController.cyclePreset();
                 return false;
             }
             return false;
@@ -394,10 +405,48 @@ public final class Hooks {
         }
     }
 
+    /**
+     * H19 — {@code SkyRenderer.extractRenderState} HEAD. 하늘 렌더 구간의 시작을 표시만 한다.
+     * <b>절대 소비하지 않는다</b>(항상 false) — 바닐라가 하늘을 그대로 그려야 하고, 우리는 그
+     * 사이의 시계 조회(H20)만 갈아끼운다.
+     */
+    public static boolean onSkyExtractBegin(ClientLevel level, float partialTick,
+                                            Camera camera, SkyRenderState state) {
+        try {
+            CustomTimeController.beginSkyExtract();
+        } catch (Throwable t) {
+            CoreLog.error("onSkyExtractBegin failed", t);
+        }
+        return false;
+    }
+
+    /** H19 — {@code SkyRenderer.extractRenderState} TAIL. 하늘 렌더 구간 종료. */
+    public static void onSkyExtractEnd() {
+        try {
+            CustomTimeController.endSkyExtract();
+        } catch (Throwable t) {
+            CoreLog.error("onSkyExtractEnd failed", t);
+        }
+    }
+
+    /**
+     * H20 — {@code ClientClockManager.getTotalTicks} 반환값 변조. 하늘을 그리는 동안에만
+     * 우리 시각을 돌려준다(그 밖에서는 서버 시간 그대로 — 광원·스폰·농사 전부 영향 없음).
+     */
+    public static long skyClockTime(long vanillaTicks) {
+        try {
+            return CustomTimeController.clockTime(vanillaTicks);
+        } catch (Throwable t) {
+            return vanillaTicks; // 바닐라가 이기게
+        }
+    }
+
     /** H10 — {@code GameRenderer.render} TAIL. 프레임 끝: 예약된 스크린샷을 캡처(구도선 없는 프레임). */
     public static void onFrameEnd() {
         long t0 = HookProfiler.start();
         try {
+            // 하늘 렌더가 예외로 끊겼어도 깃발이 프레임을 넘어가지 않게(게임 전체가 가짜 시간을 보는 사고 방지).
+            CustomTimeController.clearFlag();
             ScreenshotService.afterFrame();
         } catch (Throwable t) {
             CoreLog.error("onFrameEnd failed", t);

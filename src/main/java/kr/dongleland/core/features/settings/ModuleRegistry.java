@@ -13,6 +13,7 @@ import kr.dongleland.core.features.hud.InfoElement;
 import kr.dongleland.core.features.hud.InfoHud;
 import kr.dongleland.core.features.timer.TimerScreen;
 import kr.dongleland.core.features.visual.BrightnessController;
+import kr.dongleland.core.features.visual.CustomTimeController;
 import kr.dongleland.core.features.whisper.WhisperScreen;
 import net.minecraft.client.Minecraft;
 
@@ -23,6 +24,7 @@ final class ModuleRegistry {
     private static final String[] SPEED_UNITS = {"블록/초", "km/h"};
     private static final String[] HELD_PRESETS = {"자유 배치", "조준선 아래", "핫바 위"};
     private static final String[] TIME_FORMATS = {"14:59", "14:59:30", "오후 2:59"};
+    private static final String[] TIME_MODES = {"고정 시각", "실시간 연동"};
 
     /** 바닐라 값에 곱하는 배율 슬라이더(30% ~ 200%, 100% = 바닐라 그대로). */
     private static Opt factor(String label, java.util.function.DoubleSupplier get,
@@ -130,6 +132,27 @@ final class ModuleRegistry {
                         + Math.round(Config.get().brightness.level))))
             .action(() -> BrightnessController.isActive() ? "밝기 끄기" : "밝기 켜기",
                 BrightnessController::toggle));
+
+        out.add(new ClientModule("time", "사용자 지정 시간",
+            "하늘의 시각만 바꿉니다 — 밝기·서버 시간은 그대로 (서버 규정 확인 필요)", "시각")
+            .key(c -> c.keys.timePreset)
+            .toggle(c -> c.time.enabled, (c, v) -> c.time.enabled = v)
+            .opts(() -> List.of(
+                Opt.cycle("모드", TIME_MODES,
+                    () -> Config.get().time.mode, v -> Config.get().time.mode = v),
+                Opt.cycle("프리셋", CustomTimeController.PRESET_NAMES,
+                    () -> Math.max(0, CustomTimeController.presetIndex()),
+                    v -> {
+                        Config.get().time.mode = 0;
+                        Config.get().time.fixed = CustomTimeController.PRESET_TICKS[v];
+                    }),
+                Opt.slider("고정 시각", 0, 23999, 100,
+                    () -> Config.get().time.fixed,
+                    v -> {
+                        Config.get().time.mode = 0;
+                        Config.get().time.fixed = (int) Math.round(v);
+                    },
+                    CustomTimeController::display))));
 
         out.add(new ClientModule("fishing", "낚시 조절",
             "다른 사람 입질음만 줄이기 (내 입질음은 유지)", "편의")

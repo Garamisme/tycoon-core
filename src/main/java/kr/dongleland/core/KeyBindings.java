@@ -64,11 +64,15 @@ public final class KeyBindings {
         c -> c.keys.brightness, (c, v) -> c.keys.brightness = v);
     private static final Bind INV_HOLD = new Bind("인벤토리 HUD (홀드)", UNBOUND,
         c -> c.keys.invHold, (c, v) -> c.keys.invHold = v);
+    // 포토 모드에서 골든아워·야경을 빠르게 오가라고 둔 키(어디서든 동작).
+    private static final Bind TIME_PRESET = new Bind("시간 프리셋 순환", UNBOUND,
+        c -> c.keys.timePreset, (c, v) -> c.keys.timePreset = v);
     // 줌은 '누르고 있는 동안' 동작한다(토글 아님). 바닐라 조작 설정에 노출해 리바인딩 가능.
     private static final Bind ZOOM = new Bind("줌 (홀드)", GLFW_KEY_Z,
         c -> c.keys.zoom, (c, v) -> c.keys.zoom = v);
     private static final Bind[] ALL =
-        {QUICKMENU, SETTINGS, CAMERA, CALC, TIMER, WHISPER, AUTOSPRINT, BRIGHTNESS, INV_HOLD, ZOOM};
+        {QUICKMENU, SETTINGS, CAMERA, CALC, TIMER, WHISPER, AUTOSPRINT, BRIGHTNESS, INV_HOLD,
+            TIME_PRESET, ZOOM};
 
     private static KeyMapping.Category category;
     private static boolean registered = false;
@@ -228,6 +232,10 @@ public final class KeyBindings {
 
     public static boolean matchesBrightness(KeyEvent event) {
         return BRIGHTNESS.mapping != null && BRIGHTNESS.mapping.matches(event);
+    }
+
+    public static boolean matchesTimePreset(KeyEvent event) {
+        return TIME_PRESET.mapping != null && TIME_PRESET.mapping.matches(event);
     }
 
     /**
