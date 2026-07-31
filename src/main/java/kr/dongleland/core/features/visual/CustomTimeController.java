@@ -24,8 +24,8 @@ public final class CustomTimeController {
     public static final String[] PRESET_NAMES = {"일출", "정오", "일몰", "자정"};
     public static final int[] PRESET_TICKS = {0, 6000, 12000, 18000};
 
-    /** 하늘 렌더가 도는 동안만 true. 렌더는 클라 메인 스레드 한 곳이라 단순 필드로 충분하다. */
-    private static boolean inSkyExtract;
+    /** 시간에 반응하는 렌더(하늘·라이트맵)가 도는 동안만 true. 클라 메인 스레드 전용이라 단순 필드로 충분. */
+    private static boolean inTimedRender;
 
     private CustomTimeController() {
     }
@@ -38,14 +38,14 @@ public final class CustomTimeController {
         return cfg().enabled;
     }
 
-    /** H19 HEAD — 하늘 렌더 시작. */
-    public static void beginSkyExtract() {
-        inSkyExtract = true;
+    /** H19·H21 HEAD — 시간에 반응하는 렌더 구간 시작(하늘 · 라이트맵). */
+    public static void beginTimedRender() {
+        inTimedRender = true;
     }
 
-    /** H19 TAIL — 하늘 렌더 끝. */
-    public static void endSkyExtract() {
-        inSkyExtract = false;
+    /** H19·H21 TAIL — 구간 종료. */
+    public static void endTimedRender() {
+        inTimedRender = false;
     }
 
     /**
@@ -53,7 +53,7 @@ public final class CustomTimeController {
      * 깃발이 남아 <b>게임 전체가</b> 가짜 시간을 보게 되는데, 그 사고를 프레임 단위로 막는다.
      */
     public static void clearFlag() {
-        inSkyExtract = false;
+        inTimedRender = false;
     }
 
     /**
@@ -63,7 +63,7 @@ public final class CustomTimeController {
      * 날짜에서 나오므로 이렇게 해야 위상이 튀지 않는다.
      */
     public static long clockTime(long vanillaTotalTicks) {
-        if (!inSkyExtract || !enabled()) {
+        if (!inTimedRender || !enabled()) {
             return vanillaTotalTicks;
         }
         long day = Math.floorDiv(vanillaTotalTicks, DAY);

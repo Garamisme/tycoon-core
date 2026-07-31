@@ -13,8 +13,8 @@ import net.minecraft.network.chat.Component;
 public final class CameraScreen extends CoreScreen {
 
     private static final String[] KEY_GUIDE = {
-        "지정 키  : 셀프 카메라 켜기/끄기 (조작 설정)",
-        "ESC      : 셀프 카메라 끄기",
+        "지정 키  : 프리뷰 카메라 켜기/끄기 (조작 설정)",
+        "ESC      : 프리뷰 카메라 끄기",
         "마우스   : 카메라 각도 (플레이어 고정)",
         "스크롤   : 오빗 거리 1~15",
         "WASD     : 카메라 기준 이동",
@@ -26,7 +26,7 @@ public final class CameraScreen extends CoreScreen {
     private final Screen parent;
 
     public CameraScreen(Screen parent) {
-        super(Component.literal("셀프 카메라"));
+        super(Component.literal("프리뷰 카메라"));
         this.parent = parent;
     }
 
@@ -35,7 +35,7 @@ public final class CameraScreen extends CoreScreen {
         int w = 200;
         int left = this.width / 2 - w / 2;
         int y = this.height / 2 + 40;
-        addRenderableWidget(Button.builder(Component.literal("셀프 카메라 시작"), b -> startPhoto())
+        addRenderableWidget(Button.builder(Component.literal("프리뷰 카메라 시작"), b -> startPhoto())
             .bounds(left, y, w, 20).build());
         addRenderableWidget(Button.builder(Component.literal("닫기"), b -> onClose())
             .bounds(left, y + 24, w, 20).build());

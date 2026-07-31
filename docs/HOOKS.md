@@ -31,7 +31,8 @@
 | H17 | `net/minecraft/client/gui/components/ChatComponent` | `getWidth` / `getHeight` / `getScale` (전부 private) | `()I` / `()I` / `()D` | RETURN 수정 | 값 수정 | ✅ 확정 (채팅창 크기) |
 | H18 | `net/minecraft/client/gui/components/ChatComponent` | `addMessage` (private) | H11과 동일 | HEAD ARG 재작성 (슬롯1) | 인자 변조 | ✅ 확정 (타임스탬프) |
 | H19 | `net/minecraft/client/renderer/SkyRenderer` | `extractRenderState` | `(Lnet/minecraft/client/multiplayer/ClientLevel;FLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/state/level/SkyRenderState;)V` | HEAD + TAIL | 구간 표시(소비 안 함) | ✅ 확정 (사용자 지정 시간) |
-| H20 | `net/minecraft/client/ClientClockManager` | `getTotalTicks` | `(Lnet/minecraft/core/Holder;)J` | RETURN 수정 | 값 수정 | ✅ 확정 (하늘 렌더 중에만) |
+| H20 | `net/minecraft/client/ClientClockManager` | `getTotalTicks` | `(Lnet/minecraft/core/Holder;)J` | RETURN 수정 | 값 수정 | ✅ 확정 (시간 구간 중에만) |
+| H21 | `net/minecraft/client/renderer/LightmapRenderStateExtractor` | `extract` | `(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V` | HEAD | 구간 표시(소비 안 함) | ✅ 확정 (화면 밝기도 그 시간대로) |
 
 가로채기형 훅(H1 H6 H7 H9 H16) 공통 규약: `Hooks.xxx(...)` 가 **true 반환 = 이벤트 소비 → 원본 메서드 즉시 RETURN**, false = 바닐라 계속. 관찰형(H2 H3 H10 H11)은 반환값 없이 호출만.
 
@@ -83,9 +84,22 @@ H11(같은 메서드 TAIL 관찰)은 **H18 이 덮어쓴 뒤의 값**을 보므�
 결과적으로 태양·달·별 각도와 하늘 색을 **바닐라가 직접** 우리 시각으로 계산한다 — 하늘 공식을
 다시 구현하지 않으므로 버전이 올라도 어긋나지 않는다.
 
-**광원 레벨 불변은 구조적으로 보장된다.** 라이트맵 계산은 이 구간 밖에서 돌기 때문이다.
-`SkyInjectionTest` 가 라이트맵 추출기에 시간 훅이 **붙지 않았다는 것**까지 검사한다.
-서버가 보낸 시간 값도 건드리지 않는다(스폰·농사·낮밤 판정 전부 서버 시간 그대로).
+**H21 (2026-07-31 추가)**: 하늘만 바꾸면 "그 시간대의 모습"이 되지 않는다는 지적에 따라
+`LightmapRenderStateExtractor.extract` 도 같은 구간에 넣었다. 그 안에서 샘플링되는
+`SKY_LIGHT_FACTOR` · `SKY_LIGHT_COLOR` · `AMBIENT_LIGHT_COLOR` 가 우리 시각 기준이 되어
+**화면이 실제로 그 시간대처럼 보인다**.
+
+바뀌는 것과 안 바뀌는 것을 정확히 구분할 것:
+
+| | 바뀌나 | |
+|---|---|---|
+| 하늘·태양·달·별·별밝기·하늘색 | ✅ | 내 화면만 |
+| 라이트맵(화면에 보이는 밝기) | ✅ | 내 화면만 |
+| **청크 광원 데이터(F3 light level)** | ❌ | 서버가 준 값 그대로 |
+| **몹 스폰·농사·낮밤 판정·서버 시간** | ❌ | 전부 서버 시간 |
+
+즉 게임 로직상의 광원 레벨은 그대로고 **렌더링 결과만** 달라진다. 다만 밤을 낮처럼 보이게
+만들 수 있으므로 시각적으로는 밝기 조절과 같은 범주다 — 서버 규정 확인 대상이다.
 
 날짜(총 틱 / 24000)는 유지하고 **하루 안의 시각만** 갈아끼운다 — 달 위상이 날짜에서 나오기 때문이다.
 

@@ -156,13 +156,17 @@ public final class CoreTransformer implements ClassFileTransformer {
                     return out;
                 }
                 case LIGHTMAP_EXTRACTOR -> {
-                    // H12: extract TAIL — 밝기 조절 활성 시 LightmapRenderState.brightness 를 덮어쓴다.
-                    byte[] out = injectTailCall(classfileBuffer, "extract",
-                        "(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V",
+                    String desc = "(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V";
+                    // H21: extract HEAD — 사용자 지정 시간 구간 시작(소비하지 않음). 이 안에서 샘플링되는
+                    // SKY_LIGHT_FACTOR 등이 우리 시각 기준이 되어 화면 밝기가 그 시간대로 보인다.
+                    byte[] out = injectHeadIntercept(classfileBuffer, "extract", desc,
+                        HOOKS, "onLightmapExtractBegin");
+                    // H12: extract TAIL — 밝기 조절 활성 시 LightmapRenderState.brightness 를 덮어쓴다(+구간 종료).
+                    out = injectTailCall(out, "extract", desc,
                         HOOKS, "onLightmapExtract",
                         "(Lnet/minecraft/client/renderer/state/LightmapRenderState;)V",
                         List.of(new ArgLoad(Opcodes.ALOAD, 1)));
-                    CoreLog.info("transformed " + LIGHTMAP_EXTRACTOR + ".extract [H12]");
+                    CoreLog.info("transformed " + LIGHTMAP_EXTRACTOR + ".extract [H12·H21]");
                     return out;
                 }
                 case SOUND_ENGINE -> {

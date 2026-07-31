@@ -97,7 +97,7 @@ public final class Hooks {
                 return false;
             }
 
-            // 셀프 카메라 토글(누름): 아무 화면도 안 열린 인게임에서만. (alt-tab/채팅 중 오발동 방지)
+            // 프리뷰 카메라 토글(누름): 아무 화면도 안 열린 인게임에서만. (alt-tab/채팅 중 오발동 방지)
             // 단, 이미 포토 모드면 어떤 상황에서도 끌 수 있게 허용.
             if (action == GLFW_PRESS && KeyBindings.matchesPhotoToggle(event)) {
                 if (PhotoModeController.isActive() || idleInGame(mc)) {
@@ -336,7 +336,7 @@ public final class Hooks {
         }
     }
 
-    /** H2 — {@code Minecraft.tick} TAIL. 타이머 갱신 + 셀프 카메라 관전자 자동 해제 + 키바인딩 등록/감시. */
+    /** H2 — {@code Minecraft.tick} TAIL. 타이머 갱신 + 프리뷰 카메라 관전자 자동 해제 + 키바인딩 등록/감시. */
     public static void onClientTick() {
         long t0 = HookProfiler.start();
         try {
@@ -360,10 +360,25 @@ public final class Hooks {
         }
     }
 
-    /** H12 — {@code LightmapRenderStateExtractor.extract} TAIL. 밝기 조절 활성 시 라이트맵 밝기를 덮어쓴다. */
+    /**
+     * H21 — {@code LightmapRenderStateExtractor.extract} HEAD. 사용자 지정 시간 구간 시작.
+     * <b>소비하지 않는다</b>(항상 false) — 바닐라가 라이트맵을 그대로 계산하되, 그 안에서 읽는
+     * 하늘빛 속성이 우리 시각 기준이 되어 화면이 그 시간대처럼 보인다.
+     */
+    public static boolean onLightmapExtractBegin(LightmapRenderState state, float partialTick) {
+        try {
+            CustomTimeController.beginTimedRender();
+        } catch (Throwable t) {
+            CoreLog.error("onLightmapExtractBegin failed", t);
+        }
+        return false;
+    }
+
+    /** H12 — {@code LightmapRenderStateExtractor.extract} TAIL. 밝기 조절 적용 + 시간 구간 종료. */
     public static void onLightmapExtract(LightmapRenderState state) {
         long t0 = HookProfiler.start();
         try {
+            CustomTimeController.endTimedRender();
             if (state != null && BrightnessController.isActive()) {
                 state.brightness = BrightnessController.targetBrightness();
                 state.needsUpdate = true;
@@ -413,7 +428,7 @@ public final class Hooks {
     public static boolean onSkyExtractBegin(ClientLevel level, float partialTick,
                                             Camera camera, SkyRenderState state) {
         try {
-            CustomTimeController.beginSkyExtract();
+            CustomTimeController.beginTimedRender();
         } catch (Throwable t) {
             CoreLog.error("onSkyExtractBegin failed", t);
         }
@@ -423,7 +438,7 @@ public final class Hooks {
     /** H19 — {@code SkyRenderer.extractRenderState} TAIL. 하늘 렌더 구간 종료. */
     public static void onSkyExtractEnd() {
         try {
-            CustomTimeController.endSkyExtract();
+            CustomTimeController.endTimedRender();
         } catch (Throwable t) {
             CoreLog.error("onSkyExtractEnd failed", t);
         }

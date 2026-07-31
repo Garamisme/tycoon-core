@@ -66,7 +66,7 @@ final class ModuleRegistry {
                 Opt.action("위치·크기 조절", ModuleRegistry::openHudLayout)))
             .action(() -> "타이머 열기", () -> open(new TimerScreen(Minecraft.getInstance().screen))));
 
-        out.add(new ClientModule("whisper", "귓속말", "귓속말을 별도 창으로 모아보기", "채팅")
+        out.add(new ClientModule("whisper", "귓속말", "whisper 플러그인을 쓰는 서버에서 귓속말을 별도 창으로 모아보기", "채팅")
             .key(c -> c.keys.whisper)
             .toggle(c -> c.modules.whisper, (c, v) -> c.modules.whisper = v)
             .quick(c -> c.modules.quickWhisper, (c, v) -> c.modules.quickWhisper = v)
@@ -87,7 +87,7 @@ final class ModuleRegistry {
                 Opt.cycle("타임스탬프 형식", TIME_FORMATS,
                     () -> Config.get().chat.timeFormat, v -> Config.get().chat.timeFormat = v))));
 
-        out.add(new ClientModule("camera", "셀프 카메라", "독립 오빗 카메라 포토 모드", "카메라")
+        out.add(new ClientModule("camera", "프리뷰 카메라", "독립 오빗 카메라 포토 모드", "카메라")
             .key(c -> c.keys.photoToggle)
             .toggle(c -> c.modules.camera, (c, v) -> c.modules.camera = v)
             .quick(c -> c.modules.quickCamera, (c, v) -> c.modules.quickCamera = v)
@@ -102,7 +102,7 @@ final class ModuleRegistry {
                     v -> Config.get().photo.gridlinesDefault = v),
                 Opt.toggle("촬영음", () -> Config.get().photo.shutterSound,
                     v -> Config.get().photo.shutterSound = v)))
-            .action(() -> "셀프 카메라 켜기", () -> {
+            .action(() -> "프리뷰 카메라 켜기", () -> {
                 Minecraft.getInstance().setScreen(null);
                 PhotoModeController.toggle();
             }));
@@ -134,7 +134,7 @@ final class ModuleRegistry {
                 BrightnessController::toggle));
 
         out.add(new ClientModule("time", "사용자 지정 시간",
-            "하늘의 시각만 바꿉니다 — 밝기·서버 시간은 그대로 (서버 규정 확인 필요)", "시각")
+            "내 화면의 시간대만 바꿉니다 — 서버 시간은 그대로 (서버 규정 확인 필요)", "시각")
             .key(c -> c.keys.timePreset)
             .toggle(c -> c.time.enabled, (c, v) -> c.time.enabled = v)
             .opts(() -> List.of(
@@ -170,7 +170,7 @@ final class ModuleRegistry {
             InfoElement.POTION));
         out.add(hud("장비 내구도",
             "투구·흉갑·각반·부츠의 아이콘과 남은 내구도를 HUD에 표시", InfoElement.ARMOR));
-        out.add(hud("손에 든 도구 내구도",
+        out.add(hud("도구 내구도",
             "오른손·왼손에 든 도구의 아이콘과 남은 내구도를 HUD에 표시", InfoElement.TOOL));
 
         // 27칸 격자와 남은 슬롯·화살만 한 모듈. 내구도·물약은 각자 따로 켜고 끈다.

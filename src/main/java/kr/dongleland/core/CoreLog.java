@@ -28,9 +28,9 @@ public final class CoreLog {
             Path base = baseDir();
             Files.createDirectories(base);
             logFile = base.resolve("dongleland-core.log");
-            write("==== DonglelandCore session " + Instant.now() + " ====");
+            write("==== TycoonClientCore session " + Instant.now() + " ====");
         } catch (Throwable t) {
-            System.err.println("[DonglelandCore] log init failed: " + t);
+            System.err.println("[TycoonClientCore] log init failed: " + t);
         }
     }
 
@@ -62,7 +62,7 @@ public final class CoreLog {
     }
 
     private static void write(String line) {
-        System.out.println("[DonglelandCore] " + line);
+        System.out.println("[TycoonClientCore] " + line);
         // Fabric(Knot) 로더에 복제 로드된 사본은 premain 의 init() 을 못 받으므로 첫 기록 때 자체 초기화.
         if (logFile == null && !initAttempted) {
             init();

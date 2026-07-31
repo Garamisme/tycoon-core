@@ -12,8 +12,8 @@ import net.minecraft.locale.Language;
 import net.minecraft.resources.Identifier;
 
 /**
- * 동글랜드 기능 키를 바닐라 조작 설정에 <b>동글랜드 퀵메뉴</b> 카테고리로 등록해 리바인딩 가능하게 한다.
- * 퀵메뉴만 기본 C, 나머지(계산기·타이머·귓속말·셀프 카메라)는 <b>기본 미지정</b>.
+ * 타이쿤 클라이언트 기능 키를 바닐라 조작 설정에 <b>타이쿤 클라이언트 기능</b> 카테고리로 등록해 리바인딩 가능하게 한다.
+ * 퀵메뉴만 기본 C, 나머지(계산기·타이머·귓속말·프리뷰 카메라)는 <b>기본 미지정</b>.
  *
  * <p>agent는 Options 로드(options.txt) 이후에야 게임 스레드에 진입하므로, 바닐라의 키 저장에
  * 의존하지 않고 <b>우리 mod_config.json 에 바인딩을 영속화</b>한다: 등록 시 config 값을 적용하고,
@@ -21,9 +21,9 @@ import net.minecraft.resources.Identifier;
  */
 public final class KeyBindings {
 
-    private static final Identifier CATEGORY_ID = Identifier.fromNamespaceAndPath("dongleland", "quickmenu");
+    private static final Identifier CATEGORY_ID = Identifier.fromNamespaceAndPath("tycoon", "client");
     private static final String CATEGORY_LANG_KEY = CATEGORY_ID.toLanguageKey("key.category");
-    private static final String CATEGORY_LABEL = "동글랜드 퀵메뉴";
+    private static final String CATEGORY_LABEL = "타이쿤 클라이언트 기능";
     private static final int UNBOUND = InputConstants.UNKNOWN.getValue();
     private static final int GLFW_KEY_C = 67;
     private static final int GLFW_KEY_RIGHT_SHIFT = 344;
@@ -50,7 +50,7 @@ public final class KeyBindings {
         c -> c.keys.quickmenu, (c, v) -> c.keys.quickmenu = v);
     private static final Bind SETTINGS = new Bind("클라이언트 허브", GLFW_KEY_RIGHT_SHIFT,
         c -> c.keys.settings, (c, v) -> c.keys.settings = v);
-    private static final Bind CAMERA = new Bind("셀프 카메라", UNBOUND,
+    private static final Bind CAMERA = new Bind("프리뷰 카메라", UNBOUND,
         c -> c.keys.photoToggle, (c, v) -> c.keys.photoToggle = v);
     private static final Bind CALC = new Bind("계산기 열기", UNBOUND,
         c -> c.keys.calc, (c, v) -> c.keys.calc = v);
@@ -154,7 +154,7 @@ public final class KeyBindings {
         }
     }
 
-    /** 동글랜드 전용 키 카테고리를 1회 등록하고 라벨 번역을 주입한다. 실패 시 바닐라 MISC 폴백. */
+    /** 타이쿤 클라이언트 전용 키 카테고리를 1회 등록하고 라벨 번역을 주입한다. 실패 시 바닐라 MISC 폴백. */
     private static KeyMapping.Category ensureCategory() {
         if (category != null) {
             return category;

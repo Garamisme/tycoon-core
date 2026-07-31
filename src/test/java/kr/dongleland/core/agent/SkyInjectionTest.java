@@ -76,11 +76,13 @@ class SkyInjectionTest {
     }
 
     @Test
-    @DisplayName("라이트맵 추출기에는 시간 훅이 붙지 않는다 — 광원 레벨 불변의 근거")
-    void lightmapIsUntouchedByTimeHooks() throws Exception {
+    @DisplayName("라이트맵 추출기도 시간 구간에 들어간다 — 화면이 그 시간대처럼 보이는 근거")
+    void lightmapJoinsTimeWindow() throws Exception {
         byte[] out = new CoreTransformer().transform(null, LIGHTMAP, null, null, read(LIGHTMAP));
-        assertFalse(callsHook(out, null, "skyClockTime"), "라이트맵에 시간 훅이 붙었다");
-        assertFalse(callsHook(out, null, "onSkyExtractBegin"), "라이트맵에 하늘 구간 훅이 붙었다");
+        assertTrue(callsHook(out, "extract", "onLightmapExtractBegin"), "구간 시작 훅 없음");
+        assertTrue(callsHook(out, "extract", "onLightmapExtract"), "구간 종료(H12) 훅 없음");
+        // 시계 변조 자체는 ClientClockManager 에만 붙는다 — 라이트맵이 직접 시계를 읽지는 않는다.
+        assertFalse(callsHook(out, null, "skyClockTime"), "라이트맵에 시계 훅이 직접 붙었다");
     }
 
     @Test

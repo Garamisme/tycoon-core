@@ -38,7 +38,7 @@ public final class QuickMenuScreen extends CoreScreen {
     }
 
     // ponytail: 퀵메뉴 항목이 ModuleRegistry 와 따로 하드코딩돼 있다(퀵 가능 모듈 추가 시 2곳 수정).
-    // 통합하려면 액션 의미 차이(셀프 카메라 = 여기선 설정 화면, 허브에선 포토 모드 토글)를 먼저 정해야 한다.
+    // 통합하려면 액션 의미 차이(프리뷰 카메라 = 여기선 설정 화면, 허브에선 포토 모드 토글)를 먼저 정해야 한다.
     private void buildEntries() {
         entries.clear();
         Minecraft mc = Minecraft.getInstance();
@@ -53,7 +53,7 @@ public final class QuickMenuScreen extends CoreScreen {
             entries.add(new Entry("귓속말", () -> mc.setScreen(new WhisperScreen(this)), true));
         }
         if (m.quickCamera) {
-            entries.add(new Entry("셀프 카메라", () -> mc.setScreen(new CameraScreen(this)), false));
+            entries.add(new Entry("프리뷰 카메라", () -> mc.setScreen(new CameraScreen(this)), false));
         }
         if (entries.size() > MAX_ENTRIES) {
             entries.subList(MAX_ENTRIES, entries.size()).clear();

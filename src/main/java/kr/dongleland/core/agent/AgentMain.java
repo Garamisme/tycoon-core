@@ -17,7 +17,7 @@ public final class AgentMain {
     public static void premain(String args, Instrumentation inst) {
         try {
             CoreLog.init();
-            CoreLog.info("agent starting (DonglelandCore 0.2.0, target MC 26.1)");
+            CoreLog.info("agent starting (TycoonClientCore 0.2.0, target MC 26.1)");
             // Config/Hooks/features 는 premain(app 로더)에서 건드리지 않는다 —
             // Fabric 환경에선 Knot 이 로드해야 net.minecraft 참조가 게임과 일치한다.
             inst.addTransformer(new CoreTransformer());
@@ -31,7 +31,7 @@ public final class AgentMain {
             } catch (Throwable ignored) {
                 // 무시
             }
-            System.err.println("[DonglelandCore] premain failed: " + t);
+            System.err.println("[TycoonClientCore] premain failed: " + t);
         }
     }
 }

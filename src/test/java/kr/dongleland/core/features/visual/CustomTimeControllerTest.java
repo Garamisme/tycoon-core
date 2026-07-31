@@ -30,7 +30,7 @@ class CustomTimeControllerTest {
     @Test
     void doesNothingWhenModuleOff() {
         Config.get().time.enabled = false;
-        CustomTimeController.beginSkyExtract();
+        CustomTimeController.beginTimedRender();
         assertEquals(123_456L, CustomTimeController.clockTime(123_456L));
     }
 
@@ -39,7 +39,7 @@ class CustomTimeControllerTest {
         Config.get().time.enabled = true;
         Config.get().time.mode = 0;
         Config.get().time.fixed = 18000;      // 자정
-        CustomTimeController.beginSkyExtract();
+        CustomTimeController.beginTimedRender();
 
         long day7 = 7L * CustomTimeController.DAY + 3000L;   // 7일째 아침
         long result = CustomTimeController.clockTime(day7);

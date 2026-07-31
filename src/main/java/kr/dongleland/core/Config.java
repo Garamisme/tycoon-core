@@ -71,7 +71,7 @@ public final class Config {
     public static final class Keys {
         public String quickmenu = "key.keyboard.c";
         public String settings = "key.keyboard.right.shift"; // 클라이언트 허브(RShift)
-        public String photoToggle = "key.keyboard.unknown"; // 셀프 카메라: 기본 미지정
+        public String photoToggle = "key.keyboard.unknown"; // 프리뷰 카메라: 기본 미지정
         public String calc = "key.keyboard.unknown";
         public String timer = "key.keyboard.unknown";
         public String whisper = "key.keyboard.unknown";
