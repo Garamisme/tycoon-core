@@ -2,9 +2,12 @@ package kr.dongleland.core.features.world;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.mojang.blaze3d.vertex.PoseStack;
 import kr.dongleland.core.Config;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -62,7 +65,42 @@ public final class ItemBeamController {
         if (tickCounter++ % RESCAN_TICKS == 0) {
             rescan(mc, c);
         }
-        spawnParticles(mc, c);
+        if (c.style == 1) {
+            spawnParticles(mc, c);   // 파티클 모드일 때만. 빔 모드는 H23 에서 그린다.
+        }
+    }
+
+    /**
+     * H23 — 엔티티 제출 직후. <b>바닐라 신호기 빔을 그대로 재사용</b>한다
+     * ({@code BeaconRenderer.submitBeaconBeam} 공개 API + 바닐라 빔 텍스처). 우리 지오메트리도
+     * 셰이더도 만들지 않으므로 셰이더팩은 이걸 그냥 신호기 빔으로 취급한다.
+     *
+     * <p>PoseStack 은 카메라 원점 기준이라 아이템 위치에서 카메라 위치를 빼서 옮긴다.
+     * 빔 그리기가 내부에서 (0.5, 0, 0.5) 만큼 블록 중앙으로 옮기므로 그만큼 미리 빼 둔다.
+     */
+    public static void submitBeams(PoseStack pose, SubmitNodeCollector collector) {
+        Config.Beam c = cfg();
+        if (!c.enabled || c.style != 0 || TARGETS.isEmpty() || pose == null || collector == null) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.gameRenderer == null) {
+            return;
+        }
+        Vec3 cam = mc.gameRenderer.getMainCamera().position();
+        float solid = (float) c.thickness;
+        float glow = (float) (c.thickness * 1.25);
+        float anim = (System.currentTimeMillis() % 100000L) / 50.0f;   // 텍스처 스크롤
+        for (ItemEntity e : TARGETS) {
+            if (e.isRemoved()) {
+                continue;
+            }
+            pose.pushPose();
+            pose.translate(e.getX() - 0.5 - cam.x, e.getY() + BASE_Y - cam.y, e.getZ() - 0.5 - cam.z);
+            BeaconRenderer.submitBeaconBeam(pose, collector, BeaconRenderer.BEAM_LOCATION,
+                1.0f, anim, 0, c.height, colorOf(c, e.getItem()), solid, glow);
+            pose.popPose();
+        }
     }
 
     /** 거리 안의 아이템을 모아 가까운 순으로 자른다. */

@@ -26,6 +26,7 @@ final class ModuleRegistry {
     private static final String[] HELD_PRESETS = {"자유 배치", "조준선 아래", "핫바 위"};
     private static final String[] TIME_FORMATS = {"14:59", "14:59:30", "오후 2:59"};
     private static final String[] TIME_MODES = {"고정 시각", "실시간 연동"};
+    private static final String[] BEAM_STYLES = {"신호기 빔", "파티클"};
     private static final String[] BEAM_COLOR_MODES = {"아이템 등급 자동", "지정 색"};
     private static final String[] BEAM_FILTERS = {"전체", "화이트리스트", "블랙리스트"};
 
@@ -162,6 +163,8 @@ final class ModuleRegistry {
             .toggle(c -> c.beam.enabled, (c, v) -> c.beam.enabled = v)
             .opts(() -> {
                 List<Opt> o = new ArrayList<>();
+                o.add(Opt.cycle("렌더 방식", BEAM_STYLES,
+                    () -> Config.get().beam.style, v -> Config.get().beam.style = v));
                 o.add(Opt.slider("높이", 1, 10, 1,
                     () -> Config.get().beam.height,
                     v -> Config.get().beam.height = (int) Math.round(v),
@@ -169,7 +172,7 @@ final class ModuleRegistry {
                 o.add(Opt.slider("굵기", 0.02, 0.5, 0.02,
                     () -> Config.get().beam.thickness, v -> Config.get().beam.thickness = v,
                     () -> String.format("%.2f", Config.get().beam.thickness)));
-                o.add(Opt.slider("진하기", 0.2, 4.0, 0.2,
+                o.add(Opt.slider("진하기 (파티클 전용)", 0.2, 4.0, 0.2,
                     () -> Config.get().beam.density, v -> Config.get().beam.density = v,
                     () -> String.format("%.1f", Config.get().beam.density)));
                 o.add(Opt.cycle("색상", BEAM_COLOR_MODES,

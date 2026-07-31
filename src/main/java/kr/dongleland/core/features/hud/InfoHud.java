@@ -106,7 +106,7 @@ public final class InfoHud {
             return;
         }
         float scale = scaleOf(cfg);
-        boolean horiz = e.supportsLayout() && cfg.horizontal;
+        boolean horiz = e.horizontal();
         int[] size = cachedSize(c, mc.font, scale, horiz);
         int x = HudUtil.anchorX(screenW, size[0], cfg.x);
         int y = HudUtil.anchorY(screenH, size[1], cfg.y);
@@ -151,8 +151,7 @@ public final class InfoHud {
             if (!oc.enabled || oc.x > 0.25 || oc.y > 0.7) {
                 continue;
             }
-            boolean horiz = other.supportsLayout() && oc.horizontal;
-            int[] size = contentSize(font, previewRows(other, mc), scaleOf(oc), horiz);
+            int[] size = contentSize(font, previewRows(other, mc), scaleOf(oc), other.horizontal());
             bottom = Math.max(bottom, HudUtil.anchorY(screenH, size[1], oc.y) + size[1]);
         }
         // 타이머 HUD가 왼쪽 위에 있으면 그 아래로.
@@ -164,8 +163,7 @@ public final class InfoHud {
         if (bottom < 0) {
             return; // 자리잡은 HUD 없음 → 맨 위
         }
-        boolean horiz = e.supportsLayout() && cfg.horizontal;
-        int[] mySize = contentSize(font, previewRows(e, mc), scaleOf(cfg), horiz);
+        int[] mySize = contentSize(font, previewRows(e, mc), scaleOf(cfg), e.horizontal());
         int span = HudUtil.span(screenH, mySize[1]);
         if (span > 0) {
             cfg.y = HudUtil.clamp01((bottom + 4 - HudUtil.MARGIN) / (double) span);

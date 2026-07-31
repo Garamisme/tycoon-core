@@ -36,6 +36,7 @@ public final class CoreTransformer implements ClassFileTransformer {
     private static final String LIGHTMAP_EXTRACTOR = "net/minecraft/client/renderer/LightmapRenderStateExtractor";
     private static final String SKY_RENDERER = "net/minecraft/client/renderer/SkyRenderer";
     private static final String CLIENT_CLOCK = "net/minecraft/client/ClientClockManager";
+    private static final String LEVEL_RENDERER = "net/minecraft/client/renderer/LevelRenderer";
     private static final String SOUND_ENGINE = "net/minecraft/client/sounds/SoundEngine";
 
     @Override
@@ -102,6 +103,20 @@ public final class CoreTransformer implements ClassFileTransformer {
                     byte[] out = injectTailCallWithSelf(classfileBuffer, "tick", "()V",
                         HOOKS, "onMovementInput", KEYBOARD_INPUT);
                     CoreLog.info("transformed " + KEYBOARD_INPUT + ".tick [H8]");
+                    return out;
+                }
+                case LEVEL_RENDERER -> {
+                    // H23: submitEntities TAIL — 엔티티 제출 직후에 우리 빔을 같은 수집기로 제출한다.
+                    // PoseStack(슬롯1) + SubmitNodeCollector(슬롯3) 전달.
+                    byte[] out = injectTailCall(classfileBuffer, "submitEntities",
+                        "(Lcom/mojang/blaze3d/vertex/PoseStack;"
+                            + "Lnet/minecraft/client/renderer/state/level/LevelRenderState;"
+                            + "Lnet/minecraft/client/renderer/SubmitNodeCollector;)V",
+                        HOOKS, "onSubmitEntities",
+                        "(Lcom/mojang/blaze3d/vertex/PoseStack;"
+                            + "Lnet/minecraft/client/renderer/SubmitNodeCollector;)V",
+                        List.of(new ArgLoad(Opcodes.ALOAD, 1), new ArgLoad(Opcodes.ALOAD, 3)));
+                    CoreLog.info("transformed " + LEVEL_RENDERER + ".submitEntities [H23]");
                     return out;
                 }
                 case CLIENT_CLOCK -> {

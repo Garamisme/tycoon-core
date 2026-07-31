@@ -39,7 +39,7 @@ final class InfoTarget extends Widget {
     }
 
     private boolean horizontal() {
-        return element.supportsLayout() && element.cfg().horizontal;
+        return element.horizontal();
     }
 
     @Override

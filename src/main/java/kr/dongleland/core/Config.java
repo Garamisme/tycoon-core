@@ -31,6 +31,7 @@ public final class Config {
     /** 떨어진 아이템 광선. 바닐라 파티클로만 그린다(셰이더팩 호환). */
     public static final class Beam {
         public boolean enabled = false;
+        public int style = 0;             // 0 = 신호기 빔(바닐라 에셋), 1 = 파티클
         public int height = 3;            // 광선 높이(블록) 1~10
         public double thickness = 0.12;   // 흩어짐 반경(블록) 0.02~0.5
         public double density = 1.0;      // 틱당 파티클 수 0.2~4
@@ -42,6 +43,7 @@ public final class Config {
         public String filter = "";        // 쉼표로 구분한 아이템 id (diamond, netherite_ingot)
 
         void normalize() {
+            style = Math.max(0, Math.min(1, style));
             height = Math.max(1, Math.min(10, height));
             thickness = clamp(thickness, 0.02, 0.5);
             density = clamp(density, 0.2, 4.0);
@@ -199,7 +201,8 @@ public final class Config {
         public Speed speed = new Speed(0.85, 0.86);
         // 인벤토리 모듈(27칸 + 남은 슬롯)은 하위 요소마다 독립 위젯이라 배치도 따로 갖는다.
         public Elem inventory = new Elem(0.50, 0.84);
-        public Elem slots = new Elem(0.38, 0.66);   // 27칸 왼쪽 위 (격자와 겹치지 않게 한 칸 위)
+        // 27칸 격자 왼쪽 위. x 는 격자 왼쪽 모서리와 대략 일직선이 되도록 맞춘 값.
+        public Elem slots = new Elem(0.42, 0.66);
         public Elem itemName = new Elem(0.5, 0.60); // 바라보는 떨어진 아이템 이름 (조준선 아래)
         /** 인벤토리 묶음을 홀드 키 누르는 동안만 표시. 키는 바닐라 조작 설정에서 지정. */
         public boolean invHoldOnly = false;

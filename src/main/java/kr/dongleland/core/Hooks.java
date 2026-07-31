@@ -1,6 +1,7 @@
 package kr.dongleland.core;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.lang.reflect.Field;
 import kr.dongleland.core.features.camera.GridlinesHud;
 import kr.dongleland.core.features.camera.PhotoModeController;
@@ -21,6 +22,8 @@ import kr.dongleland.core.features.timer.TimerScreen;
 import kr.dongleland.core.features.timer.TimerManager;
 import kr.dongleland.core.features.whisper.WhisperScreen;
 import kr.dongleland.core.features.whisper.WhisperService;
+import kr.dongleland.core.features.world.ItemBeamController;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -434,6 +437,21 @@ public final class Hooks {
             return CustomTimeController.clockTime(vanillaTicks);
         } catch (Throwable t) {
             return vanillaTicks; // 바닐라가 이기게
+        }
+    }
+
+    /**
+     * H23 — {@code LevelRenderer.submitEntities} TAIL. 엔티티 제출 직후(= 월드 렌더 말미, GUI 이전).
+     * 떨어진 아이템 위에 <b>바닐라 신호기 빔</b>을 같은 방식으로 제출한다.
+     */
+    public static void onSubmitEntities(PoseStack pose, SubmitNodeCollector collector) {
+        long t0 = HookProfiler.start();
+        try {
+            ItemBeamController.submitBeams(pose, collector);
+        } catch (Throwable t) {
+            CoreLog.error("onSubmitEntities failed", t);
+        } finally {
+            HookProfiler.end("H23.itemBeams", t0);
         }
     }
 

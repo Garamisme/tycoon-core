@@ -61,6 +61,14 @@ public enum InfoElement {
     }
 
     /**
+     * 지금 실제로 가로로 그릴 것인가. 남은 슬롯·화살은 두 줄이 아니라 <b>항상 나란히</b> 놓는다
+     * (인벤토리 격자 위에 얹히는 한 줄짜리 정보라서).
+     */
+    public boolean horizontal() {
+        return this == SLOTS || (supportsLayout() && cfg().horizontal);
+    }
+
+    /**
      * 아이콘 줄로 그리는 요소인가. 배치 화면에서 값이 없을 때(갑옷 미착용 등) 이름 한 줄로 대신하면
      * 실제와 크기가 달라 위치·크기를 제대로 못 잡는다 — 그래서 이런 요소는 <b>같은 크기의 자리표시
      * 아이콘</b>을 쓴다. 반대로 글자형(FPS·시계·타이머)은 숫자만 보면 구분이 안 되니 이름으로 쓴다.
@@ -165,20 +173,25 @@ public enum InfoElement {
         return List.of(new HudRow(stack, name));
     }
 
-    /** 남은 인벤토리 칸 + 소지 화살. 화살이 없으면 화살 줄은 만들지 않는다. */
+    /**
+     * 남은 인벤토리 칸 + 소지 화살(가로 배치). 화살이 없으면 화살 줄은 만들지 않는다.
+     *
+     * <p>화살은 <b>화면 안쪽</b>으로 붙인다 — 위젯이 화면 왼쪽에 있으면 오른쪽에, 오른쪽에 있으면
+     * 왼쪽에. 바깥쪽에 붙으면 화면 가장자리로 밀려 잘린다.
+     */
     private static List<HudRow> slotRows(Minecraft mc) {
         if (mc.player == null) {
             return List.of();
         }
         Inventory inv = mc.player.getInventory();
-        List<HudRow> out = new ArrayList<>();
-        out.add(HudRow.of("빈 칸 " + InventoryHud.emptySlots(inv)));
+        HudRow slots = HudRow.of("빈 칸 " + InventoryHud.emptySlots(inv));
         int arrows = InventoryHud.arrows(inv);
-        if (arrows > 0) {
-            // 글자 '화살' 대신 화살 아이템 아이콘 + 개수 (핫바와 같은 바닐라 아이템 렌더)
-            out.add(new HudRow(ARROW_ICON, Integer.toString(arrows)));
+        if (arrows <= 0) {
+            return List.of(slots);
         }
-        return out;
+        // 글자 '화살' 대신 화살 아이템 아이콘 + 개수 (핫바와 같은 바닐라 아이템 렌더)
+        HudRow arrowRow = new HudRow(ARROW_ICON, Integer.toString(arrows));
+        return SLOTS.cfg().x <= 0.5 ? List.of(slots, arrowRow) : List.of(arrowRow, slots);
     }
 
     /** 값은 H2에서 표본화한 것을 읽기만 한다(수평 성분·이동평균은 SpeedTracker 책임). */

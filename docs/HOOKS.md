@@ -32,6 +32,7 @@
 | H18 | `net/minecraft/client/gui/components/ChatComponent` | `addMessage` (private) | H11과 동일 | HEAD ARG 재작성 (슬롯1) | 인자 변조 | ✅ 확정 (타임스탬프) |
 | H19 | `net/minecraft/client/renderer/GameRenderer` | `extract` | `(Lnet/minecraft/client/DeltaTracker;Z)V` | HEAD + TAIL | 구간 표시(소비 안 함) | ✅ 확정 (사용자 지정 시간) |
 | H20 | `net/minecraft/client/ClientClockManager` | `getTotalTicks` | `(Lnet/minecraft/core/Holder;)J` | RETURN 수정 | 값 수정 | ✅ 확정 (시간 구간 중에만) |
+| H23 | `net/minecraft/client/renderer/LevelRenderer` | `submitEntities` (private) | `(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/client/renderer/SubmitNodeCollector;)V` | TAIL | 관찰(PoseStack+수집기 전달) | ✅ 확정 (아이템 광선) |
 
 가로채기형 훅(H1 H6 H7 H9 H16) 공통 규약: `Hooks.xxx(...)` 가 **true 반환 = 이벤트 소비 → 원본 메서드 즉시 RETURN**, false = 바닐라 계속. 관찰형(H2 H3 H10 H11)은 반환값 없이 호출만.
 
@@ -67,16 +68,33 @@ H11(같은 메서드 TAIL 관찰)은 **H18 이 덮어쓴 뒤의 값**을 보므�
 
 `ChatInjectionTest` 가 실물 jar 주입 + 바이트코드 검증기 통과를 확인한다(대상이 전부 private).
 
-## 떨어진 아이템 광선 — 신규 훅 없음 (2026-07-31)
+## H23 — 떨어진 아이템 광선 (바닐라 신호기 빔 재사용)
 
-명세는 "월드 렌더 단계 말미 진입점"을 새 훅으로 뚫으라고 했지만, **렌더 방식이 파티클로
-결정된 순간 그 훅이 필요 없어졌다.** 파티클은 클라 틱(H2)에서 `level.addParticle(...)` 로
-뿌리면 바닐라 파티클 엔진이 렌더까지 알아서 한다.
+명세가 보류했던 "비콘 빔 스타일"을 <b>바닐라 에셋을 그대로 재사용</b>하는 방식으로 채택했다.
+직접 지오메트리를 짜는 것과 다르다 — 셰이더팩은 이걸 그냥 신호기 빔으로 취급한다.
 
-이게 셰이더 호환 측면에서도 최선이다 — 셰이더팩이 이미 처리하는 바닐라 파티클 경로만 쓰므로
-깨질 렌더 상태가 없다(규칙 8: GL 직접 호출 금지도 자동으로 지켜진다).
+`BeaconRenderer` 의 **public static** 진입점을 그대로 부른다(디컴파일로 인자 의미 확정):
 
-색은 `DustParticleOptions(int rgb, float scale)` 로 임의 지정한다(아이템 등급 색 또는 사용자 지정).
+```
+submitBeaconBeam(PoseStack, SubmitNodeCollector, Identifier texture,
+                 float textureScale, float animationTime,
+                 int yOffset, int height, int color,
+                 float solidRadius, float glowRadius)
+```
+바닐라 신호기는 `solid = 0.2 × beamRadiusScale`, `glow = 0.25 × beamRadiusScale` 로 부른다.
+우리는 굵기 설정값을 그대로 반지름에 넣어 훨씬 얇게 쓴다(기본 0.12).
+
+**H23**: `LevelRenderer.submitEntities(PoseStack, LevelRenderState, SubmitNodeCollector)` TAIL —
+엔티티 제출 직후(= 월드 렌더 말미, GUI 이전)라 명세가 요구한 그 지점이다. PoseStack(슬롯1)과
+SubmitNodeCollector(슬롯3)를 받아 같은 수집기로 우리 빔을 제출한다. PoseStack 은 카메라 원점
+기준이므로 아이템 위치에서 카메라 위치를 빼서 옮긴다(빔 그리기가 내부에서 블록 중앙으로
+0.5 옮기므로 그만큼 미리 뺀다).
+
+**파티클 모드도 남겨 뒀다**(모듈 설정 '렌더 방식'). 셰이더팩과 문제가 생기면 파티클로 돌리면
+된다 — 파티클은 `level.addParticle` 만 쓰므로 렌더 훅조차 타지 않는다.
+
+`LevelRendererInjectionTest` 가 훅 주입·바이트코드 검증과 함께 **바닐라 빔 API 시그니처가
+그대로인지**까지 확인한다(우리 지오메트리를 만들지 않는다는 근거).
 
 성능 대비: 대상 목록은 5틱마다만 다시 만들고(엔티티 질의가 비싸다) 파티클 스폰은 캐시된
 목록으로만 한다. 거리 컷오프(기본 32블록)와 개수 상한(기본 64개, 가까운 순 절단)이
