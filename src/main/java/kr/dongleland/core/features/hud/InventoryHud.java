@@ -99,7 +99,9 @@ public final class InventoryHud {
                 return;
             }
             Inventory inv = mc.player.getInventory();
-            int a = alpha();
+            int[] size = size(font);
+            HudUtil.background(graphics, cfg(), x, y, size[0], size[1]);
+
             Matrix3x2fStack pose = graphics.pose();
             pose.pushMatrix();
             pose.translate(x, y);
@@ -113,7 +115,7 @@ public final class InventoryHud {
                 int row = vert ? i % COLS : i / COLS;
                 int cx = col * SLOT;
                 int cy = row * SLOT;
-                graphics.fill(cx, cy, cx + SLOT, cy + SLOT, ((a / 3) << 24) | 0x000000);
+                slotFrame(graphics, cx, cy);
                 ItemStack stack = inv.getItem(FIRST + i);
                 if (!stack.isEmpty()) {
                     graphics.item(stack, cx + 1, cy + 1);
@@ -121,6 +123,23 @@ public final class InventoryHud {
                 }
             }
             pose.popMatrix();
+        }
+
+        /**
+         * 바닐라 인벤토리 칸을 흑백·반투명으로 옮긴 것. 진짜 인벤토리 칸은 눌린 홈처럼 보이는데,
+         * 그 느낌은 <b>위·왼쪽은 어둡게, 아래·오른쪽은 밝게</b> 1px 테두리를 두르는 데서 나온다.
+         * 이게 있어야 칸 경계가 구분된다.
+         */
+        private void slotFrame(GuiGraphicsExtractor g, int cx, int cy) {
+            int a = alpha();
+            int inner = ((a / 3) << 24);                          // 칸 안쪽(검정)
+            int shadow = ((Math.min(255, a * 2 / 3) << 24));      // 위·왼쪽 그림자
+            int light = ((a / 4) << 24) | 0xFFFFFF;               // 아래·오른쪽 하이라이트
+            g.fill(cx, cy, cx + SLOT, cy + SLOT, inner);
+            g.fill(cx, cy, cx + SLOT, cy + 1, shadow);            // 위
+            g.fill(cx, cy, cx + 1, cy + SLOT, shadow);            // 왼쪽
+            g.fill(cx, cy + SLOT - 1, cx + SLOT, cy + SLOT, light);   // 아래
+            g.fill(cx + SLOT - 1, cy, cx + SLOT, cy + SLOT, light);   // 오른쪽
         }
     }
 }

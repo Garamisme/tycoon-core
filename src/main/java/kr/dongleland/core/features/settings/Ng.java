@@ -1,5 +1,6 @@
 package kr.dongleland.core.features.settings;
 
+import kr.dongleland.core.features.hud.HudUtil;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -29,7 +30,6 @@ final class Ng {
 
     static final int TOGGLE_W = 24;
     static final int TOGGLE_H = 13;
-    private static final int[] COR = {2, 1};
 
     static int withAlpha(int argb, float a) {
         int src = (argb >>> 24) & 0xFF;
@@ -55,17 +55,7 @@ final class Ng {
     }
 
     static void card(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill) {
-        int r = COR.length;
-        if (h <= 2 * r || w <= 2 * r) {
-            g.fill(x, y, x + w, y + h, fill);
-            return;
-        }
-        g.fill(x, y + r, x + w, y + h - r, fill);
-        for (int i = 0; i < r; i++) {
-            int in = COR[i];
-            g.fill(x + in, y + i, x + w - in, y + i + 1, fill);
-            g.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, fill);
-        }
+        HudUtil.roundedRect(g, x, y, w, h, fill);
     }
 
     static void cardBordered(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, int edge) {

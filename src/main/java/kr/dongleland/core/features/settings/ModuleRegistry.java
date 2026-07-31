@@ -120,10 +120,16 @@ final class ModuleRegistry {
         out.add(hud("인게임 시각", "게임 내 시각과 낮/밤을 HUD에 표시", InfoElement.GAME_TIME));
         out.add(hud("핑 표시", "서버 응답 시간(ms)을 HUD에 표시", InfoElement.PING));
         out.add(hud("시스템 표시", "메모리 사용량과 CPU 부하를 HUD에 표시", InfoElement.SYSTEM));
-        // 인벤토리·장비·도구·물약·남은 슬롯은 한 모듈의 하위 토글이다. 따로 쪼개면 화면에서 서로
-        // 자리를 다투고 설정이 다섯 벌로 늘어난다. 배치만 위젯별로 독립.
+        out.add(hud("물약 효과", "적용 중인 물약 효과와 남은 시간을 표시 (바닐라 표시는 숨김)",
+            InfoElement.POTION));
+        out.add(hud("장비 내구도",
+            "투구·흉갑·각반·부츠의 아이콘과 남은 내구도를 HUD에 표시", InfoElement.ARMOR));
+        out.add(hud("손에 든 도구 내구도",
+            "오른손·왼손에 든 도구의 아이콘과 남은 내구도를 HUD에 표시", InfoElement.TOOL));
+
+        // 27칸 격자와 남은 슬롯·화살만 한 모듈. 내구도·물약은 각자 따로 켜고 끈다.
         out.add(new ClientModule("inventory", "인벤토리 HUD",
-            "인벤토리 27칸·장비/도구 내구도·물약 효과·남은 슬롯을 HUD에 표시", "정보")
+            "인벤토리 27칸과 남은 슬롯·화살 수를 HUD에 표시", "정보")
             .key(c -> c.keys.invHold)
             .toggle(ModuleRegistry::invAnyOn, ModuleRegistry::invSetAll)
             .opts(ModuleRegistry::inventoryOpts));
@@ -183,10 +189,10 @@ final class ModuleRegistry {
     }
 
     // ── 인벤토리 묶음 ──────────────────────────────────────────────────────
-    /** 묶음의 다섯 요소. 모듈 ON/OFF 는 이 다섯을 한꺼번에 켜고 끈다. */
+    /** 묶음 요소(27칸 격자 · 남은 슬롯). 모듈 ON/OFF 는 둘을 한꺼번에 켜고 끈다. */
     private static List<Config.Hud.Elem> invParts() {
         Config.Hud h = Config.get().hud;
-        return List.of(h.inventory, h.armor, h.tool, h.potion, h.slots);
+        return List.of(h.inventory, h.slots);
     }
 
     private static boolean invAnyOn(Config c) {
@@ -201,28 +207,25 @@ final class ModuleRegistry {
         List<Opt> out = new ArrayList<>();
         out.add(Opt.toggle("인벤토리 27칸",
             () -> Config.get().hud.inventory.enabled, v -> Config.get().hud.inventory.enabled = v));
-        out.add(Opt.toggle("장비 내구도",
-            () -> Config.get().hud.armor.enabled, v -> Config.get().hud.armor.enabled = v));
-        out.add(Opt.toggle("손에 든 도구 내구도",
-            () -> Config.get().hud.tool.enabled, v -> Config.get().hud.tool.enabled = v));
-        out.add(Opt.toggle("물약 효과",
-            () -> Config.get().hud.potion.enabled, v -> Config.get().hud.potion.enabled = v));
         out.add(Opt.toggle("남은 슬롯 · 화살 수",
             () -> Config.get().hud.slots.enabled, v -> Config.get().hud.slots.enabled = v));
         out.add(Opt.toggle("홀드 키 모드 (조작 설정에서 키 지정)",
             () -> Config.get().hud.invHoldOnly, v -> Config.get().hud.invHoldOnly = v));
-        // 묶음 공통값: 대표값(27칸)을 읽고 다섯 요소에 함께 쓴다. 개별 크기는 배치 화면 모서리 드래그로.
+        // 묶음 공통값: 대표값(27칸)을 읽고 두 요소에 함께 쓴다. 개별 크기는 배치 화면 모서리 드래그로.
         out.add(Opt.cycle("배치", DIRECTION,
             () -> Config.get().hud.inventory.horizontal ? 1 : 0,
             v -> invParts().forEach(e -> e.horizontal = v == 1)));
-        out.add(Opt.slider("투명도", 0.1, 1.0, 0.0,
+        out.add(Opt.slider("글자 투명도", 0.1, 1.0, 0.0,
             () -> Config.get().hud.inventory.opacity,
             v -> invParts().forEach(e -> e.opacity = HudUtil.clampOpacity(v)),
             () -> Math.round(HudUtil.clampOpacity(Config.get().hud.inventory.opacity) * 100.0) + "%"));
-        out.add(Opt.slider("크기", 0.5, 3.0, 0.1,
-            () -> Config.get().hud.inventory.scale,
-            v -> invParts().forEach(e -> e.scale = HudUtil.clampScale(v)),
-            () -> Math.round(HudUtil.clampScale(Config.get().hud.inventory.scale) * 100.0) + "%"));
+        out.add(Opt.toggle("배경",
+            () -> Config.get().hud.inventory.bgEnabled,
+            v -> invParts().forEach(e -> e.bgEnabled = v)));
+        out.add(Opt.slider("배경 투명도", 0.0, 1.0, 0.0,
+            () -> Config.get().hud.inventory.bgOpacity,
+            v -> invParts().forEach(e -> e.bgOpacity = v),
+            () -> Math.round(Config.get().hud.inventory.bgOpacity * 100.0) + "%"));
         out.add(Opt.action("위치·크기 조절", ModuleRegistry::openHudLayout));
         return out;
     }
@@ -256,15 +259,19 @@ final class ModuleRegistry {
         return out;
     }
 
-    /** 모든 HUD 위젯이 공유하는 항목 — 투명도·크기·배치 화면 열기. */
+    /**
+     * 모든 HUD 위젯이 공유하는 항목 — 글자 투명도·배경·배경 투명도·배치 화면 열기.
+     * 크기 슬라이더는 두지 않는다(배치 화면에서 모서리를 끄는 쪽이 결과를 보면서 맞출 수 있다).
+     */
     private static List<Opt> elemOpts(Supplier<Config.Hud.Elem> cfg) {
         List<Opt> out = new ArrayList<>();
-        out.add(Opt.slider("투명도", 0.1, 1.0, 0.0,
+        out.add(Opt.slider("글자 투명도", 0.1, 1.0, 0.0,
             () -> cfg.get().opacity, v -> cfg.get().opacity = HudUtil.clampOpacity(v),
             () -> Math.round(HudUtil.clampOpacity(cfg.get().opacity) * 100.0) + "%"));
-        out.add(Opt.slider("크기", 0.5, 3.0, 0.1,
-            () -> cfg.get().scale, v -> cfg.get().scale = HudUtil.clampScale(v),
-            () -> Math.round(HudUtil.clampScale(cfg.get().scale) * 100.0) + "%"));
+        out.add(Opt.toggle("배경", () -> cfg.get().bgEnabled, v -> cfg.get().bgEnabled = v));
+        out.add(Opt.slider("배경 투명도", 0.0, 1.0, 0.0,
+            () -> cfg.get().bgOpacity, v -> cfg.get().bgOpacity = v,
+            () -> Math.round(cfg.get().bgOpacity * 100.0) + "%"));
         out.add(Opt.action("위치·크기 조절", ModuleRegistry::openHudLayout));
         return out;
     }

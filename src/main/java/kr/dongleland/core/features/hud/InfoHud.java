@@ -110,6 +110,7 @@ public final class InfoHud {
         int[] size = cachedSize(c, mc.font, scale, horiz);
         int x = HudUtil.anchorX(screenW, size[0], cfg.x);
         int y = HudUtil.anchorY(screenH, size[1], cfg.y);
+        HudUtil.background(graphics, cfg, x, y, size[0], size[1]);
         draw(graphics, mc.font, rows, x, y, scale, alphaOf(cfg), horiz);
     }
 

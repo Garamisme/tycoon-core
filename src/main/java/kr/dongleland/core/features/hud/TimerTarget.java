@@ -1,21 +1,23 @@
 package kr.dongleland.core.features.hud;
 
-import java.util.List;
 import kr.dongleland.core.Config;
-import kr.dongleland.core.features.timer.Timer;
 import kr.dongleland.core.features.timer.TimerHud;
 import kr.dongleland.core.features.timer.TimerManager;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.joml.Matrix3x2fStack;
 
 /** 타이머 HUD를 통합 배치 대상으로 감싼다. */
 final class TimerTarget implements HudTarget {
 
-    private Timer sample;
-
     @Override
     public String label() {
         return "타이머";
+    }
+
+    /** 실행 중인 타이머가 없으면 배치 화면에서는 시간 대신 이름을 보여준다. */
+    private boolean idle() {
+        return TimerManager.timers().isEmpty();
     }
 
     @Override
@@ -33,27 +35,30 @@ final class TimerTarget implements HudTarget {
         Config.get().timer.hudEnabled = on;
     }
 
-    /** 실행 중 타이머가 없으면 위치 조정용 샘플 하나. */
-    private List<Timer> timers() {
-        List<Timer> active = TimerManager.timers();
-        if (!active.isEmpty()) {
-            return active;
-        }
-        if (sample == null) {
-            sample = new Timer(true, 30_000_000_000L, "", 0xFFFFFF);
-        }
-        return List.of(sample);
-    }
-
     @Override
     public int[] size(Font font) {
-        return TimerHud.contentSize(font, timers(), TimerHud.effectiveScale());
+        float s = TimerHud.effectiveScale();
+        if (idle()) {
+            return new int[] {Math.round(font.width(label()) * s), Math.round(font.lineHeight * s)};
+        }
+        return TimerHud.contentSize(font, TimerManager.timers(), s);
     }
 
     @Override
     public void draw(GuiGraphicsExtractor graphics, Font font, int x, int y) {
-        TimerHud.drawStack(graphics, font, timers(), x, y,
-            TimerHud.effectiveScale(), TimerHud.alpha());
+        float s = TimerHud.effectiveScale();
+        if (!idle()) {
+            TimerHud.drawStack(graphics, font, TimerManager.timers(), x, y, s, TimerHud.alpha());
+            return;
+        }
+        Matrix3x2fStack pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(x, y);
+        if (s != 1.0f) {
+            pose.scale(s);
+        }
+        graphics.text(font, label(), 0, 0, (TimerHud.alpha() << 24) | 0xFFFFFF);
+        pose.popMatrix();
     }
 
     @Override

@@ -11,6 +11,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** HUD에 표시할 정보 요소. 각각이 독립 모듈이며 자체 위치/투명도/크기를 갖는다. */
 public enum InfoElement {
@@ -19,10 +20,9 @@ public enum InfoElement {
     GAME_TIME("인게임 시각", "hud_gametime"),
     PING("핑", "hud_ping"),
     SYSTEM("시스템", "hud_system"),
-    // 아래 넷은 "인벤토리 HUD" 한 모듈의 하위 토글이라 모듈 id 가 같다(우클릭 시 같은 설정으로).
-    POTION("물약 효과", "inventory"),
-    ARMOR("갑옷 내구도", "inventory"),
-    TOOL("도구 내구도", "inventory"),
+    POTION("물약 효과", "hud_potion"),
+    ARMOR("장비 내구도", "hud_armor"),
+    TOOL("도구 내구도", "hud_tool"),
     SPEED("이동 속도", "hud_speed"),
     HELD_COUNT("아이템 개수", "hud_held"),
     SLOTS("남은 슬롯 · 화살", "inventory");
@@ -31,6 +31,9 @@ public enum InfoElement {
     private static final String[] ROMAN = {"", " II", " III", " IV", " V"};
 
     private static final DateTimeFormatter CLOCK_FMT = DateTimeFormatter.ofPattern("HH:mm");
+
+    /** 남은 화살 줄에 쓰는 아이콘. 표시 전용이라 하나를 계속 재사용한다. */
+    private static final ItemStack ARROW_ICON = new ItemStack(Items.ARROW);
 
     private final String label;
     private final String moduleId;
@@ -81,12 +84,9 @@ public enum InfoElement {
         };
     }
 
-    /**
-     * 인벤토리 모듈 묶음인가 — 장비·도구·물약·남은 슬롯은 하나의 모듈(하위 토글)로 묶여 있고
-     * 홀드 키 모드를 함께 따른다. (27칸 격자는 InfoElement 가 아니라 별도 위젯)
-     */
+    /** 인벤토리 모듈 묶음인가 — 27칸 격자와 함께 홀드 키 모드를 따른다. */
     public boolean inInventoryGroup() {
-        return this == ARMOR || this == TOOL || this == POTION || this == SLOTS;
+        return this == SLOTS;
     }
 
     /** 표시할 줄들. 비어 있으면 그리지 않는다. */
@@ -116,7 +116,8 @@ public enum InfoElement {
         out.add(HudRow.of("빈 칸 " + InventoryHud.emptySlots(inv)));
         int arrows = InventoryHud.arrows(inv);
         if (arrows > 0) {
-            out.add(HudRow.of("화살 " + arrows));
+            // 글자 '화살' 대신 화살 아이템 아이콘 + 개수 (핫바와 같은 바닐라 아이템 렌더)
+            out.add(new HudRow(ARROW_ICON, Integer.toString(arrows)));
         }
         return out;
     }

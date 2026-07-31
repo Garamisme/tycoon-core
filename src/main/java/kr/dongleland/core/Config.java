@@ -109,24 +109,25 @@ public final class Config {
 
     /** 정보 HUD 요소들. 각 요소가 독립 모듈이라 위치·투명도·크기를 따로 갖는다. */
     public static final class Hud {
+        // 기본 배치는 핫바 주변에 한 줄로 모은다:
+        //   키입력 · 갑옷 · [인벤토리 27칸] · 도구 · 이동속도  (빈 칸은 인벤토리 왼쪽 위)
+        // 시계 종류는 화면 가운데 맨 위. FPS·핑·시스템만 왼쪽 위 스택(autoPlace).
         public Elem fps = new Elem(0.0, 0.00);
-        public Elem clock = new Elem(0.0, 0.06);
-        // 수치형 HUD의 실제 기본 위치는 켜는 순간 InfoHud.autoPlace 가 정한다
-        // (왼쪽 위, 이미 있는 HUD 아래) — 아래 값은 자리표시 폴백.
-        public Elem gameTime = new Elem(0.0, 0.12);
-        public Elem ping = new Elem(0.0, 0.18);
-        public Elem armor = new Elem(0.0, 1.0);     // 갑옷 내구도: 왼쪽 아래 고정
-        public Elem tool = new Elem(1.0, 1.0);      // 도구 내구도: 오른쪽 아래 고정
-        public Elem system = new Elem(0.0, 0.24);
-        public Elem potion = new Elem(0.0, 0.30);
-        public Speed speed = new Speed(0.0, 0.36);
-        // 인벤토리 모듈(27칸·장비·도구·물약·남은 슬롯)은 하위 요소마다 독립 위젯이라 배치도 따로 갖는다.
-        public Elem inventory = new Elem(1.0, 0.35);
-        public Elem slots = new Elem(0.0, 0.42);
+        public Elem clock = new Elem(0.5, 0.04);
+        public Elem gameTime = new Elem(0.5, 0.00);
+        public Elem ping = new Elem(0.0, 0.06);
+        public Elem armor = new Elem(0.33, 0.85);
+        public Elem tool = new Elem(0.67, 0.85);    // 갑옷과 화면상 대칭
+        public Elem system = new Elem(0.0, 0.12);
+        public Elem potion = new Elem(1.0, 0.06);
+        public Speed speed = new Speed(0.85, 0.85);
+        // 인벤토리 모듈(27칸 + 남은 슬롯)은 하위 요소마다 독립 위젯이라 배치도 따로 갖는다.
+        public Elem inventory = new Elem(0.5, 0.82);
+        public Elem slots = new Elem(0.36, 0.68);
         /** 인벤토리 묶음을 홀드 키 누르는 동안만 표시. 키는 바닐라 조작 설정에서 지정. */
         public boolean invHoldOnly = false;
         public Held heldCount = new Held(0.5, 0.55);   // 조준선 아래
-        public Keystrokes keystrokes = new Keystrokes(0.02, 0.72);
+        public Keystrokes keystrokes = new Keystrokes(0.10, 0.85);
 
         /** 속도 HUD 전용 설정. */
         public static final class Speed extends Elem {
@@ -178,10 +179,12 @@ public final class Config {
         /** HUD 요소 하나의 표시 여부·배치. 모듈 고유 설정이 있는 위젯은 이걸 상속해 필드를 더한다. */
         public static class Elem {
             public boolean enabled = false;
-            public double x = 0.0;         // 0=좌, 1=우
-            public double y = 0.0;         // 0=상, 1=하
-            public double opacity = 1.0;   // 0.1 ~ 1.0
-            public double scale = 1.0;     // 0.5 ~ 3.0
+            public double x = 0.0;           // 0=좌, 1=우
+            public double y = 0.0;           // 0=상, 1=하
+            public double opacity = 1.0;     // 글자·아이콘 투명도 0.1 ~ 1.0
+            public boolean bgEnabled = true; // 뒤에 반투명 판을 깔지
+            public double bgOpacity = 0.35;  // 배경 투명도 0.0 ~ 1.0 (글자와 별개)
+            public double scale = 1.0;       // 0.5 ~ 3.0 (배치 화면 모서리 드래그로 조절)
             public boolean horizontal = false; // 아이콘 목록형(갑옷/도구) 전용: 가로 배치
 
             public Elem() {
@@ -198,6 +201,9 @@ public final class Config {
                 y = Math.max(0.0, Math.min(1.0, y));
                 if (!(opacity >= 0.1 && opacity <= 1.0)) {
                     opacity = 1.0;
+                }
+                if (!(bgOpacity >= 0.0 && bgOpacity <= 1.0)) {
+                    bgOpacity = 0.35;
                 }
                 if (!(scale >= 0.5 && scale <= 3.0)) {
                     scale = 1.0;
@@ -243,16 +249,7 @@ public final class Config {
                 heldCount = new Held(0.5, 0.55);
             }
             if (keystrokes == null) {
-                keystrokes = new Keystrokes(0.02, 0.72);
-            }
-            // 2026-07-17 기본 위치 개편(갑옷=왼쪽 아래, 도구=오른쪽 아래):
-            // 옛 기본값에서 한 번도 안 옮긴 설정만 새 기본 위치로 이동.
-            if (armor.x == 0.0 && armor.y == 0.24) {
-                armor.y = 1.0;
-            }
-            if (tool.x == 0.0 && tool.y == 0.50) {
-                tool.x = 1.0;
-                tool.y = 1.0;
+                keystrokes = new Keystrokes(0.10, 0.85);
             }
             fps.normalize();
             clock.normalize();

@@ -108,6 +108,9 @@ final class KeystrokesWidget extends Widget {
         boolean off = blocked(mc);
         Options o = mc == null ? null : mc.options;
 
+        int[] size = size(font);
+        HudUtil.background(graphics, cfg(), x, y, size[0], size[1]);
+
         Matrix3x2fStack pose = graphics.pose();
         pose.pushMatrix();
         pose.translate(x, y);
@@ -163,7 +166,7 @@ final class KeystrokesWidget extends Widget {
     private void box(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean pressed) {
         Config.Hud.Keystrokes c = ks();
         int rgb = (pressed ? c.pressColor : c.bgColor) & 0xFFFFFF;
-        g.fill(x, y, x + w, y + h, (alpha() << 24) | rgb);
+        HudUtil.roundedRect(g, x, y, w, h, (alpha() << 24) | rgb);
     }
 
     /** 눌린 칸은 배경색이 글자색이 된다(밝은 칸 위에 밝은 글자가 겹치지 않게). */

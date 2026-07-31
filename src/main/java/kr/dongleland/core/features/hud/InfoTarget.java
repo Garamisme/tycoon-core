@@ -50,6 +50,8 @@ final class InfoTarget extends Widget {
     @Override
     public void draw(GuiGraphicsExtractor graphics, Font font, int x, int y) {
         Config.Hud.Elem cfg = element.cfg();
+        int[] size = size(font);
+        HudUtil.background(graphics, cfg, x, y, size[0], size[1]);
         InfoHud.draw(graphics, font, rows(), x, y,
             InfoHud.scaleOf(cfg), InfoHud.alphaOf(cfg), horizontal());
     }

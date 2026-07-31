@@ -42,6 +42,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
     private static final int MARGIN = 18;
     private static final long OPEN_NANOS = 190_000_000L;
     private static final String L_FAV = "즐겨찾기";
+    private static final String L_ACTIVE = "사용 중";
     private static final int GLFW_ESC = 256;
     // 모달: 헤더(제목·설명·ON/OFF·⭐·키) / 스키마 행 / 실행 버튼
     private static final int MODAL_W = 244;
@@ -82,6 +83,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
         int n = modules.size();
         favP = new float[n];
         hoverP = new float[n];
+        cats.add(L_ACTIVE);   // 지금 켜져 있는 모드만 (첫 칸 = 기본 관심사)
         cats.add("전체");
         for (int i = 0; i < n; i++) {
             favP[i] = modules.get(i).isInQuick() ? 1 : 0;
@@ -90,6 +92,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
             }
         }
         chipHoverP = new float[cats.size()];
+        selectedCat = 1;   // 기본은 전체 ("사용 중"은 바로 옆 칩)
         rebuildFilter();
     }
 
@@ -108,7 +111,13 @@ public final class ModuleSettingsScreen extends CoreScreen {
         List<Integer> f = new ArrayList<>();
         String cat = cats.get(selectedCat);
         for (int i = 0; i < modules.size(); i++) {
-            if (selectedCat == 0 || modules.get(i).category.equals(cat)) {
+            ClientModule m = modules.get(i);
+            boolean show = switch (cat) {
+                case L_ACTIVE -> isActive(m);
+                case "전체" -> true;
+                default -> m.category.equals(cat);
+            };
+            if (show) {
                 f.add(i);
             }
         }
@@ -262,6 +271,13 @@ public final class ModuleSettingsScreen extends CoreScreen {
             g.text(f, cats.get(k), cxp + 7, py + 15, sel ? Ng.TEXT_STRONG : Ng.TEXT_MUTED, false);
         }
         g.fill(contentX() + PAD, py + 32, contentX() + contentW() - PAD, py + 33, Ng.EDGE_SOFT);
+
+        if (filtered.length == 0) {
+            g.centeredText(f, "지금 켜져 있는 모드가 없습니다", contentX() + contentW() / 2,
+                gridTop() + 12, Ng.TEXT_FAINT);
+            maxScroll = 0;
+            return;
+        }
 
         int rows = (filtered.length + 1) / 2;
         maxScroll = Math.max(0, rows * (CARD_H + GAP) - GAP - (gridBottom() - gridTop()));
@@ -727,6 +743,16 @@ public final class ModuleSettingsScreen extends CoreScreen {
         Config.get().save();
     }
 
+    private int activeCount() {
+        int n = 0;
+        for (ClientModule m : modules) {
+            if (isActive(m)) {
+                n++;
+            }
+        }
+        return n;
+    }
+
     /** 카드 왼쪽 상태등 — 지금 실제로 작동 중인가. */
     private boolean isActive(ClientModule m) {
         return switch (m.id) {
@@ -758,6 +784,10 @@ public final class ModuleSettingsScreen extends CoreScreen {
         }
         if (section == MOD) {
             Font f = this.font;
+            // "사용 중" 목록은 모듈을 켜고 끄면 바로 달라져야 한다 — 개수가 변하면 다시 만든다.
+            if (cats.get(selectedCat).equals(L_ACTIVE) && filtered.length != activeCount()) {
+                rebuildFilter();
+            }
             for (int k = 0; k < cats.size(); k++) {
                 boolean hov = modal < 0 && Ng.in(mouseX, mouseY, chipX(f, k), panelY() + 11, chipW(f, k), 15);
                 chipHoverP[k] += ((hov ? 1 : 0) - chipHoverP[k]) * rate;

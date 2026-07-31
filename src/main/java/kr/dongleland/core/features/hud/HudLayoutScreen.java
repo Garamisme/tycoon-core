@@ -22,7 +22,8 @@ import net.minecraft.network.chat.Component;
 public final class HudLayoutScreen extends CoreScreen {
 
     private static final int PAD = 3;
-    private static final int HANDLE = 4;     // 모서리 리사이즈 핸들 반지름(px)
+    /** 모서리 리사이즈 핸들 반지름(px). 작은 위젯끼리 핸들이 겹치지 않게 작게 잡는다. */
+    private static final int HANDLE = 2;
     private static final int GLFW_KEY_R = 82;
     private static final long CONFIRM_MS = 3000;
 
@@ -53,19 +54,13 @@ public final class HudLayoutScreen extends CoreScreen {
             .bounds(this.width / 2 - 50, this.height / 2 + 20, 100, 20).build());
     }
 
-    /** [x, y, w, h]. 꺼진 위젯(고스트)은 이름이 들어갈 최소 크기를 보장한다. */
+    /** [x, y, w, h]. */
     private int[] bounds(HudTarget t) {
         int[] size = t.size(this.font);
-        int w = size[0];
-        int h = size[1];
-        if (!t.enabled()) {
-            w = Math.max(w, this.font.width(t.label()) + 8);
-            h = Math.max(h, this.font.lineHeight + 2);
-        }
         return new int[] {
-            HudUtil.anchorX(this.width, w, t.x()),
-            HudUtil.anchorY(this.height, h, t.y()),
-            w, h
+            HudUtil.anchorX(this.width, size[0], t.x()),
+            HudUtil.anchorY(this.height, size[1], t.y()),
+            size[0], size[1]
         };
     }
 
@@ -79,7 +74,7 @@ public final class HudLayoutScreen extends CoreScreen {
         // 우클릭 = 그 위젯을 담당하는 모듈 설정 열기.
         if (event.button() == 1) {
             for (HudTarget t : targets) {
-                if (hit(bounds(t), event.x(), event.y())) {
+                if (t.enabled() && hit(bounds(t), event.x(), event.y())) {
                     Config.get().save();
                     Minecraft.getInstance().setScreen(new ModuleSettingsScreen(t.moduleId()));
                     return true;
@@ -100,14 +95,6 @@ public final class HudLayoutScreen extends CoreScreen {
                     dragging = t;
                     dragOffX = event.x() - b[0];
                     dragOffY = event.y() - b[1];
-                    return true;
-                }
-            }
-            // 3순위: 고스트(꺼진 위젯) → 그 자리에서 켜기.
-            for (HudTarget t : targets) {
-                if (!t.enabled() && hit(bounds(t), event.x(), event.y())) {
-                    t.setEnabled(true);
-                    Config.get().save();
                     return true;
                 }
             }
@@ -204,17 +191,16 @@ public final class HudLayoutScreen extends CoreScreen {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         Font f = this.font;
 
+        boolean any = false;
         for (HudTarget t : targets) {
-            int[] b = bounds(t);
-            if (t.enabled()) {
-                graphics.fill(b[0] - PAD, b[1] - PAD, b[0] + b[2] + PAD, b[1] + b[3] + PAD, 0x33FFFFFF);
-                t.draw(graphics, f, b[0], b[1]);
-                drawHandles(graphics, b, t == resizing);
-            } else {
-                // 고스트: 꺼져 있는 위젯도 자리를 보여주고, 클릭하면 그 자리에서 켜진다.
-                graphics.fill(b[0] - PAD, b[1] - PAD, b[0] + b[2] + PAD, b[1] + b[3] + PAD, 0x18FFFFFF);
-                graphics.text(f, "+ " + t.label(), b[0], b[1], 0x66FFFFFF);
+            if (!t.enabled()) {
+                continue;   // 켜져 있는 HUD만 배치 대상 (끄고 켜기는 허브에서)
             }
+            any = true;
+            int[] b = bounds(t);
+            graphics.fill(b[0] - PAD, b[1] - PAD, b[0] + b[2] + PAD, b[1] + b[3] + PAD, 0x33FFFFFF);
+            t.draw(graphics, f, b[0], b[1]);
+            drawHandles(graphics, b, t == resizing);
         }
 
         String hint;
@@ -222,6 +208,8 @@ public final class HudLayoutScreen extends CoreScreen {
             hint = "크기 " + Math.round(resizing.scale() * 100.0) + "%";
         } else if (System.currentTimeMillis() < resetConfirmUntil) {
             hint = "R 을 한 번 더 누르면 기본 배치로 되돌립니다";
+        } else if (!any) {
+            hint = "켜져 있는 HUD가 없습니다 — 허브의 모드 탭에서 먼저 켜주세요";
         } else {
             hint = "드래그=위치(앵커 흡착) · 모서리=크기 · 우클릭=설정 · R=기본 배치 · ESC=완료";
         }
