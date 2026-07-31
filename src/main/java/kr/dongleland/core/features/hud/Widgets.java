@@ -6,6 +6,7 @@ import kr.dongleland.core.Config;
 import kr.dongleland.core.CoreLog;
 import kr.dongleland.core.HookProfiler;
 import kr.dongleland.core.features.camera.PhotoModeController;
+import kr.dongleland.core.features.world.ItemBeamController;
 import kr.dongleland.core.features.timer.TimerHud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -47,6 +48,7 @@ public final class Widgets {
             SystemStats.tick();
             SpeedTracker.tick();
             HeldCountTracker.tick();
+            ItemBeamController.tick();   // 광선은 파티클이라 렌더 훅 없이 틱에서 뿌린다
         } catch (Throwable t) {
             CoreLog.error("widget tick failed", t);
         }

@@ -15,6 +15,7 @@ import kr.dongleland.core.features.timer.TimerScreen;
 import kr.dongleland.core.features.visual.BrightnessController;
 import kr.dongleland.core.features.visual.CustomTimeController;
 import kr.dongleland.core.features.whisper.WhisperScreen;
+import kr.dongleland.core.features.world.BeamFilterScreen;
 import net.minecraft.client.Minecraft;
 
 /** 현재 기능들을 모듈로 열거한다. 새 모듈 추가 시 여기 한 줄 + 설정 스키마. */
@@ -25,6 +26,8 @@ final class ModuleRegistry {
     private static final String[] HELD_PRESETS = {"자유 배치", "조준선 아래", "핫바 위"};
     private static final String[] TIME_FORMATS = {"14:59", "14:59:30", "오후 2:59"};
     private static final String[] TIME_MODES = {"고정 시각", "실시간 연동"};
+    private static final String[] BEAM_COLOR_MODES = {"아이템 등급 자동", "지정 색"};
+    private static final String[] BEAM_FILTERS = {"전체", "화이트리스트", "블랙리스트"};
 
     /** 바닐라 값에 곱하는 배율 슬라이더(30% ~ 200%, 100% = 바닐라 그대로). */
     private static Opt factor(String label, java.util.function.DoubleSupplier get,
@@ -153,6 +156,46 @@ final class ModuleRegistry {
                         Config.get().time.fixed = (int) Math.round(v);
                     },
                     CustomTimeController::display))));
+
+        out.add(new ClientModule("beam", "떨어진 아이템 광선",
+            "바닥에 떨어진 아이템 위로 색 광선을 띄웁니다 (바닐라 파티클)", "시각")
+            .toggle(c -> c.beam.enabled, (c, v) -> c.beam.enabled = v)
+            .opts(() -> {
+                List<Opt> o = new ArrayList<>();
+                o.add(Opt.slider("높이", 1, 10, 1,
+                    () -> Config.get().beam.height,
+                    v -> Config.get().beam.height = (int) Math.round(v),
+                    () -> Config.get().beam.height + "블록"));
+                o.add(Opt.slider("굵기", 0.02, 0.5, 0.02,
+                    () -> Config.get().beam.thickness, v -> Config.get().beam.thickness = v,
+                    () -> String.format("%.2f", Config.get().beam.thickness)));
+                o.add(Opt.slider("진하기", 0.2, 4.0, 0.2,
+                    () -> Config.get().beam.density, v -> Config.get().beam.density = v,
+                    () -> String.format("%.1f", Config.get().beam.density)));
+                o.add(Opt.cycle("색상", BEAM_COLOR_MODES,
+                    () -> Config.get().beam.colorMode, v -> Config.get().beam.colorMode = v));
+                o.add(Opt.color("지정 색", () -> Config.get().beam.color,
+                    v -> Config.get().beam.color = v));
+                o.add(Opt.cycle("필터", BEAM_FILTERS,
+                    () -> Config.get().beam.filterMode, v -> Config.get().beam.filterMode = v));
+                o.add(Opt.action("필터 목록 편집", () -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    mc.setScreen(new BeamFilterScreen(mc.screen));
+                }));
+                o.add(Opt.toggle("아이템 이름 표시 (바라보거나 웅크릴 때)",
+                    () -> Config.get().hud.itemName.enabled,
+                    v -> Config.get().hud.itemName.enabled = v));
+                o.add(Opt.slider("거리 컷오프", 4, 96, 4,
+                    () -> Config.get().beam.distance,
+                    v -> Config.get().beam.distance = (int) Math.round(v),
+                    () -> Config.get().beam.distance + "블록"));
+                o.add(Opt.slider("개수 상한", 4, 256, 4,
+                    () -> Config.get().beam.maxItems,
+                    v -> Config.get().beam.maxItems = (int) Math.round(v),
+                    () -> Config.get().beam.maxItems + "개"));
+                o.add(Opt.action("이름 위치·크기 조절", ModuleRegistry::openHudLayout));
+                return o;
+            }));
 
         out.add(new ClientModule("fishing", "낚시 조절",
             "다른 사람 입질음만 줄이기 (내 입질음은 유지)", "편의")

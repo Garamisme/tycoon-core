@@ -26,6 +26,38 @@ public final class Config {
     public Fishing fishing = new Fishing();
     public Chat chat = new Chat();
     public Time time = new Time();
+    public Beam beam = new Beam();
+
+    /** 떨어진 아이템 광선. 바닐라 파티클로만 그린다(셰이더팩 호환). */
+    public static final class Beam {
+        public boolean enabled = false;
+        public int height = 3;            // 광선 높이(블록) 1~10
+        public double thickness = 0.12;   // 흩어짐 반경(블록) 0.02~0.5
+        public double density = 1.0;      // 틱당 파티클 수 0.2~4
+        public int distance = 32;         // 거리 컷오프(블록)
+        public int maxItems = 64;         // 개수 상한 — 대량 드롭 상황 대비
+        public int colorMode = 0;         // 0 = 아이템 등급 자동, 1 = 지정 색
+        public int color = 0xFFFFFF55;
+        public int filterMode = 0;        // 0 = 전체, 1 = 화이트리스트, 2 = 블랙리스트
+        public String filter = "";        // 쉼표로 구분한 아이템 id (diamond, netherite_ingot)
+
+        void normalize() {
+            height = Math.max(1, Math.min(10, height));
+            thickness = clamp(thickness, 0.02, 0.5);
+            density = clamp(density, 0.2, 4.0);
+            distance = Math.max(4, Math.min(96, distance));
+            maxItems = Math.max(4, Math.min(256, maxItems));
+            colorMode = Math.max(0, Math.min(1, colorMode));
+            filterMode = Math.max(0, Math.min(2, filterMode));
+            if (filter == null) {
+                filter = "";
+            }
+        }
+
+        private static double clamp(double v, double lo, double hi) {
+            return v < lo ? lo : v > hi ? hi : v;
+        }
+    }
 
     /**
      * 사용자 지정 시간 — <b>하늘 렌더 전용</b>. 서버가 보낸 시간 값은 건드리지 않고,
@@ -168,6 +200,7 @@ public final class Config {
         // 인벤토리 모듈(27칸 + 남은 슬롯)은 하위 요소마다 독립 위젯이라 배치도 따로 갖는다.
         public Elem inventory = new Elem(0.50, 0.84);
         public Elem slots = new Elem(0.38, 0.66);   // 27칸 왼쪽 위 (격자와 겹치지 않게 한 칸 위)
+        public Elem itemName = new Elem(0.5, 0.60); // 바라보는 떨어진 아이템 이름 (조준선 아래)
         /** 인벤토리 묶음을 홀드 키 누르는 동안만 표시. 키는 바닐라 조작 설정에서 지정. */
         public boolean invHoldOnly = false;
         public Held heldCount = new Held(0.5, 0.56);   // 조준선 아래
@@ -292,6 +325,10 @@ public final class Config {
             if (slots == null) {
                 slots = d.slots;
             }
+            if (itemName == null) {
+                itemName = d.itemName;
+            }
+            itemName.normalize();
             if (heldCount == null) {
                 heldCount = d.heldCount;
             }
@@ -384,6 +421,10 @@ public final class Config {
         if (time == null) {
             time = new Time();
         }
+        if (beam == null) {
+            beam = new Beam();
+        }
+        beam.normalize();
         fishing.normalize();
         chat.normalize();
         time.normalize();

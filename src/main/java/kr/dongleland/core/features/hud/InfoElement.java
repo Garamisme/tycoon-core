@@ -5,7 +5,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import kr.dongleland.core.Config;
+import kr.dongleland.core.features.world.ItemBeamController;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -25,7 +27,8 @@ public enum InfoElement {
     TOOL("도구 내구도", "hud_tool"),
     SPEED("이동 속도", "hud_speed"),
     HELD_COUNT("아이템 개수", "hud_held"),
-    SLOTS("남은 슬롯 · 화살", "inventory");
+    SLOTS("남은 슬롯 · 화살", "inventory"),
+    ITEM_NAME("아이템 이름", "beam");
 
     /** 증폭 레벨 표기(0=I 은 생략). 바닐라와 같은 로마숫자. */
     private static final String[] ROMAN = {"", " II", " III", " IV", " V"};
@@ -63,7 +66,8 @@ public enum InfoElement {
      * 아이콘</b>을 쓴다. 반대로 글자형(FPS·시계·타이머)은 숫자만 보면 구분이 안 되니 이름으로 쓴다.
      */
     public boolean iconBased() {
-        return this == ARMOR || this == TOOL || this == SLOTS || this == HELD_COUNT;
+        return this == ARMOR || this == TOOL || this == SLOTS || this == HELD_COUNT
+            || this == ITEM_NAME;
     }
 
     /** 값이 없을 때 배치 화면이 쓰는 자리표시 — 실제 렌더와 같은 줄 수·같은 크기. */
@@ -72,6 +76,7 @@ public enum InfoElement {
             case ARMOR -> Placeholder.ARMOR_ROWS;
             case TOOL -> Placeholder.TOOL_ROWS;
             case HELD_COUNT -> Placeholder.HELD_ROWS;
+            case ITEM_NAME -> Placeholder.ITEM_NAME_ROWS;
             default -> List.of(HudRow.of(label()));
         };
     }
@@ -88,6 +93,8 @@ public enum InfoElement {
             new HudRow(new ItemStack(Items.IRON_PICKAXE), "131"));
         static final List<HudRow> HELD_ROWS = List.of(
             new HudRow(new ItemStack(Items.COBBLESTONE), "64"));
+        static final List<HudRow> ITEM_NAME_ROWS = List.of(
+            new HudRow(new ItemStack(Items.DIAMOND), "다이아몬드 ×3"));
 
         private Placeholder() {
         }
@@ -117,6 +124,7 @@ public enum InfoElement {
             case SPEED -> h.speed;
             case HELD_COUNT -> h.heldCount;
             case SLOTS -> h.slots;
+            case ITEM_NAME -> h.itemName;
         };
     }
 
@@ -139,7 +147,22 @@ public enum InfoElement {
             case SPEED -> speedRows();
             case HELD_COUNT -> heldRows(mc);
             case SLOTS -> slotRows(mc);
+            case ITEM_NAME -> itemNameRows();
         };
+    }
+
+    /** 바라보는(웅크리면 가장 가까운) 떨어진 아이템의 이름. 없으면 줄이 없어 위젯이 숨는다. */
+    private static List<HudRow> itemNameRows() {
+        ItemEntity e = ItemBeamController.focused();
+        if (e == null) {
+            return List.of();
+        }
+        ItemStack stack = e.getItem();
+        String name = stack.getHoverName().getString();
+        if (stack.getCount() > 1) {
+            name = name + " ×" + stack.getCount();
+        }
+        return List.of(new HudRow(stack, name));
     }
 
     /** 남은 인벤토리 칸 + 소지 화살. 화살이 없으면 화살 줄은 만들지 않는다. */
