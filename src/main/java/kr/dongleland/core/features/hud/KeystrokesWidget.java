@@ -95,7 +95,7 @@ final class KeystrokesWidget extends Widget {
      * 막는다. 바닐라 바인딩은 화면이 열리면 눌림이 풀리지만, 열리는 순간 남는 값까지 확실히 끈다.
      */
     private static boolean blocked(Minecraft mc) {
-        return mc == null || mc.screen != null || mc.player == null;
+        return mc == null || mc.options == null || mc.screen != null || mc.player == null;
     }
 
     @Override

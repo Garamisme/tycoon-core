@@ -519,6 +519,31 @@ public final class CoreTransformer implements ClassFileTransformer {
         MethodVisitor wrap(MethodVisitor mv);
     }
 
+    /**
+     * 부팅 검증용 집계. 훅은 클래스가 로드될 때 하나씩 붙는데, 그때마다 찍히는 로그는 흩어져 있어
+     * "몇 개 중 몇 개가 붙었나"를 한눈에 볼 수 없다. 여기 모아 두고 첫 틱에 한 줄로 보고한다.
+     */
+    private static final java.util.Set<String> INJECTED = new java.util.LinkedHashSet<>();
+    private static final java.util.Set<String> MISSING = new java.util.LinkedHashSet<>();
+    private static boolean reported;
+
+    /**
+     * 첫 클라이언트 틱에서 1회. 실패한 훅이 있으면 <b>그 기능만</b> 꺼진 채 게임은 정상 동작한다(R1) —
+     * 무엇이 빠졌는지 여기서 확인한다.
+     */
+    public static synchronized void logBootReport() {
+        if (reported) {
+            return;
+        }
+        reported = true;
+        int total = INJECTED.size() + MISSING.size();
+        CoreLog.info("hook boot report: " + INJECTED.size() + "/" + total + " injected");
+        if (!MISSING.isEmpty()) {
+            CoreLog.error("hook boot report: MISSING " + MISSING
+                + " — 해당 기능만 비활성(게임은 정상). 26.1.x 업데이트면 docs/HOOKS.md 부터 갱신할 것", null);
+        }
+    }
+
     private static byte[] rewrite(byte[] input, String targetMethod, String targetDesc, MethodRewriter rewriter) {
         ClassReader cr = new ClassReader(input);
         ClassWriter cw = new ClassWriter(cr, ClassWriter.COMPUTE_MAXS);
@@ -536,12 +561,20 @@ public final class CoreTransformer implements ClassFileTransformer {
             }
         };
         cr.accept(cv, 0); // 원본 프레임 유지 (SKIP/EXPAND 하지 않음)
+        String id = simpleName(cr.getClassName()) + "." + targetMethod;
         if (!matched[0]) {
             // R1: 시그니처 불일치(버전 변경 등) → 원본 그대로 반환(해당 기능만 비활성) + 로그.
+            MISSING.add(id);
             CoreLog.error("HOOK MISSING: " + targetMethod + " " + targetDesc
                 + " not found; feature disabled (bytecode unchanged)", null);
             return input;
         }
+        INJECTED.add(id);
         return cw.toByteArray();
+    }
+
+    private static String simpleName(String internalName) {
+        int slash = internalName.lastIndexOf('/');
+        return slash < 0 ? internalName : internalName.substring(slash + 1);
     }
 }

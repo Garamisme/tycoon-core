@@ -341,6 +341,7 @@ public final class Hooks {
         long t0 = HookProfiler.start();
         try {
             ClassPreloader.ensurePreloaded(); // 지연 로딩 레이스(jar 교체 시 ZipException) 방지 — 1회
+            kr.dongleland.core.agent.CoreTransformer.logBootReport(); // 훅 몇 개가 붙었는지 1회 보고
             TimerManager.update();
             long a = HookProfiler.start();
             Widgets.tick();   // 위젯 표본(시스템·속도·아이템 개수) — 렌더에서 측정하지 않으려고

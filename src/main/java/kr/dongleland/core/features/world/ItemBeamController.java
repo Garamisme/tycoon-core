@@ -57,11 +57,20 @@ public final class ItemBeamController {
         return beamType;
     }
 
-    private static final List<ItemEntity> TARGETS = new ArrayList<>();
+    /**
+     * 추적 중인 아이템 + <b>그때 계산해 둔 색</b>. 색은 등급 조회와 레지스트리 조회를 거치므로
+     * 매 프레임 다시 구하지 않는다(스캔 주기마다 한 번).
+     */
+    private record Target(ItemEntity entity, int rgb) {
+    }
+
+    private static final List<Target> TARGETS = new ArrayList<>();
     /** 파티클 흩뿌림용. 월드 random 은 protected 라 우리 것을 쓴다(시각 효과라 재현성 불필요). */
     private static final java.util.random.RandomGenerator RANDOM =
         new java.util.SplittableRandom();
     private static int tickCounter;
+    /** 차원 이동 감지용(참조 비교만 한다). */
+    private static Object lastLevel;
 
     private ItemBeamController() {
     }
@@ -83,6 +92,12 @@ public final class ItemBeamController {
         if (mc == null || mc.player == null || mc.level == null) {
             TARGETS.clear();
             return;
+        }
+        // 차원을 옮기면 옛 월드의 엔티티가 목록에 남아 엉뚱한 좌표에 빔이 선다 — 즉시 비운다.
+        if (mc.level != lastLevel) {
+            lastLevel = mc.level;
+            TARGETS.clear();
+            tickCounter = 0;
         }
         if (tickCounter++ % RESCAN_TICKS == 0) {
             rescan(mc, c);
@@ -118,11 +133,12 @@ public final class ItemBeamController {
         float r = (float) c.thickness;
         float h = (float) c.height;
         int peak = peakAlpha(c);
-        for (ItemEntity e : TARGETS) {
+        for (Target t : TARGETS) {
+            ItemEntity e = t.entity();
             if (e.isRemoved()) {
                 continue;
             }
-            int rgb = colorOf(c, e.getItem());
+            int rgb = t.rgb();
             float dx = (float) (e.getX() - cam.x);
             float dy = (float) (e.getY() + BASE_Y - cam.y);
             float dz = (float) (e.getZ() - cam.z);
@@ -200,18 +216,19 @@ public final class ItemBeamController {
                 break;   // 개수 상한 — 가까운 순으로 잘린다
             }
             if (e.distanceToSqr(eye) <= maxSqr) {
-                TARGETS.add(e);
+                TARGETS.add(new Target(e, colorOf(c, e.getItem())));
             }
         }
     }
 
     private static void spawnParticles(Minecraft mc, Config.Beam c) {
         int perTick = Math.max(1, (int) Math.round(c.density));
-        for (ItemEntity e : TARGETS) {
+        for (Target t : TARGETS) {
+            ItemEntity e = t.entity();
             if (e.isRemoved()) {
                 continue;   // 습득된 아이템은 다음 갱신 때 목록에서 빠진다
             }
-            int rgb = colorOf(c, e.getItem());
+            int rgb = t.rgb();
             for (int i = 0; i < perTick; i++) {
                 double h = RANDOM.nextDouble() * c.height;
                 double dx = (RANDOM.nextDouble() - 0.5) * 2 * c.thickness;
@@ -264,13 +281,14 @@ public final class ItemBeamController {
             return null;
         }
         if (mc.player.isShiftKeyDown()) {
-            return TARGETS.get(0);   // 목록은 가까운 순 정렬
+            return TARGETS.get(0).entity();   // 목록은 가까운 순 정렬
         }
         Vec3 eye = mc.player.getEyePosition();
         Vec3 look = mc.player.getLookAngle();
         ItemEntity best = null;
         double bestDot = 0.99;   // 조준선에 거의 정확히 걸린 것만
-        for (ItemEntity e : TARGETS) {
+        for (Target t : TARGETS) {
+            ItemEntity e = t.entity();
             if (e.isRemoved()) {
                 continue;
             }

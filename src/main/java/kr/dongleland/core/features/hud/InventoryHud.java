@@ -33,10 +33,14 @@ public final class InventoryHud {
         return Config.get().hud.invHoldOnly && !KeyBindings.invHoldActive();
     }
 
-    /** 인벤토리(핫바 포함 36칸) 중 빈 칸 수. */
+    /**
+     * 인벤토리(핫바 포함 36칸) 중 빈 칸 수. 칸 수를 상수로 믿지 않고 실제 크기와 견줘 자른다 —
+     * 모드가 인벤토리를 줄이는 서버/환경에서 IndexOutOfBounds 로 죽지 않게.
+     */
     static int emptySlots(Inventory inv) {
+        int limit = Math.min(FIRST + COLS * ROWS, inv.getContainerSize());
         int n = 0;
-        for (int i = 0; i < FIRST + COLS * ROWS; i++) {
+        for (int i = 0; i < limit; i++) {
             if (inv.getItem(i).isEmpty()) {
                 n++;
             }
@@ -106,7 +110,9 @@ public final class InventoryHud {
             for (int i = 0; i < COLS * ROWS; i++) {
                 slotBevel(graphics, (i % COLS) * SLOT, (i / COLS) * SLOT);
             }
-            for (int i = 0; i < COLS * ROWS; i++) {
+            // 칸 수를 상수로 믿지 않는다 — 인벤토리가 더 작은 환경에서 IndexOutOfBounds 로 죽지 않게.
+            int limit = Math.min(COLS * ROWS, Math.max(0, inv.getContainerSize() - FIRST));
+            for (int i = 0; i < limit; i++) {
                 ItemStack stack = inv.getItem(FIRST + i);
                 if (!stack.isEmpty()) {
                     int cx = (i % COLS) * SLOT;

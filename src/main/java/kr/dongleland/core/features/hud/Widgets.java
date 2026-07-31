@@ -42,13 +42,25 @@ public final class Widgets {
         return all;
     }
 
-    /** H2(클라 틱)에서 호출 — 위젯이 쓰는 표본은 전부 틱에서만 갱신한다(렌더는 읽기만). */
+    /**
+     * H2(클라 틱)에서 호출 — 위젯이 쓰는 표본은 전부 틱에서만 갱신한다(렌더는 읽기만).
+     *
+     * <p><b>꺼진 위젯의 표본은 뜨지 않는다.</b> 각 tick 은 CPU 측정·인벤토리 36칸 순회·엔티티
+     * 질의 같은 실제 비용이라, 모듈을 꺼 둔 사람이 그 값을 내고 있을 이유가 없다. 켜는 순간
+     * 몇 틱 안에 다시 채워진다(속도는 4틱 이동평균, 개수는 다음 틱).
+     */
     public static void tick() {
         try {
-            SystemStats.tick();
-            SpeedTracker.tick();
-            HeldCountTracker.tick();
-            ItemBeamController.tick();   // 광선은 파티클이라 렌더 훅 없이 틱에서 뿌린다
+            if (InfoElement.SYSTEM.cfg().enabled) {
+                SystemStats.tick();
+            }
+            if (InfoElement.SPEED.cfg().enabled) {
+                SpeedTracker.tick();
+            }
+            if (InfoElement.HELD_COUNT.cfg().enabled) {
+                HeldCountTracker.tick();
+            }
+            ItemBeamController.tick();   // 모듈이 꺼져 있으면 첫 줄에서 빠져나간다
         } catch (Throwable t) {
             CoreLog.error("widget tick failed", t);
         }

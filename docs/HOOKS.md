@@ -25,6 +25,7 @@
 | H9 | `net/minecraft/client/MouseHandler` | `onButton` | `(JLnet/minecraft/client/input/MouseButtonInfo;I)V` | HEAD | 가로채기(boolean) | ✅ 확정 (명세 외, 휠클릭 촬영) |
 | H10 | `net/minecraft/client/renderer/GameRenderer` | `render` | `(Lnet/minecraft/client/DeltaTracker;Z)V` | TAIL | 관찰(프레임 끝) | ✅ 확정 (스크린샷 캡처) |
 | H11 | `net/minecraft/client/gui/components/ChatComponent` | `addMessage` (private) | `(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageSource;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V` | TAIL | 관찰(Component+GuiMessageSource 전달) | ✅ 확정 (귓속말 채팅화) |
+| H12 | `net/minecraft/client/renderer/LightmapRenderStateExtractor` | `extract` | `(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V` | TAIL | 관찰(상태 수정) | ✅ 확정 (밝기 조절) |
 | H13 | `net/minecraft/client/sounds/SoundEngine` | `calculateVolume` (private) | `(Lnet/minecraft/client/resources/sounds/SoundInstance;)F` | RETURN 수정 (+SoundInstance) | 값 수정 | ✅ 확정 (낚시 소리 조절) |
 | H15 | `net/minecraft/client/sounds/SoundEngine` | `play` | `(Lnet/minecraft/client/resources/sounds/SoundInstance;)Lnet/minecraft/client/sounds/SoundEngine$PlayResult;` | ARG 재작성 | 인자 변조 | ✅ 확정 |
 | H16 | `net/minecraft/client/gui/Gui` | `extractEffects` (private) | `(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V` | HEAD | 가로채기(boolean) | ✅ 확정 (바닐라 물약 표시 억제) |
@@ -199,6 +200,46 @@ SubmitNodeCollector(슬롯3)를 받아 같은 수집기로 우리 빔을 제출�
 > **H14(파티클 투명도)는 2026-07-29 제거됐다.** 서버마다 커스텀 파티클/사운드를 써서 vanilla id 필터를 신뢰할 수 없었다. 낚시 조절은 **타인 입질음 볼륨만** 남았다.
 
 ---
+
+## P8 마감 — 부팅 검증 · 환경별 확인 (2026-08-01)
+
+**현재 훅**: H1~H13, H15~H20, H23 (H14 제거됨 · H21/H22 는 H19 로 흡수돼 결번).
+번호는 **재사용하지 않는다** — 옛 로그/문서와 어긋나면 추적이 어려워진다.
+
+### 부팅 검증
+
+첫 클라이언트 틱에 로그로 한 줄 나온다:
+
+```
+[INFO] hook boot report: 21/21 injected
+```
+
+하나라도 못 붙으면 그 줄 다음에 빠진 목록이 `ERROR` 로 찍힌다.
+**빠진 훅은 그 기능만 꺼지고 게임은 정상**이다(R1). 26.1.x 업데이트로 시그니처가 바뀌면
+이 줄이 먼저 알려주고, 그다음 순서는 항상 **이 문서부터 갱신 → 코드**다.
+
+빌드 단계에서도 실물 jar 로 검사한다(게임을 켜기 전에 깨진다):
+`CoreTransformerTest` · `SoundEngineInjectionTest` · `GuiInjectionTest` · `ChatInjectionTest` ·
+`SkyInjectionTest` · `LevelRendererInjectionTest`.
+
+### 로더별
+
+| 환경 | 상태 |
+|---|---|
+| 바닐라 (`gradlew runDev`) | 전 기능 대상. 개발·검증 기준 환경 |
+| Fabric (런처) | `-javaagent` 로만 붙고 mods/ 에 없다 → 모드 목록 미노출. `KnotExposure` 가 클래스 노출 처리 |
+| NeoForge | 미검증. 훅이 안 붙으면 부팅 리포트에 뜨고 해당 기능만 비활성 |
+
+같은 클래스를 건드리는 다른 모드(Sodium·Iris 등)와는 **메서드를 지우지 않는 한** 공존한다 —
+우리는 기존 메서드에 호출만 끼워 넣기 때문이다. 지워지면 `HOOK MISSING` 으로 드러난다.
+
+### 스모크 체크리스트 (인게임)
+
+- [ ] 전 위젯 동시 활성 30분 — 메모리 증가·프레임 저하 확인 (`-Ddongleland.profile=true` 로 훅별 시간)
+- [ ] 아이템 200개 드롭 — 개수 상한 동작, 프레임 저하 제한적
+- [ ] 셰이더팩 on/off — 광선·시간·밝기
+- [ ] 차원 이동(오버월드↔네더↔엔드) 직후 광선·시간
+- [ ] 서버 접속 상태에서 채팅 송수신 · 귓속말 인식(타임스탬프 켠 채로)
 
 ## SPEC(§5) 대비 26.1 실물 차이 — 반드시 인지
 
