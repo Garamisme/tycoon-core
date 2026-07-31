@@ -2,8 +2,10 @@ package kr.dongleland.core.features.hud;
 
 import java.util.ArrayList;
 import java.util.List;
+import kr.dongleland.core.Config;
 import kr.dongleland.core.CoreLog;
 import kr.dongleland.core.HookProfiler;
+import kr.dongleland.core.features.camera.PhotoModeController;
 import kr.dongleland.core.features.timer.TimerHud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -52,6 +54,11 @@ public final class Widgets {
 
     /** H3에서 호출되는 단 하나의 진입점. */
     public static void renderAll(GuiGraphicsExtractor graphics) {
+        // 프리뷰 카메라(포토 모드)에서 'HUD 숨기기'를 켰으면 우리 위젯도 같이 숨는다.
+        // 바닐라 HUD 만 사라지고 모드 HUD 가 사진에 남던 문제.
+        if (PhotoModeController.isActive() && Config.get().photo.hideHud) {
+            return;
+        }
         render(graphics, "H3.timerHud", TimerHud::render);
         render(graphics, "H3.infoHud", InfoHud::render);
         render(graphics, "H3.custom", Widgets::renderCustom);

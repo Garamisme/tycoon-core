@@ -21,12 +21,9 @@ import kr.dongleland.core.features.timer.TimerScreen;
 import kr.dongleland.core.features.timer.TimerManager;
 import kr.dongleland.core.features.whisper.WhisperScreen;
 import kr.dongleland.core.features.whisper.WhisperService;
-import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.state.level.SkyRenderState;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.chat.GuiMessageSource;
 import net.minecraft.client.renderer.state.LightmapRenderState;
@@ -360,25 +357,10 @@ public final class Hooks {
         }
     }
 
-    /**
-     * H21 — {@code LightmapRenderStateExtractor.extract} HEAD. 사용자 지정 시간 구간 시작.
-     * <b>소비하지 않는다</b>(항상 false) — 바닐라가 라이트맵을 그대로 계산하되, 그 안에서 읽는
-     * 하늘빛 속성이 우리 시각 기준이 되어 화면이 그 시간대처럼 보인다.
-     */
-    public static boolean onLightmapExtractBegin(LightmapRenderState state, float partialTick) {
-        try {
-            CustomTimeController.beginTimedRender();
-        } catch (Throwable t) {
-            CoreLog.error("onLightmapExtractBegin failed", t);
-        }
-        return false;
-    }
-
-    /** H12 — {@code LightmapRenderStateExtractor.extract} TAIL. 밝기 조절 적용 + 시간 구간 종료. */
+    /** H12 — {@code LightmapRenderStateExtractor.extract} TAIL. 밝기 조절 활성 시 라이트맵 밝기를 덮어쓴다. */
     public static void onLightmapExtract(LightmapRenderState state) {
         long t0 = HookProfiler.start();
         try {
-            CustomTimeController.endTimedRender();
             if (state != null && BrightnessController.isActive()) {
                 state.brightness = BrightnessController.targetBrightness();
                 state.needsUpdate = true;
@@ -421,26 +403,25 @@ public final class Hooks {
     }
 
     /**
-     * H19 — {@code SkyRenderer.extractRenderState} HEAD. 하늘 렌더 구간의 시작을 표시만 한다.
-     * <b>절대 소비하지 않는다</b>(항상 false) — 바닐라가 하늘을 그대로 그려야 하고, 우리는 그
-     * 사이의 시계 조회(H20)만 갈아끼운다.
+     * H19 — {@code GameRenderer.extract} HEAD. <b>화면 상태를 뽑는 구간 전체</b>의 시작을 표시한다.
+     * 하늘·라이트맵·안개·구름 render state 가 전부 이 안에서 만들어지므로, 여기서만 시계를
+     * 갈아끼우면(H20) 화면 환경이 한 시각으로 일관되게 나온다. <b>소비하지 않는다</b>(항상 false).
      */
-    public static boolean onSkyExtractBegin(ClientLevel level, float partialTick,
-                                            Camera camera, SkyRenderState state) {
+    public static boolean onExtractBegin(DeltaTracker delta, boolean renderLevel) {
         try {
             CustomTimeController.beginTimedRender();
         } catch (Throwable t) {
-            CoreLog.error("onSkyExtractBegin failed", t);
+            CoreLog.error("onExtractBegin failed", t);
         }
         return false;
     }
 
-    /** H19 — {@code SkyRenderer.extractRenderState} TAIL. 하늘 렌더 구간 종료. */
-    public static void onSkyExtractEnd() {
+    /** H19 — {@code GameRenderer.extract} TAIL. 구간 종료 → 이후 모든 시계 조회는 서버 시간. */
+    public static void onExtractEnd() {
         try {
             CustomTimeController.endTimedRender();
         } catch (Throwable t) {
-            CoreLog.error("onSkyExtractEnd failed", t);
+            CoreLog.error("onExtractEnd failed", t);
         }
     }
 

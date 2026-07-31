@@ -167,7 +167,7 @@ public final class Config {
         public Speed speed = new Speed(0.85, 0.86);
         // 인벤토리 모듈(27칸 + 남은 슬롯)은 하위 요소마다 독립 위젯이라 배치도 따로 갖는다.
         public Elem inventory = new Elem(0.50, 0.84);
-        public Elem slots = new Elem(0.38, 0.70);   // 27칸 왼쪽 위
+        public Elem slots = new Elem(0.38, 0.66);   // 27칸 왼쪽 위 (격자와 겹치지 않게 한 칸 위)
         /** 인벤토리 묶음을 홀드 키 누르는 동안만 표시. 키는 바닐라 조작 설정에서 지정. */
         public boolean invHoldOnly = false;
         public Held heldCount = new Held(0.5, 0.56);   // 조준선 아래

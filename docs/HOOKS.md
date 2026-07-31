@@ -30,9 +30,8 @@
 | H16 | `net/minecraft/client/gui/Gui` | `extractEffects` (private) | `(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V` | HEAD | 가로채기(boolean) | ✅ 확정 (바닐라 물약 표시 억제) |
 | H17 | `net/minecraft/client/gui/components/ChatComponent` | `getWidth` / `getHeight` / `getScale` (전부 private) | `()I` / `()I` / `()D` | RETURN 수정 | 값 수정 | ✅ 확정 (채팅창 크기) |
 | H18 | `net/minecraft/client/gui/components/ChatComponent` | `addMessage` (private) | H11과 동일 | HEAD ARG 재작성 (슬롯1) | 인자 변조 | ✅ 확정 (타임스탬프) |
-| H19 | `net/minecraft/client/renderer/SkyRenderer` | `extractRenderState` | `(Lnet/minecraft/client/multiplayer/ClientLevel;FLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/state/level/SkyRenderState;)V` | HEAD + TAIL | 구간 표시(소비 안 함) | ✅ 확정 (사용자 지정 시간) |
+| H19 | `net/minecraft/client/renderer/GameRenderer` | `extract` | `(Lnet/minecraft/client/DeltaTracker;Z)V` | HEAD + TAIL | 구간 표시(소비 안 함) | ✅ 확정 (사용자 지정 시간) |
 | H20 | `net/minecraft/client/ClientClockManager` | `getTotalTicks` | `(Lnet/minecraft/core/Holder;)J` | RETURN 수정 | 값 수정 | ✅ 확정 (시간 구간 중에만) |
-| H21 | `net/minecraft/client/renderer/LightmapRenderStateExtractor` | `extract` | `(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V` | HEAD | 구간 표시(소비 안 함) | ✅ 확정 (화면 밝기도 그 시간대로) |
 
 가로채기형 훅(H1 H6 H7 H9 H16) 공통 규약: `Hooks.xxx(...)` 가 **true 반환 = 이벤트 소비 → 원본 메서드 즉시 RETURN**, false = 바닐라 계속. 관찰형(H2 H3 H10 H11)은 반환값 없이 호출만.
 
@@ -80,20 +79,22 @@ H11(같은 메서드 TAIL 관찰)은 **H18 이 덮어쓴 뒤의 값**을 보므�
 - **밝기는 다른 속성이다**: `SKY_LIGHT_FACTOR` · `SKY_LIGHT_COLOR` · `AMBIENT_LIGHT_COLOR` ·
   `BLOCK_LIGHT_TINT` 는 `LightmapRenderStateExtractor`(별도 render state)가 가져간다.
 
-그래서 **H19 로 하늘 렌더 구간에만 깃발을 세우고, 그 사이의 H20 조회에만 우리 시각을 돌려준다.**
-결과적으로 태양·달·별 각도와 하늘 색을 **바닐라가 직접** 우리 시각으로 계산한다 — 하늘 공식을
-다시 구현하지 않으므로 버전이 올라도 어긋나지 않는다.
+그래서 **H19 로 render state 를 뽑는 구간에 깃발을 세우고, 그 사이의 H20 조회에만 우리 시각을
+돌려준다.** 결과적으로 태양·달·별 각도와 하늘·안개 색을 **바닐라가 직접** 우리 시각으로 계산한다 —
+하늘 공식을 다시 구현하지 않으므로 버전이 올라도 어긋나지 않는다.
 
-**H21 (2026-07-31 추가)**: 하늘만 바꾸면 "그 시간대의 모습"이 되지 않는다는 지적에 따라
-`LightmapRenderStateExtractor.extract` 도 같은 구간에 넣었다. 그 안에서 샘플링되는
-`SKY_LIGHT_FACTOR` · `SKY_LIGHT_COLOR` · `AMBIENT_LIGHT_COLOR` 가 우리 시각 기준이 되어
-**화면이 실제로 그 시간대처럼 보인다**.
+**구간을 `GameRenderer.extract` 로 잡은 이유 (2026-07-31 수정).** 처음에는 `SkyRenderer.extractRenderState`
+만 감쌌는데, 그러면 **땅만 밝아지고 하늘은 밤 그대로**였다. 눈에 보이는 하늘 색을 지배하는 것은
+`SkyRenderState.skyColor` 가 아니라 **대기 안개(`FOG_COLOR`, 역시 타임라인 값)** 이고, 그 계산은
+하늘 렌더러 밖에서 돌기 때문이다. `LevelRenderer.extractLevel`(하늘) · 라이트맵 · 안개가 전부
+`GameRenderer.extract` 안에서 만들어지므로, 구간을 거기로 넓히면 화면 환경이 한 시각으로 일관된다.
 
 바뀌는 것과 안 바뀌는 것을 정확히 구분할 것:
 
 | | 바뀌나 | |
 |---|---|---|
 | 하늘·태양·달·별·별밝기·하늘색 | ✅ | 내 화면만 |
+| 대기 안개 색·구름 색 | ✅ | 내 화면만 |
 | 라이트맵(화면에 보이는 밝기) | ✅ | 내 화면만 |
 | **청크 광원 데이터(F3 light level)** | ❌ | 서버가 준 값 그대로 |
 | **몹 스폰·농사·낮밤 판정·서버 시간** | ❌ | 전부 서버 시간 |
@@ -103,9 +104,8 @@ H11(같은 메서드 TAIL 관찰)은 **H18 이 덮어쓴 뒤의 값**을 보므�
 
 날짜(총 틱 / 24000)는 유지하고 **하루 안의 시각만** 갈아끼운다 — 달 위상이 날짜에서 나오기 때문이다.
 
-주의: 하늘 렌더 도중 바닐라가 예외를 던지면 TAIL 을 못 지나 깃발이 남는다. H10(프레임 끝)에서
-매 프레임 내려 사고를 프레임 단위로 가둔다. 대기 안개(`AtmosphericFogEnvironment`)는 이 구간
-밖이라 서버 시간을 따른다(하늘과 안개 색이 어긋날 수 있음 — 알려진 한계).
+주의: extract 도중 바닐라가 예외를 던지면 TAIL 을 못 지나 깃발이 남는다. H10(프레임 끝)에서
+매 프레임 내려 사고를 프레임 단위로 가둔다.
 
 ## H12 보충 — 셰이더팩에서 밝기 조절이 듣지 않는 이유 (2026-07-31 조사)
 

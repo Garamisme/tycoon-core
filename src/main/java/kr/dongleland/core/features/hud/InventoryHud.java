@@ -79,17 +79,10 @@ public final class InventoryHud {
             return !hidden();
         }
 
-        /** 세로형은 격자를 눕힌다(3열 × 9행). */
-        private boolean vertical() {
-            return !cfg().horizontal;
-        }
-
         @Override
         public int[] size(Font font) {
             float s = drawScale();
-            int cols = vertical() ? ROWS : COLS;
-            int rows = vertical() ? COLS : ROWS;
-            return new int[] {Math.round(cols * SLOT * s), Math.round(rows * SLOT * s)};
+            return new int[] {Math.round(COLS * SLOT * s), Math.round(ROWS * SLOT * s)};
         }
 
         @Override
@@ -109,12 +102,10 @@ public final class InventoryHud {
             if (s != 1.0f) {
                 pose.scale(s);
             }
-            boolean vert = vertical();
+            // 인벤토리 창과 같은 9열 × 3행 고정. 세로형은 실제 인벤토리와 모양이 달라 헷갈린다.
             for (int i = 0; i < COLS * ROWS; i++) {
-                int col = vert ? i / COLS : i % COLS;
-                int row = vert ? i % COLS : i / COLS;
-                int cx = col * SLOT;
-                int cy = row * SLOT;
+                int cx = (i % COLS) * SLOT;
+                int cy = (i / COLS) * SLOT;
                 slotFrame(graphics, cx, cy);
                 ItemStack stack = inv.getItem(FIRST + i);
                 if (!stack.isEmpty()) {

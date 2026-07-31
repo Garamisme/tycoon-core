@@ -17,14 +17,16 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.util.CheckClassAdapter;
 
 /**
- * 사용자 지정 시간(H19·H20) 검증. 이 기능의 절대 조건은 <b>광원 레벨 불변</b>이라,
- * 라이트맵 쪽 클래스에 우리 시간 훅이 <b>붙지 않았다는 것</b>까지 같이 확인한다.
+ * 사용자 지정 시간(H19 구간 · H20 시계) 검증.
+ *
+ * <p>구간을 {@code GameRenderer.extract} 로 잡은 이유: 하늘·라이트맵·안개 render state 가 전부
+ * 거기서 만들어진다. 하늘 렌더러만 감쌌을 때는 <b>안개(=눈에 보이는 하늘 색)가 빠져</b>
+ * 땅만 밝아지고 하늘은 밤 그대로였다.
  */
 class SkyInjectionTest {
 
-    private static final String SKY = "net/minecraft/client/renderer/SkyRenderer";
+    private static final String GAME_RENDERER = "net/minecraft/client/renderer/GameRenderer";
     private static final String CLOCK = "net/minecraft/client/ClientClockManager";
-    private static final String LIGHTMAP = "net/minecraft/client/renderer/LightmapRenderStateExtractor";
     private static final String JAR = "minecraft/client-26.1.jar";
 
     private static byte[] read(String internalName) throws Exception {
@@ -61,11 +63,13 @@ class SkyInjectionTest {
     }
 
     @Test
-    @DisplayName("SkyRenderer.extractRenderState 에 구간 표시 훅(H19)이 앞뒤로 주입된다")
-    void skyRendererGetsBeginAndEnd() throws Exception {
-        byte[] out = new CoreTransformer().transform(null, SKY, null, null, read(SKY));
-        assertTrue(out != null && callsHook(out, "extractRenderState", "onSkyExtractBegin"), "HEAD 훅 없음");
-        assertTrue(callsHook(out, "extractRenderState", "onSkyExtractEnd"), "TAIL 훅 없음");
+    @DisplayName("GameRenderer.extract 가 시간 구간으로 감싸진다 (하늘·라이트맵·안개 전부 포함)")
+    void extractPhaseIsWrapped() throws Exception {
+        byte[] out = new CoreTransformer().transform(null, GAME_RENDERER, null, null, read(GAME_RENDERER));
+        assertTrue(out != null && callsHook(out, "extract", "onExtractBegin"), "구간 시작 훅 없음");
+        assertTrue(callsHook(out, "extract", "onExtractEnd"), "구간 종료 훅 없음");
+        // 프레임 끝 훅은 그대로 render 에 (스크린샷 + 깃발 안전 해제).
+        assertTrue(callsHook(out, "render", "onFrameEnd"), "H10 훅 없음");
     }
 
     @Test
@@ -76,21 +80,18 @@ class SkyInjectionTest {
     }
 
     @Test
-    @DisplayName("라이트맵 추출기도 시간 구간에 들어간다 — 화면이 그 시간대처럼 보이는 근거")
-    void lightmapJoinsTimeWindow() throws Exception {
-        byte[] out = new CoreTransformer().transform(null, LIGHTMAP, null, null, read(LIGHTMAP));
-        assertTrue(callsHook(out, "extract", "onLightmapExtractBegin"), "구간 시작 훅 없음");
-        assertTrue(callsHook(out, "extract", "onLightmapExtract"), "구간 종료(H12) 훅 없음");
-        // 시계 변조 자체는 ClientClockManager 에만 붙는다 — 라이트맵이 직접 시계를 읽지는 않는다.
-        assertFalse(callsHook(out, null, "skyClockTime"), "라이트맵에 시계 훅이 직접 붙었다");
+    @DisplayName("시계 변조는 ClientClockManager 에만 붙는다 — 서버 시간·게임 로직 불변의 근거")
+    void clockHookIsNotAppliedElsewhere() throws Exception {
+        byte[] out = new CoreTransformer().transform(null, GAME_RENDERER, null, null, read(GAME_RENDERER));
+        assertFalse(callsHook(out, null, "skyClockTime"), "렌더러에 시계 훅이 직접 붙었다");
     }
 
     @Test
-    @DisplayName("주입된 SkyRenderer·ClientClockManager 바이트코드가 검증기를 통과한다")
+    @DisplayName("주입된 GameRenderer·ClientClockManager 바이트코드가 검증기를 통과한다")
     void injectedClassesVerify() throws Exception {
         var w = new java.io.PrintWriter(java.io.OutputStream.nullOutputStream());
         CheckClassAdapter.verify(new ClassReader(
-            new CoreTransformer().transform(null, SKY, null, null, read(SKY))), false, w);
+            new CoreTransformer().transform(null, GAME_RENDERER, null, null, read(GAME_RENDERER))), false, w);
         CheckClassAdapter.verify(new ClassReader(
             new CoreTransformer().transform(null, CLOCK, null, null, read(CLOCK))), false, w);
     }

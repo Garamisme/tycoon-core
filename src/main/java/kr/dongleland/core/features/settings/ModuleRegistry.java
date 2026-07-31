@@ -258,9 +258,7 @@ final class ModuleRegistry {
         out.add(Opt.toggle("홀드 키 모드 (조작 설정에서 키 지정)",
             () -> Config.get().hud.invHoldOnly, v -> Config.get().hud.invHoldOnly = v));
         // 묶음 공통값: 대표값(27칸)을 읽고 두 요소에 함께 쓴다. 개별 크기는 배치 화면 모서리 드래그로.
-        out.add(Opt.cycle("배치", DIRECTION,
-            () -> Config.get().hud.inventory.horizontal ? 1 : 0,
-            v -> invParts().forEach(e -> e.horizontal = v == 1)));
+        // 배치(가로/세로) 선택은 두지 않는다 — 27칸은 실제 인벤토리와 같은 9열 고정이라야 읽힌다.
         out.add(Opt.slider("글자 투명도", 0.1, 1.0, 0.0,
             () -> Config.get().hud.inventory.opacity,
             v -> invParts().forEach(e -> e.opacity = HudUtil.clampOpacity(v)),

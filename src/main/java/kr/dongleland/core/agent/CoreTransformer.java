@@ -104,18 +104,6 @@ public final class CoreTransformer implements ClassFileTransformer {
                     CoreLog.info("transformed " + KEYBOARD_INPUT + ".tick [H8]");
                     return out;
                 }
-                case SKY_RENDERER -> {
-                    // H19: 하늘 렌더 구간 표시(HEAD/TAIL). HEAD 훅은 항상 false 를 돌려주므로
-                    // 바닐라 하늘 렌더는 그대로 돈다 — 우리는 구간만 알면 된다.
-                    String desc = "(Lnet/minecraft/client/multiplayer/ClientLevel;FLnet/minecraft/client/Camera;"
-                        + "Lnet/minecraft/client/renderer/state/level/SkyRenderState;)V";
-                    byte[] out = injectHeadIntercept(classfileBuffer, "extractRenderState", desc,
-                        HOOKS, "onSkyExtractBegin");
-                    out = injectTailCall(out, "extractRenderState", desc,
-                        HOOKS, "onSkyExtractEnd", "()V", List.of());
-                    CoreLog.info("transformed " + SKY_RENDERER + ".extractRenderState [H19]");
-                    return out;
-                }
                 case CLIENT_CLOCK -> {
                     // H20: 하늘 렌더 중에만 시각을 갈아끼운다. 그 밖에서는 서버 시간 그대로.
                     byte[] out = injectReturnTransform(classfileBuffer, "getTotalTicks",
@@ -127,7 +115,13 @@ public final class CoreTransformer implements ClassFileTransformer {
                     // H10: render TAIL — 프레임 끝(스크린샷 캡처 지점).
                     byte[] out = injectTailCall(classfileBuffer, "render",
                         "(Lnet/minecraft/client/DeltaTracker;Z)V", HOOKS, "onFrameEnd", "()V", List.of());
-                    CoreLog.info("transformed " + GAME_RENDERER + ".render [H10]");
+                    // H19: extract 구간 — 하늘·라이트맵·안개 render state 가 전부 여기서 뽑힌다.
+                    // 이 구간에서만 시계를 갈아끼우면 화면 환경 전체가 한 시각으로 일관되게 나온다.
+                    String extractDesc = "(Lnet/minecraft/client/DeltaTracker;Z)V";
+                    out = injectHeadIntercept(out, "extract", extractDesc, HOOKS, "onExtractBegin");
+                    out = injectTailCall(out, "extract", extractDesc,
+                        HOOKS, "onExtractEnd", "()V", List.of());
+                    CoreLog.info("transformed " + GAME_RENDERER + ".render[H10] + extract[H19]");
                     return out;
                 }
                 case CHAT_COMPONENT -> {
@@ -156,17 +150,14 @@ public final class CoreTransformer implements ClassFileTransformer {
                     return out;
                 }
                 case LIGHTMAP_EXTRACTOR -> {
-                    String desc = "(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V";
-                    // H21: extract HEAD — 사용자 지정 시간 구간 시작(소비하지 않음). 이 안에서 샘플링되는
-                    // SKY_LIGHT_FACTOR 등이 우리 시각 기준이 되어 화면 밝기가 그 시간대로 보인다.
-                    byte[] out = injectHeadIntercept(classfileBuffer, "extract", desc,
-                        HOOKS, "onLightmapExtractBegin");
-                    // H12: extract TAIL — 밝기 조절 활성 시 LightmapRenderState.brightness 를 덮어쓴다(+구간 종료).
-                    out = injectTailCall(out, "extract", desc,
+                    // H12: extract TAIL — 밝기 조절 활성 시 LightmapRenderState.brightness 를 덮어쓴다.
+                    // (사용자 지정 시간은 H19 구간이 이 호출을 이미 감싸고 있다.)
+                    byte[] out = injectTailCall(classfileBuffer, "extract",
+                        "(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V",
                         HOOKS, "onLightmapExtract",
                         "(Lnet/minecraft/client/renderer/state/LightmapRenderState;)V",
                         List.of(new ArgLoad(Opcodes.ALOAD, 1)));
-                    CoreLog.info("transformed " + LIGHTMAP_EXTRACTOR + ".extract [H12·H21]");
+                    CoreLog.info("transformed " + LIGHTMAP_EXTRACTOR + ".extract [H12]");
                     return out;
                 }
                 case SOUND_ENGINE -> {
