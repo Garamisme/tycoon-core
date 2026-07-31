@@ -113,21 +113,21 @@ public final class Config {
         //   키입력 · 갑옷 · [인벤토리 27칸] · 도구 · 이동속도  (빈 칸은 인벤토리 왼쪽 위)
         // 시계 종류는 화면 가운데 맨 위. FPS·핑·시스템만 왼쪽 위 스택(autoPlace).
         public Elem fps = new Elem(0.0, 0.00);
-        public Elem clock = new Elem(0.5, 0.04);
-        public Elem gameTime = new Elem(0.5, 0.00);
         public Elem ping = new Elem(0.0, 0.06);
-        public Elem armor = new Elem(0.33, 0.85);
-        public Elem tool = new Elem(0.67, 0.85);    // 갑옷과 화면상 대칭
         public Elem system = new Elem(0.0, 0.12);
-        public Elem potion = new Elem(1.0, 0.06);
-        public Speed speed = new Speed(0.85, 0.85);
+        public Elem gameTime = new Elem(0.5, 0.00);
+        public Elem clock = new Elem(0.5, 0.04);
+        public Elem potion = new Elem(1.0, 0.06);   // 타이머(우상단) 아래
+        public Elem armor = new Elem(0.31, 0.86);
+        public Elem tool = new Elem(0.69, 0.88);    // 갑옷과 화면상 대칭
+        public Speed speed = new Speed(0.85, 0.86);
         // 인벤토리 모듈(27칸 + 남은 슬롯)은 하위 요소마다 독립 위젯이라 배치도 따로 갖는다.
-        public Elem inventory = new Elem(0.5, 0.82);
-        public Elem slots = new Elem(0.36, 0.68);
+        public Elem inventory = new Elem(0.50, 0.84);
+        public Elem slots = new Elem(0.38, 0.70);   // 27칸 왼쪽 위
         /** 인벤토리 묶음을 홀드 키 누르는 동안만 표시. 키는 바닐라 조작 설정에서 지정. */
         public boolean invHoldOnly = false;
-        public Held heldCount = new Held(0.5, 0.55);   // 조준선 아래
-        public Keystrokes keystrokes = new Keystrokes(0.10, 0.85);
+        public Held heldCount = new Held(0.5, 0.56);   // 조준선 아래
+        public Keystrokes keystrokes = new Keystrokes(0.16, 0.86);
 
         /** 속도 HUD 전용 설정. */
         public static final class Speed extends Elem {
@@ -212,44 +212,47 @@ public final class Config {
         }
 
         void normalize() {
+            // 빠진 항목은 갓 만든 기본값에서 가져온다 — 기본 위치를 여기 또 적어두면
+            // 위쪽 필드 선언과 어긋나기 시작한다(실제로 어긋났었다).
+            Hud d = new Hud();
             if (fps == null) {
-                fps = new Elem(0.0, 0.00);
+                fps = d.fps;
             }
             if (clock == null) {
-                clock = new Elem(0.0, 0.06);
+                clock = d.clock;
             }
             if (gameTime == null) {
-                gameTime = new Elem(0.0, 0.12);
+                gameTime = d.gameTime;
             }
             if (ping == null) {
-                ping = new Elem(0.0, 0.18);
+                ping = d.ping;
             }
             if (armor == null) {
-                armor = new Elem(0.0, 1.0);
+                armor = d.armor;
             }
             if (tool == null) {
-                tool = new Elem(1.0, 1.0);
+                tool = d.tool;
             }
             if (system == null) {
-                system = new Elem(0.0, 0.24);
+                system = d.system;
             }
             if (potion == null) {
-                potion = new Elem(0.0, 0.30);
+                potion = d.potion;
             }
             if (speed == null) {
-                speed = new Speed(0.0, 0.36);
+                speed = d.speed;
             }
             if (inventory == null) {
-                inventory = new Elem(1.0, 0.35);
+                inventory = d.inventory;
             }
             if (slots == null) {
-                slots = new Elem(0.0, 0.42);
+                slots = d.slots;
             }
             if (heldCount == null) {
-                heldCount = new Held(0.5, 0.55);
+                heldCount = d.heldCount;
             }
             if (keystrokes == null) {
-                keystrokes = new Keystrokes(0.10, 0.85);
+                keystrokes = d.keystrokes;
             }
             fps.normalize();
             clock.normalize();

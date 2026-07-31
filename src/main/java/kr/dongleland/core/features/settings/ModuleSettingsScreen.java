@@ -41,8 +41,9 @@ public final class ModuleSettingsScreen extends CoreScreen {
     private static final int NAV_H = 24;
     private static final int MARGIN = 18;
     private static final long OPEN_NANOS = 190_000_000L;
-    private static final String L_FAV = "즐겨찾기";
     private static final String L_ACTIVE = "사용 중";
+    /** 카드 안 ★ 의 왼쪽 여백. */
+    private static final int FAV_X = 10;
     private static final int GLFW_ESC = 256;
     // 모달: 헤더(제목·설명·ON/OFF·⭐·키) / 스키마 행 / 실행 버튼
     private static final int MODAL_W = 244;
@@ -319,8 +320,8 @@ public final class ModuleSettingsScreen extends CoreScreen {
 
         int by = y + CARD_H - 17;
         if (m.quickable()) {
-            g.text(f, L_FAV, x + 10, by + 3, Ng.TEXT_MUTED, false);
-            Ng.toggle(g, x + 10 + f.width(L_FAV) + 5, by, favP[i]);
+            // ★ 자체가 즐겨찾기 스위치 — 켜면 밝게, 끄면 흐리게.
+            g.text(f, "★", x + FAV_X, by + 3, Ng.lerpColor(Ng.TEXT_FAINT, Ng.ACCENT, favP[i]), false);
         }
         String hint = "설정 ›";
         g.text(f, hint, x + CARD_W - 10 - f.width(hint), by + 3,
@@ -583,8 +584,13 @@ public final class ModuleSettingsScreen extends CoreScreen {
         return modal >= 0 && modules.get(modal).hasAction() ? MODAL_FOOT : 8;
     }
 
+    /** 설정이 없는 모듈도 안내 문구가 들어갈 자리는 남긴다(실행 버튼과 겹치지 않게). */
+    private int bodyH() {
+        return modalOpts.isEmpty() ? 24 : optsH();
+    }
+
     private int modalH() {
-        return Math.min(this.height - 2 * MARGIN, MODAL_HEAD + optsH() + modalFoot() + 4);
+        return Math.min(this.height - 2 * MARGIN, MODAL_HEAD + bodyH() + modalFoot() + 4);
     }
 
     private int modalX() {
@@ -673,7 +679,8 @@ public final class ModuleSettingsScreen extends CoreScreen {
         }
         g.disableScissor();
         if (modalOpts.isEmpty()) {
-            g.centeredText(f, "조절할 설정이 없습니다", mx0 + mw / 2, bodyTop() + 4, Ng.TEXT_FAINT);
+            g.centeredText(f, "조절할 설정이 없습니다", mx0 + mw / 2,
+                (bodyTop() + bodyBottom()) / 2 - f.lineHeight / 2, Ng.TEXT_FAINT);
         }
 
         if (m.hasAction()) {
@@ -953,13 +960,9 @@ public final class ModuleSettingsScreen extends CoreScreen {
         if (!Ng.in(mx, my, x, y, CARD_W, CARD_H)) {
             return false;
         }
-        if (m.quickable()) {
-            int t = x + 10 + this.font.width(L_FAV) + 5;
-            int by = y + CARD_H - 17;
-            if (Ng.in(mx, my, t, by, Ng.TOGGLE_W, Ng.TOGGLE_H)) {
-                m.toggleInQuick();
-                return true;
-            }
+        if (m.quickable() && Ng.in(mx, my, x + FAV_X - 3, y + CARD_H - 19, 16, 16)) {
+            m.toggleInQuick();
+            return true;
         }
         openModal(i);
         return true;

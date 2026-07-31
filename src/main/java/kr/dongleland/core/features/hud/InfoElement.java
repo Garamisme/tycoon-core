@@ -57,6 +57,42 @@ public enum InfoElement {
         return this == ARMOR || this == TOOL;
     }
 
+    /**
+     * 아이콘 줄로 그리는 요소인가. 배치 화면에서 값이 없을 때(갑옷 미착용 등) 이름 한 줄로 대신하면
+     * 실제와 크기가 달라 위치·크기를 제대로 못 잡는다 — 그래서 이런 요소는 <b>같은 크기의 자리표시
+     * 아이콘</b>을 쓴다. 반대로 글자형(FPS·시계·타이머)은 숫자만 보면 구분이 안 되니 이름으로 쓴다.
+     */
+    public boolean iconBased() {
+        return this == ARMOR || this == TOOL || this == SLOTS || this == HELD_COUNT;
+    }
+
+    /** 값이 없을 때 배치 화면이 쓰는 자리표시 — 실제 렌더와 같은 줄 수·같은 크기. */
+    List<HudRow> placeholderRows() {
+        return switch (this) {
+            case ARMOR -> Placeholder.ARMOR_ROWS;
+            case TOOL -> Placeholder.TOOL_ROWS;
+            case HELD_COUNT -> Placeholder.HELD_ROWS;
+            default -> List.of(HudRow.of(label()));
+        };
+    }
+
+    /** 자리표시용 스택은 한 번만 만든다(배치 화면이 매 프레임 부른다). */
+    private static final class Placeholder {
+        static final List<HudRow> ARMOR_ROWS = List.of(
+            new HudRow(new ItemStack(Items.IRON_HELMET), "165"),
+            new HudRow(new ItemStack(Items.IRON_CHESTPLATE), "528"),
+            new HudRow(new ItemStack(Items.IRON_LEGGINGS), "105"),
+            new HudRow(new ItemStack(Items.IRON_BOOTS), "481"));
+        static final List<HudRow> TOOL_ROWS = List.of(
+            new HudRow(new ItemStack(Items.IRON_SWORD), "59"),
+            new HudRow(new ItemStack(Items.IRON_PICKAXE), "131"));
+        static final List<HudRow> HELD_ROWS = List.of(
+            new HudRow(new ItemStack(Items.COBBLESTONE), "64"));
+
+        private Placeholder() {
+        }
+    }
+
     /** 켤 때 왼쪽 위 스택 규칙(이미 있는 HUD 아래 자동 배치)을 따르는가. 화면 특정 위치에 붙는 것은 제외. */
     public boolean autoStacks() {
         return this != ARMOR && this != TOOL && this != HELD_COUNT;

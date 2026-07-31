@@ -114,11 +114,17 @@ public final class InfoHud {
         draw(graphics, mc.font, rows, x, y, scale, alphaOf(cfg), horiz);
     }
 
-    /** 값이 없으면(장비 없음·월드 밖) 이름으로 — 배치 계산·프리뷰용. */
+    /**
+     * 배치 화면에서 쓰는 줄들. 글자형은 <b>이름</b>으로(숫자만 보면 어느 위젯인지 구분이 안 된다),
+     * 아이콘형은 실제 값 — 값이 없으면 <b>같은 크기의 자리표시 아이콘</b>으로(크기를 보고 잡아야 하니까).
+     */
     static List<HudRow> previewRows(InfoElement e, Minecraft mc) {
+        if (!e.iconBased()) {
+            return List.of(HudRow.of(e.label()));
+        }
         List<HudRow> rows = (mc != null && mc.player != null && mc.level != null)
             ? e.rows(mc) : List.<HudRow>of();
-        return rows.isEmpty() ? List.of(HudRow.of(e.label())) : rows;
+        return rows.isEmpty() ? e.placeholderRows() : rows;
     }
 
     /**
