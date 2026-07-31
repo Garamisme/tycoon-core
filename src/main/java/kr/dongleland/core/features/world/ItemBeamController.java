@@ -3,11 +3,15 @@ package kr.dongleland.core.features.world;
 import java.util.ArrayList;
 import java.util.List;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import kr.dongleland.core.Config;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -35,19 +39,23 @@ public final class ItemBeamController {
     /** 광선 밑동을 아이템보다 살짝 위에서 시작해 바닥에 묻히지 않게. */
     private static final double BASE_Y = 0.25;
 
-    /** 끝을 옅게 만들 때 빔을 나누는 토막 수. 많을수록 부드럽지만 제출 횟수가 그만큼 는다. */
-    private static final int FADE_SEGMENTS = 6;
-
-    /** 겹쳐 그릴 때마다 반지름을 조금씩 키운다 — 정확히 겹치면 z-파이팅이 난다. */
-    private static final float PASS_STEP = 0.02f;
+    /** 빔은 스스로 빛나야 한다 — 바닐라 신호기 빔과 같은 최대 광원값. */
+    private static final int FULL_BRIGHT = 15728880;
 
     /**
-     * 안쪽 심지 반지름. <b>0 을 넣으면 안 된다</b> — 바닐라가 심지의 UV 를
-     * {@code 0.5f / solidRadius} 로 계산해서 0 이면 Infinity 가 정점에 실린다.
-     * 실제로 보이지 않을 만큼만 가늘게 주고(1/1000 블록), 눈에 보이는 빔은 알파가 먹는
-     * 바깥 글로우가 담당한다.
+     * 바닐라 신호기 빔 텍스처 + <b>반투명</b> 렌더 타입. 우리 셰이더는 만들지 않으므로
+     * 셰이더팩 입장에서는 평범한 신호기 빔 드로우다(규칙 8).
+     *
+     * <p>클래스 로드 시점이 아니라 처음 그릴 때 만든다 — 렌더 타입 준비 전에 건드리지 않으려고.
      */
-    private static final float SOLID_HAIRLINE = 0.001f;
+    private static RenderType beamType;
+
+    private static RenderType beamType() {
+        if (beamType == null) {
+            beamType = RenderTypes.beaconBeam(BeaconRenderer.BEAM_LOCATION, true);
+        }
+        return beamType;
+    }
 
     private static final List<ItemEntity> TARGETS = new ArrayList<>();
     /** 파티클 흩뿌림용. 월드 random 은 protected 라 우리 것을 쓴다(시각 효과라 재현성 불필요). */
@@ -102,8 +110,7 @@ public final class ItemBeamController {
             return;
         }
         Vec3 cam = mc.gameRenderer.getMainCamera().position();
-        float anim = (System.currentTimeMillis() % 100000L) / 50.0f;   // 텍스처 스크롤
-        float segH = (float) (c.height / FADE_SEGMENTS);
+        float anim = (System.currentTimeMillis() % 100000L) / 1000.0f;   // 텍스처 스크롤
         for (ItemEntity e : TARGETS) {
             if (e.isRemoved()) {
                 continue;
@@ -119,36 +126,70 @@ public final class ItemBeamController {
             // 그래서 심지는 안 보일 만큼 가늘게(SOLID_HAIRLINE) 두고 글로우만 눈에 보이게 한다.
             // 굵기는 끝까지 일정하고 투명도만 변한다.
             //
-            // 글로우 한 겹은 심지보다 흐리다. 같은 굵기로 여러 겹 포개면 심지처럼 진해지면서도
-            // 알파는 그대로 살아 있다(겹칠수록 1-(1-a)^n 로 짙어지고, 끝은 a→0 이라 그대로 사라진다).
-            // 높이 인자가 int 라 소수 높이는 Y 스케일로 만든다(반지름은 X·Z 라 영향 없음).
-            int passes = passCount(c);
-            for (int i = 0; i < FADE_SEGMENTS; i++) {
-                int argb = (fadeAlpha(i) << 24) | rgb;
-                pose.pushPose();
-                pose.translate(0.0f, i * segH, 0.0f);
-                pose.scale(1.0f, segH, 1.0f);
-                for (int p = 0; p < passes; p++) {
-                    BeaconRenderer.submitBeaconBeam(pose, collector, BeaconRenderer.BEAM_LOCATION,
-                        1.0f, anim, 0, 1, argb,
-                        SOLID_HAIRLINE, (float) (c.thickness * (1.0 + PASS_STEP * p)));
-                }
-                pose.popPose();
-            }
+            // 정점을 직접 찍는다. 바닐라 헬퍼(submitBeaconBeam)는 눈에 보이는 두께를 불투명
+            // 파이프라인(BEACON_BEAM_OPAQUE, ColorTargetState 자체가 없다)으로만 낼 수 있어
+            // 알파가 원천적으로 안 먹었다. 텍스처와 렌더 타입은 그대로 바닐라 것을 쓰므로
+            // 셰이더팩 입장에서는 여전히 평범한 신호기 빔 드로우다(규칙 8: 커스텀 셰이더 없음).
+            float r = (float) c.thickness;
+            float h = (float) c.height;
+            int peak = peakAlpha(c);
+            pose.pushPose();
+            pose.translate(e.getX() - cam.x, e.getY() + BASE_Y - cam.y, e.getZ() - cam.z);
+            collector.submitCustomGeometry(pose, beamType(),
+                (p, vc) -> emitBeam(p, vc, r, h, rgb, anim, peak));
             pose.popPose();
         }
     }
 
-    /** 진하기 설정 → 겹쳐 그릴 횟수. 1이면 바닐라 글로우 한 겹만큼 흐리다. */
-    private static int passCount(Config.Beam c) {
-        return Math.max(1, Math.min(6, (int) Math.round(c.density * 3.0)));
+    /**
+     * 세로 기둥 4면. 각 면을 위·아래 두 띠로 나눠 <b>정점 알파</b>를 0 → 진하게 → 0 으로 준다.
+     * GPU 가 정점 사이를 보간하므로 계단이 아니라 매끄러운 그러데이션이 된다.
+     */
+    private static void emitBeam(PoseStack.Pose p, VertexConsumer vc,
+                                 float r, float h, int rgb, float scroll, int peak) {
+        float mid = h * 0.5f;
+        // 면마다 (x0,z0)→(x1,z1). 네 면이 기둥을 두른다.
+        float[][] faces = {
+            {-r, -r, -r, r}, {-r, r, r, r}, {r, r, r, -r}, {r, -r, -r, -r},
+        };
+        for (float[] f : faces) {
+            band(p, vc, f, 0.0f, mid, 0, peak, rgb, scroll);
+            band(p, vc, f, mid, h, peak, 0, rgb, scroll);
+        }
     }
 
-    /** 가운데가 가장 진하고 양 끝이 0 에 가까운 알파(0~255). */
-    private static int fadeAlpha(int segment) {
-        double t = (segment + 0.5) / FADE_SEGMENTS;
-        double w = Math.pow(Math.sin(Math.PI * t), 1.5);
-        return Math.max(0, Math.min(255, (int) Math.round(255 * w)));
+    /** 진하기 설정 → 가운데 최대 알파. 낮추면 빔 전체가 옅어진다. */
+    private static int peakAlpha(Config.Beam c) {
+        return Math.max(20, Math.min(255, (int) Math.round(255 * Math.min(1.0, c.density))));
+    }
+
+    /** 한 띠(사각형). 아래 알파 a0 → 위 알파 a1. 양면으로 찍어 어느 쪽에서 봐도 보이게 한다. */
+    private static void band(PoseStack.Pose p, VertexConsumer vc, float[] f,
+                             float y0, float y1, int a0, int a1, int rgb, float scroll) {
+        float v0 = y0 + scroll;
+        float v1 = y1 + scroll;
+        int c0 = (a0 << 24) | rgb;
+        int c1 = (a1 << 24) | rgb;
+        vertex(p, vc, f[0], y1, f[1], c1, 1.0f, v1);
+        vertex(p, vc, f[0], y0, f[1], c0, 1.0f, v0);
+        vertex(p, vc, f[2], y0, f[3], c0, 0.0f, v0);
+        vertex(p, vc, f[2], y1, f[3], c1, 0.0f, v1);
+        // 뒷면(감김 반대) — 컬링이 켜져 있어도 한쪽만 사라지지 않게.
+        vertex(p, vc, f[2], y1, f[3], c1, 0.0f, v1);
+        vertex(p, vc, f[2], y0, f[3], c0, 0.0f, v0);
+        vertex(p, vc, f[0], y0, f[1], c0, 1.0f, v0);
+        vertex(p, vc, f[0], y1, f[1], c1, 1.0f, v1);
+    }
+
+    /** 바닐라 빔이 정점을 찍는 순서 그대로(색 → UV → 오버레이 → 광원 → 법선). */
+    private static void vertex(PoseStack.Pose p, VertexConsumer vc,
+                               float x, float y, float z, int argb, float u, float v) {
+        vc.addVertex(p, x, y, z)
+            .setColor(argb)
+            .setUv(u, v)
+            .setOverlay(OverlayTexture.NO_OVERLAY)
+            .setLight(FULL_BRIGHT)
+            .setNormal(p, 0.0f, 1.0f, 0.0f);
     }
 
     /** 거리 안의 아이템을 모아 가까운 순으로 자른다. */
