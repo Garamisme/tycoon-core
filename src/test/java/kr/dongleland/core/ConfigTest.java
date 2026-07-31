@@ -59,10 +59,11 @@ class ConfigTest {
                 """);
 
             Config c = Config.load();
+            Config fresh = new Config();
             assertEquals(Config.CURRENT_VERSION, c.version);
-            // 옛 기본값이던 항목만 새 기본값으로.
-            assertEquals(2, c.beam.height);
-            assertEquals(0.05, c.beam.thickness, 1e-9);
+            // 옛 기본값이던 항목은 지금 기본값까지 따라 올라온다(중간에 몇 번 바뀌었든).
+            assertEquals(fresh.beam.height, c.beam.height, 1e-9);
+            assertEquals(fresh.beam.thickness, c.beam.thickness, 1e-9);
             // 사용자가 정한 값은 그대로 — 유실되면 안 된다.
             assertTrue(c.beam.enabled);
             assertEquals(48, c.beam.distance);
@@ -81,11 +82,11 @@ class ConfigTest {
     void migratedBeamSizeIsNotReappliedOnceUserChangesIt(@TempDir Path dir) throws Exception {
         System.setProperty("dongleland.dir", dir.toString());
         try {
-            // 이미 마이그레이션된 파일에서 사용자가 높이를 3 으로 되돌려 놓은 경우.
+            // 이미 최신 버전인 파일에서 사용자가 값을 옛 기본값과 같게 정해 둔 경우.
             Files.writeString(dir.resolve("mod_config.json"),
-                "{\"version\":2,\"beam\":{\"height\":3,\"thickness\":0.12}}");
+                "{\"version\":" + Config.CURRENT_VERSION + ",\"beam\":{\"height\":3,\"thickness\":0.12}}");
             Config c = Config.load();
-            assertEquals(3, c.beam.height, "버전이 이미 최신이면 다시 건드리면 안 된다");
+            assertEquals(3.0, c.beam.height, 1e-9, "버전이 이미 최신이면 다시 건드리면 안 된다");
             assertEquals(0.12, c.beam.thickness, 1e-9);
         } finally {
             restoreConfigDir();

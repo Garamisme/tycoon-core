@@ -102,8 +102,10 @@ public final class InventoryHud {
             if (s != 1.0f) {
                 pose.scale(s);
             }
-            gridLines(graphics);
             // 인벤토리 창과 같은 9열 × 3행 고정. 세로형은 실제 인벤토리와 모양이 달라 헷갈린다.
+            for (int i = 0; i < COLS * ROWS; i++) {
+                slotBevel(graphics, (i % COLS) * SLOT, (i / COLS) * SLOT);
+            }
             for (int i = 0; i < COLS * ROWS; i++) {
                 ItemStack stack = inv.getItem(FIRST + i);
                 if (!stack.isEmpty()) {
@@ -117,25 +119,23 @@ public final class InventoryHud {
         }
 
         /**
-         * 검은 판 위에 칸 경계선만 얹는다. 칸마다 사각형을 따로 칠하면 판과 두 겹이 되어
-         * 배경 투명도를 내려도 격자가 그대로 남는다 — 판과 선 모두 <b>배경</b> 투명도를 따른다.
+         * 바닐라 인벤토리 칸의 눌린 홈 느낌 — <b>위·왼쪽은 어둡게, 아래·오른쪽은 밝게</b> 1px.
+         * 이 두 방향의 대비가 마인크래프트 인벤창처럼 보이게 하는 전부다.
+         *
+         * <p>칸 안쪽은 칠하지 않는다. 뒤에 깔린 판이 이미 어둡고, 또 칠하면 두 겹이 되어
+         * 배경 투명도를 내려도 격자만 남는다. 선도 판과 같은 <b>배경</b> 알파를 쓴다.
          */
-        private void gridLines(GuiGraphicsExtractor g) {
+        private void slotBevel(GuiGraphicsExtractor g, int cx, int cy) {
             int a = bgAlpha();
             if (a <= 0) {
-                return;   // 배경을 끄면 선도 없다(아이템만 뜬다)
+                return;   // 배경을 끄면 칸 선도 없다(아이템만 뜬다)
             }
-            int line = ((a / 2) << 24) | 0xFFFFFF;
-            int w = COLS * SLOT;
-            int h = ROWS * SLOT;
-            for (int c = 0; c <= COLS; c++) {
-                int cx = Math.min(c * SLOT, w - 1);
-                g.fill(cx, 0, cx + 1, h, line);
-            }
-            for (int r = 0; r <= ROWS; r++) {
-                int cy = Math.min(r * SLOT, h - 1);
-                g.fill(0, cy, w, cy + 1, line);
-            }
+            int shadow = (Math.min(255, a + 40) << 24);            // 위·왼쪽
+            int light = ((a * 2 / 3) << 24) | 0xFFFFFF;            // 아래·오른쪽
+            g.fill(cx, cy, cx + SLOT, cy + 1, shadow);
+            g.fill(cx, cy, cx + 1, cy + SLOT, shadow);
+            g.fill(cx, cy + SLOT - 1, cx + SLOT, cy + SLOT, light);
+            g.fill(cx + SLOT - 1, cy, cx + SLOT, cy + SLOT, light);
         }
     }
 }

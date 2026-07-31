@@ -165,11 +165,10 @@ final class ModuleRegistry {
                 List<Opt> o = new ArrayList<>();
                 o.add(Opt.cycle("렌더 방식", BEAM_STYLES,
                     () -> Config.get().beam.style, v -> Config.get().beam.style = v));
-                o.add(Opt.slider("높이", 1, 10, 1,
-                    () -> Config.get().beam.height,
-                    v -> Config.get().beam.height = (int) Math.round(v),
-                    () -> Config.get().beam.height + "블록"));
-                o.add(Opt.slider("굵기", 0.02, 0.5, 0.02,
+                o.add(Opt.slider("높이", 0.5, 10.0, 0.1,
+                    () -> Config.get().beam.height, v -> Config.get().beam.height = v,
+                    () -> String.format("%.1f블록", Config.get().beam.height)));
+                o.add(Opt.slider("굵기", 0.01, 0.5, 0.01,
                     () -> Config.get().beam.thickness, v -> Config.get().beam.thickness = v,
                     () -> String.format("%.2f", Config.get().beam.thickness)));
                 o.add(Opt.slider("진하기 (파티클 전용)", 0.2, 4.0, 0.2,

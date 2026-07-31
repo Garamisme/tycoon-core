@@ -16,7 +16,7 @@ import java.util.List;
 public final class Config {
 
     /** 설정 스키마 버전. 올릴 때는 반드시 {@link #migrate()} 에 옮기는 규칙을 같이 적는다. */
-    public static final int CURRENT_VERSION = 2;
+    public static final int CURRENT_VERSION = 3;
 
     public int version = CURRENT_VERSION;
 
@@ -38,8 +38,8 @@ public final class Config {
     public static final class Beam {
         public boolean enabled = false;
         public int style = 0;             // 0 = 신호기 빔(바닐라 에셋), 1 = 파티클
-        public int height = 2;            // 광선 높이(블록) 1~10
-        public double thickness = 0.05;   // 반지름(블록) 0.02~0.5
+        public double height = 1.7;       // 광선 높이(블록) 0.5~10
+        public double thickness = 0.03;   // 반지름(블록) 0.01~0.5
         public double density = 1.0;      // 틱당 파티클 수 0.2~4
         public int distance = 32;         // 거리 컷오프(블록)
         public int maxItems = 64;         // 개수 상한 — 대량 드롭 상황 대비
@@ -50,8 +50,8 @@ public final class Config {
 
         void normalize() {
             style = Math.max(0, Math.min(1, style));
-            height = Math.max(1, Math.min(10, height));
-            thickness = clamp(thickness, 0.02, 0.5);
+            height = clamp(height, 0.5, 10.0);
+            thickness = clamp(thickness, 0.01, 0.5);
             density = clamp(density, 0.2, 4.0);
             distance = Math.max(4, Math.min(96, distance));
             maxItems = Math.max(4, Math.min(256, maxItems));
@@ -388,14 +388,22 @@ public final class Config {
         if (version >= CURRENT_VERSION) {
             return;
         }
-        if (version < 2) {
-            // 배치2 진행 중 광선 기본값을 재조정했다(높이 3→2, 반지름 0.12→0.05).
-            // 같은 배치 안에서 생긴 항목이라, 옛 기본값이면 새 기본값으로 옮겨준다.
-            Beam d = new Beam();
+        // 광선 기본값은 배치2 안에서 두 번 다듬었다(3 → 2 → 1.7블록, 0.12 → 0.05 → 0.03).
+        // 모두 같은 배치에서 생긴 항목이라, 옛 기본값 그대로면 최신 기본값으로 따라 올린다.
+        Beam d = new Beam();
+        if (version < 2 && (beam.height == 3 || beam.thickness == 0.12)) {
             if (beam.height == 3) {
                 beam.height = d.height;
             }
             if (beam.thickness == 0.12) {
+                beam.thickness = d.thickness;
+            }
+        }
+        if (version < 3) {
+            if (beam.height == 2) {
+                beam.height = d.height;
+            }
+            if (beam.thickness == 0.05) {
                 beam.thickness = d.thickness;
             }
         }
