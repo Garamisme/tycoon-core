@@ -58,6 +58,9 @@ public final class Hooks {
     private static volatile int gridlinesKeyCache = Integer.MIN_VALUE;
     private static volatile boolean loggedClassloaders = false;
 
+    /** H19 구간 측정용(클라 렌더 스레드 전용이라 단순 필드로 충분). */
+    private static long extractStart;
+
     private static Field accumulatedDX;
     private static Field accumulatedDY;
     private static boolean reflectionInitialized = false;
@@ -413,6 +416,9 @@ public final class Hooks {
      */
     public static boolean onExtractBegin(DeltaTracker delta, boolean renderLevel) {
         try {
+            // 구간 전체를 잰다. 사용자 지정 시간이 켜지면 이 안의 시계 조회 결과가 달라져
+            // 바닐라의 속성 샘플러 캐시가 빗나갈 수 있다 — 그 비용이 여기 잡힌다.
+            extractStart = HookProfiler.start();
             CustomTimeController.beginTimedRender();
         } catch (Throwable t) {
             CoreLog.error("onExtractBegin failed", t);
@@ -426,6 +432,8 @@ public final class Hooks {
             CustomTimeController.endTimedRender();
         } catch (Throwable t) {
             CoreLog.error("onExtractEnd failed", t);
+        } finally {
+            HookProfiler.end("H19.extract", extractStart);
         }
     }
 

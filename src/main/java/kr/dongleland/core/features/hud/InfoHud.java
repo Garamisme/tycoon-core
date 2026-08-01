@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import kr.dongleland.core.Config;
 import kr.dongleland.core.CoreLog;
+import kr.dongleland.core.HookProfiler;
 import kr.dongleland.core.features.timer.TimerHud;
 import kr.dongleland.core.features.timer.TimerManager;
 import net.minecraft.client.Minecraft;
@@ -45,6 +46,20 @@ public final class InfoHud {
      * 쓰면 프레임당 배열 1개를 버리는 셈이라 한 번만 받아 재사용한다.
      */
     private static final InfoElement[] ELEMENTS = InfoElement.values();
+
+    /**
+     * 요소별 프로파일 라벨. 미리 만들어 둔다 — 라벨을 그때그때 이어 붙이면 프로파일러가
+     * <b>꺼져 있어도</b> 프레임마다 문자열을 만들어 버린다(측정하려다 부하를 만드는 꼴).
+     */
+    private static final String[] PROFILE_LABELS = profileLabels();
+
+    private static String[] profileLabels() {
+        String[] out = new String[ELEMENTS.length];
+        for (int i = 0; i < ELEMENTS.length; i++) {
+            out[i] = "hud." + ELEMENTS[i].name();
+        }
+        return out;
+    }
 
     private InfoHud() {
     }
@@ -90,10 +105,13 @@ public final class InfoHud {
                 continue;   // 홀드 키 모드: 키를 누르는 동안만
             }
             // 위젯 하나가 던져도 나머지 위젯과 게임은 정상이어야 한다(요소별 격리).
+            long t0 = HookProfiler.start();
             try {
                 renderOne(graphics, mc, e, cfg, screenW, screenH, now);
             } catch (Throwable t) {
                 CoreLog.error("info hud element failed: " + e.name(), t);
+            } finally {
+                HookProfiler.end(PROFILE_LABELS[e.ordinal()], t0);
             }
         }
     }

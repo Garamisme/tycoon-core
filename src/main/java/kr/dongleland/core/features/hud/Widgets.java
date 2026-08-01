@@ -52,15 +52,23 @@ public final class Widgets {
     public static void tick() {
         try {
             if (InfoElement.SYSTEM.cfg().enabled) {
+                long a = HookProfiler.start();
                 SystemStats.tick();
+                HookProfiler.end("tick.system", a);
             }
             if (InfoElement.SPEED.cfg().enabled) {
+                long a = HookProfiler.start();
                 SpeedTracker.tick();
+                HookProfiler.end("tick.speed", a);
             }
             if (InfoElement.HELD_COUNT.cfg().enabled) {
+                long a = HookProfiler.start();
                 HeldCountTracker.tick();
+                HookProfiler.end("tick.heldCount", a);
             }
+            long a = HookProfiler.start();
             ItemBeamController.tick();   // 모듈이 꺼져 있으면 첫 줄에서 빠져나간다
+            HookProfiler.end("tick.itemBeam", a);
         } catch (Throwable t) {
             CoreLog.error("widget tick failed", t);
         }
@@ -90,6 +98,7 @@ public final class Widgets {
             if (!t.enabled() || !t.visibleNow()) {
                 continue;
             }
+            long a = HookProfiler.start();
             try {
                 int[] size = t.size(mc.font);
                 t.draw(graphics, mc.font,
@@ -97,6 +106,8 @@ public final class Widgets {
                     HudUtil.anchorY(screenH, size[1], t.y()));
             } catch (Throwable th) {
                 CoreLog.error("widget render failed: " + t.moduleId(), th);
+            } finally {
+                HookProfiler.end(t.moduleId(), a);   // moduleId 는 상수 문자열 — 여기서 안 만든다
             }
         }
     }

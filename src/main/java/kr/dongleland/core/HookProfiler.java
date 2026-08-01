@@ -15,7 +15,25 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class HookProfiler {
 
-    public static final boolean ON = Boolean.getBoolean("dongleland.profile");
+    /**
+     * 켜짐 여부는 <b>한 번만</b> 정해 상수로 굳힌다 — {@code static final} 이라 꺼져 있으면
+     * JIT 가 측정 호출을 통째로 지운다(평소 오버헤드 0). 대신 바꾸려면 재시작해야 한다.
+     *
+     * <p>시스템 프로퍼티({@code -Ddongleland.profile=true}, 개발 실행용)와 설정 파일
+     * ({@code debug.profile}, 런처로 띄운 멀티플레이용) 중 하나라도 켜져 있으면 켠다.
+     */
+    public static final boolean ON = resolveEnabled();
+
+    private static boolean resolveEnabled() {
+        if (Boolean.getBoolean("dongleland.profile")) {
+            return true;
+        }
+        try {
+            return Config.get().debug.profile;
+        } catch (Throwable t) {
+            return false;   // 설정을 못 읽으면 그냥 끈다
+        }
+    }
 
     private static final long REPORT_NANOS = 5_000_000_000L;
 

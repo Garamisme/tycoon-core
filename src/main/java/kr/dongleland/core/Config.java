@@ -33,6 +33,17 @@ public final class Config {
     public Chat chat = new Chat();
     public Time time = new Time();
     public Beam beam = new Beam();
+    public Debug debug = new Debug();
+
+    /** 진단용. 평소엔 전부 꺼져 있고, 켜도 게임 동작은 그대로다. */
+    public static final class Debug {
+        /**
+         * 훅·모듈별 소요시간을 5초마다 로그에 남긴다. <b>런처로 띄운 멀티플레이에서도 켤 수
+         * 있도록</b> 시스템 프로퍼티가 아니라 설정으로 뒀다(런처는 JVM 인자를 우리가 못 준다).
+         * 바꾼 뒤에는 재시작해야 한다 — 켜짐 여부를 상수로 굳혀야 평소 오버헤드가 0 이 된다.
+         */
+        public boolean profile = false;
+    }
 
     /** 떨어진 아이템 광선. 바닐라 파티클로만 그린다(셰이더팩 호환). */
     public static final class Beam {
@@ -467,6 +478,9 @@ public final class Config {
         }
         if (beam == null) {
             beam = new Beam();
+        }
+        if (debug == null) {
+            debug = new Debug();
         }
         migrate();
         beam.normalize();
