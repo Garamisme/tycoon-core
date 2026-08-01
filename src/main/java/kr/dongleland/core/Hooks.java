@@ -64,6 +64,12 @@ public final class Hooks {
     /** 라이트맵 진단 로그 주기(5초). */
     private static long lightmapDiagAt;
 
+    /** 라이트맵 구간 진입 시점의 시계 조회 횟수(구간 내 조회 수를 빼서 구한다). */
+    private static int lightmapClockBase;
+    private static int lightmapClockReads;
+    private static int lightmapSampled;
+    private static int lightmapSkipped;
+
     /**
      * 사용자 지정 시간이 켜져 있을 때, 라이트맵이 <b>우리 시각으로 계산됐는지</b>를 남긴다.
      * overrides 가 0 이면 라이트맵 샘플링이 우리 시계를 아예 안 거쳤다는 뜻이고(창이 안 열렸거나
@@ -74,15 +80,28 @@ public final class Hooks {
         if (!CustomTimeController.enabled()) {
             return;
         }
+        // 이 구간에서 실제로 시계를 몇 번 읽었나. 0 이면 라이트맵은 시계를 아예 안 본다는 뜻이라
+        // (= 속성이 다른 데서 온다) 시간 창을 넓히는 방향은 애초에 답이 아니다.
+        lightmapClockReads += CustomTimeController.overrideCount() - lightmapClockBase;
+        // 바닐라는 needsUpdate 가 false 면 샘플링 전에 빠져나간다 — 그 프레임의 값은 옛것이다.
+        if (state != null && state.needsUpdate) {
+            lightmapSampled++;
+        } else {
+            lightmapSkipped++;
+        }
         long now = System.nanoTime();
         if (lightmapDiagAt != 0 && now - lightmapDiagAt < 5_000_000_000L) {
             return;
         }
         lightmapDiagAt = now;
-        CoreLog.info("lightmap: timeOverrides=" + CustomTimeController.overrideCount()
+        CoreLog.info("lightmap: clockReadsInside=" + lightmapClockReads
+            + " sampled=" + lightmapSampled + " skipped=" + lightmapSkipped
             + " target=" + CustomTimeController.display()
             + (state == null ? " state=null"
                : " skyFactor=" + state.skyFactor + " brightness=" + state.brightness));
+        lightmapClockReads = 0;
+        lightmapSampled = 0;
+        lightmapSkipped = 0;
         CustomTimeController.resetOverrideCount();
     }
 
@@ -394,6 +413,8 @@ public final class Hooks {
      */
     public static boolean onLightmapExtractBegin(LightmapRenderState state, float partialTick) {
         try {
+            // 라이트맵이 '자기 구간 안에서' 시계를 몇 번 읽는지 재려고 기준점을 잡는다.
+            lightmapClockBase = CustomTimeController.overrideCount();
             CustomTimeController.beginTimedRender();
         } catch (Throwable t) {
             CoreLog.error("onLightmapExtractBegin failed", t);
