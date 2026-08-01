@@ -44,7 +44,7 @@ public final class HookProfiler {
     }
 
     private static final Map<String, Stat> STATS = new ConcurrentHashMap<>();
-    private static volatile long lastReport;
+    private static volatile boolean reporterStarted;
 
     private HookProfiler() {
     }
@@ -65,15 +65,36 @@ public final class HookProfiler {
         if (dt > s.max) {
             s.max = dt;
         }
-        long now = System.nanoTime();
-        if (lastReport == 0L) {
-            lastReport = now;   // 첫 호출은 기준점만 잡는다(표본 1개짜리 보고 방지)
+        ensureReporter();
+    }
+
+    /**
+     * 보고는 <b>별도 데몬 스레드</b>에서 한다.
+     *
+     * <p>예전엔 5초가 지나면 {@code end()} 안에서 바로 찍었는데, 그러면 <b>보고의 파일 쓰기가
+     * 그때 측정 중이던 구간에 얹혀</b> 1.5~2ms 짜리 가짜 스파이크로 잡혔다(실제로 widgetTick 의
+     * max 가 매 5초마다 그 값이었다 — 없는 범인을 쫓게 만드는 종류의 오염이다).
+     */
+    private static synchronized void ensureReporter() {
+        if (reporterStarted) {
             return;
         }
-        if (now - lastReport >= REPORT_NANOS) {
-            lastReport = now;
-            report();
-        }
+        reporterStarted = true;
+        Thread t = new Thread(() -> {
+            while (true) {
+                try {
+                    Thread.sleep(REPORT_NANOS / 1_000_000L);
+                    report();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (Throwable ignored) {
+                    // 진단이 게임을 방해하면 안 된다
+                }
+            }
+        }, "core-profiler");
+        t.setDaemon(true);
+        t.start();
     }
 
     private static void report() {

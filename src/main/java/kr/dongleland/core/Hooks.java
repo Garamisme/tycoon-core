@@ -530,7 +530,10 @@ public final class Hooks {
         } catch (Throwable t) {
             CoreLog.error("onExtractEnd failed", t);
         } finally {
-            HookProfiler.end("H19.extract", extractStart);
+            // 모듈 상태별로 라벨을 갈라 둔다 — 한 세션에서 껐다 켜기만 하면 두 수치가 같이 남아
+            // "우리가 느리게 만든 건가"를 A/B 로 바로 가를 수 있다. 라벨은 상수라 할당이 없다.
+            HookProfiler.end(CustomTimeController.enabled()
+                ? "H19.extract.timeON" : "H19.extract.timeOFF", extractStart);
         }
     }
 
