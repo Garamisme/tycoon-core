@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import kr.dongleland.core.Config;
+import kr.dongleland.core.CoreLog;
 import kr.dongleland.core.features.world.ItemBeamController;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -12,6 +13,8 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -279,17 +282,86 @@ public enum InfoElement {
         return List.of(HudRow.of(String.format("%02d:%02d", hour, minute) + (night ? " · 밤" : " · 낮")));
     }
 
-    /** 투구·흉갑·각반·부츠 묶음. */
+    /** 인벤토리 화면의 갑옷 칸 순서(위에서부터). 컨테이너 슬롯 번호도 이 순서를 따른다. */
+    private static final EquipmentSlot[] ARMOR_SLOTS = {
+        EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET,
+    };
+
+    /** 진단 로그 도배 방지(같은 상황이 매 프레임 이어지므로). */
+    private static long armorDiagAt;
+
+    /**
+     * 투구·흉갑·각반·부츠 묶음.
+     *
+     * <p><b>갑옷 숨김 플러그인 대응</b>: 그런 서버는 장비 슬롯에 가짜 아이템(단추 등)을
+     * 내려보내 갑옷을 안 보이게 한다. 그런데 인벤토리 화면을 채우는 <b>컨테이너 동기화</b>는
+     * 별개 경로라 거기엔 진짜 갑옷이 남아 있는 경우가 있다. 장비 슬롯에서 아무것도 못 찾으면
+     * 컨테이너 쪽을 본다(칸 번호와 부위의 대응은 버전마다 다를 수 있어 가정하지 않고,
+     * 컨테이너에 놓인 순서 그대로 읽는다).
+     *
+     * <p>두 경로 모두 가짜면 클라이언트에 진짜 정보가 없다는 뜻이라 표시할 방법이 없다 —
+     * 그때는 {@link #diagnoseArmor} 가 실제로 무엇이 왔는지 로그로 남긴다.
+     */
     private static List<HudRow> armorRows(Minecraft mc) {
         if (mc.player == null) {
             return List.of();
         }
         List<HudRow> out = new ArrayList<>();
-        addDurable(out, mc.player.getItemBySlot(EquipmentSlot.HEAD));
-        addDurable(out, mc.player.getItemBySlot(EquipmentSlot.CHEST));
-        addDurable(out, mc.player.getItemBySlot(EquipmentSlot.LEGS));
-        addDurable(out, mc.player.getItemBySlot(EquipmentSlot.FEET));
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
+            addDurable(out, mc.player.getItemBySlot(slot));
+        }
+        if (!out.isEmpty()) {
+            return out;
+        }
+        for (int i = 0; i < InventoryMenu.ARMOR_SLOT_COUNT; i++) {
+            addDurable(out, menuArmor(mc.player, i));
+        }
+        if (out.isEmpty()) {
+            diagnoseArmor(mc.player);
+        }
         return out;
+    }
+
+    /** 인벤토리 화면(컨테이너)의 갑옷 칸. 메뉴 구성이 다르면 조용히 비운다. */
+    private static ItemStack menuArmor(Player player, int index) {
+        try {
+            int i = InventoryMenu.ARMOR_SLOT_START + index;
+            if (player.inventoryMenu == null || i >= player.inventoryMenu.slots.size()) {
+                return null;
+            }
+            return player.inventoryMenu.getSlot(i).getItem();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * 갑옷 HUD 를 켰는데 아무것도 못 잡았을 때, 두 경로에 실제로 무엇이 들어 있는지 남긴다.
+     * 갑옷 숨김 서버에서 무엇을 내려보내는지 알아야 다음 수를 정할 수 있다(1분에 한 번만).
+     */
+    private static void diagnoseArmor(Player player) {
+        long now = System.nanoTime();
+        if (armorDiagAt != 0 && now - armorDiagAt < 60_000_000_000L) {
+            return;
+        }
+        armorDiagAt = now;
+        StringBuilder sb = new StringBuilder("armor hud: nothing damageable found — equip[");
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
+            sb.append(slot.getName()).append('=').append(describe(player.getItemBySlot(slot))).append(' ');
+        }
+        sb.append("] menu[");
+        for (int i = 0; i < InventoryMenu.ARMOR_SLOT_COUNT; i++) {
+            sb.append(i).append('=').append(describe(menuArmor(player, i))).append(' ');
+        }
+        CoreLog.info(sb.append(']').toString());
+    }
+
+    private static String describe(ItemStack s) {
+        if (s == null || s.isEmpty()) {
+            return "empty";
+        }
+        return s.getItem() + (s.isDamageableItem()
+            ? "(dmg " + s.getDamageValue() + "/" + s.getMaxDamage() + ")" : "(no-durability)");
     }
 
     /** 오른손(주손) + 왼손(보조손). */
