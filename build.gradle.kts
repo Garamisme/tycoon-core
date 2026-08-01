@@ -84,6 +84,27 @@ tasks.build {
 }
 
 // ---------------------------------------------------------------------------
+// 런처 배포: 빌드한 코어 jar 를 런처 소스 폴더에 번들 사본으로 넣는다.
+//
+// 런처(launcher.py `_bundled_core_jar`)는 자기 폴더의 이 파일명을 찾아 인스턴스로 복사한 뒤
+// `-javaagent` 로 붙인다. 그래서 멀티플레이에서 확인하려면 "빌드 → 이 파일 교체"가 전부다.
+// 런처의 갱신 판정은 크기와 수정시각을 함께 보므로(같은 크기 리빌드 대응) mtime 도 옮긴다.
+// ---------------------------------------------------------------------------
+val launcherBundle = layout.projectDirectory.file("../dongleland_launcher_v3/proj/dongleland-core.jar")
+
+tasks.register<Copy>("installToLauncher") {
+    group = "distribution"
+    description = "Copies the built agent jar into the launcher source folder (for multiplayer testing)."
+    dependsOn(tasks.shadowJar)
+    from(tasks.shadowJar.get().archiveFile)
+    into(launcherBundle.asFile.parentFile)
+    doLast {
+        logger.lifecycle("installed -> ${launcherBundle.asFile.absolutePath}")
+        logger.lifecycle("런처를 dev 로 실행하면 바로 반영된다. 배포본(exe)은 build.bat 재빌드 필요.")
+    }
+}
+
+// ---------------------------------------------------------------------------
 // downloadMinecraft: Mojang 버전 매니페스트에서 client.jar / version json 을 받는다.
 // 파일이 이미 있고 sha1 이 맞으면 스킵 (증분).
 // ---------------------------------------------------------------------------
