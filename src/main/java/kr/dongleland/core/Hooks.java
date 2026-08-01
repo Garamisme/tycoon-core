@@ -29,6 +29,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.chat.GuiMessageSource;
+import net.minecraft.client.renderer.LightmapRenderStateExtractor;
 import net.minecraft.client.renderer.state.LightmapRenderState;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.input.KeyEvent;
@@ -411,15 +412,51 @@ public final class Hooks {
      * H21 — {@code LightmapRenderStateExtractor.extract} HEAD. 라이트맵 구간의 시간 창을 연다.
      * 소비하지 않는다(항상 false).
      */
-    public static boolean onLightmapExtractBegin(LightmapRenderState state, float partialTick) {
+    public static boolean onLightmapExtractBegin(LightmapRenderStateExtractor self,
+                                                 LightmapRenderState state, float partialTick) {
         try {
             // 라이트맵이 '자기 구간 안에서' 시계를 몇 번 읽는지 재려고 기준점을 잡는다.
             lightmapClockBase = CustomTimeController.overrideCount();
             CustomTimeController.beginTimedRender();
+            if (CustomTimeController.enabled()) {
+                forceLightmapResample(self);
+            }
         } catch (Throwable t) {
             CoreLog.error("onLightmapExtractBegin failed", t);
         }
         return false;
+    }
+
+    private static Field lightmapNeedsUpdate;
+    private static boolean lightmapReflectionInit;
+
+    /**
+     * 라이트맵을 이번 프레임에 다시 샘플링하게 만든다.
+     *
+     * <p>바닐라는 자기 {@code needsUpdate} 가 서 있을 때만 속성을 다시 읽고, 아니면 값을 그대로
+     * 재사용한다. 그래서 사용자 지정 시간을 <b>도중에 켜면</b> 아무도 그 플래그를 세우지 않아
+     * 옛 밝기가 계속 남는다(첫 입장에는 어차피 전부 dirty 라 우연히 먹었다). 모듈이 켜져 있는
+     * 동안에는 매 프레임 세워 우리 시각으로 다시 계산하게 한다.
+     */
+    private static void forceLightmapResample(LightmapRenderStateExtractor extractor) {
+        if (!lightmapReflectionInit) {
+            lightmapReflectionInit = true;
+            try {
+                lightmapNeedsUpdate =
+                    LightmapRenderStateExtractor.class.getDeclaredField("needsUpdate");
+                lightmapNeedsUpdate.setAccessible(true);
+            } catch (Throwable t) {
+                CoreLog.error("lightmap needsUpdate reflection failed", t);
+            }
+        }
+        if (lightmapNeedsUpdate == null || extractor == null) {
+            return;
+        }
+        try {
+            lightmapNeedsUpdate.setBoolean(extractor, true);
+        } catch (Throwable ignored) {
+            // 못 세워도 게임은 정상 — 밝기만 갱신이 늦을 뿐이다
+        }
     }
 
     /** H12 — {@code LightmapRenderStateExtractor.extract} TAIL. 밝기 조절 적용 + 시간 창 닫기. */

@@ -169,8 +169,10 @@ public final class CoreTransformer implements ClassFileTransformer {
                     // H21: extract HEAD — 라이트맵 구간에도 직접 시간 창을 연다. H19(추출 단계 전체)가
                     // 이미 감싸고 있지만, 라이트맵만 별도 경로로 불릴 때를 놓치지 않으려고 겹쳐 둔다.
                     // 중첩은 깊이 카운터로 안전하다(안쪽이 끝나도 바깥 창은 유지).
-                    byte[] out = injectHeadIntercept(classfileBuffer, "extract", desc,
-                        HOOKS, "onLightmapExtractBegin");
+                    // self 를 받아야 한다 — 라이트맵은 자기 needsUpdate 가 설 때만 다시 샘플링하는데,
+                    // 모듈을 켜는 것만으로는 그 플래그가 안 선다(첫 입장엔 전부 dirty 라 우연히 먹었다).
+                    byte[] out = injectHeadInterceptWithSelf(classfileBuffer, "extract", desc,
+                        HOOKS, "onLightmapExtractBegin", LIGHTMAP_EXTRACTOR);
                     // H12: extract TAIL — 밝기 조절 적용 + 시간 창 닫기.
                     out = injectTailCall(out, "extract", desc,
                         HOOKS, "onLightmapExtract",
