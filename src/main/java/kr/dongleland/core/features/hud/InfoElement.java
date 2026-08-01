@@ -38,8 +38,22 @@ public enum InfoElement {
 
     private static final DateTimeFormatter CLOCK_FMT = DateTimeFormatter.ofPattern("HH:mm");
 
-    /** 남은 화살 줄에 쓰는 아이콘. 표시 전용이라 하나를 계속 재사용한다. */
-    private static final ItemStack ARROW_ICON = new ItemStack(Items.ARROW);
+    /**
+     * 남은 화살 줄에 쓰는 아이콘. 표시 전용이라 하나를 계속 재사용한다.
+     *
+     * <p><b>클래스 초기화 때 만들지 않는다.</b> {@code new ItemStack(...)} 은 아이템 레지스트리의
+     * 컴포넌트가 묶인 뒤라야 만들 수 있는데, 이 enum 이 언제 처음 로드될지는 호출 순서에 달려
+     * 있다(실제로 첫 틱에 초기화되면서 "Components not bound yet" 으로 클래스가 통째로 죽었고,
+     * 그 뒤 HUD·허브가 전부 열리지 않았다). 실제로 그릴 때 만들면 그 시점은 항상 안전하다.
+     */
+    private static ItemStack arrowIcon;
+
+    private static ItemStack arrowIcon() {
+        if (arrowIcon == null) {
+            arrowIcon = new ItemStack(Items.ARROW);
+        }
+        return arrowIcon;
+    }
 
     private final String label;
     private final String moduleId;
@@ -81,34 +95,34 @@ public enum InfoElement {
             || this == ITEM_NAME;
     }
 
-    /** 값이 없을 때 배치 화면이 쓰는 자리표시 — 실제 렌더와 같은 줄 수·같은 크기. */
+    /**
+     * 값이 없을 때 배치 화면이 쓰는 자리표시 — 실제 렌더와 같은 줄 수·같은 크기.
+     *
+     * <p>스택은 <b>처음 쓸 때</b> 만들어 캐시한다. 정적 초기화에서 만들면 클래스가 언제
+     * 로드되느냐에 따라 레지스트리 바인딩 전일 수 있고, 그러면 그 클래스가 통째로 죽는다
+     * (StaticInitSafetyTest 가 이 패턴을 막는다).
+     */
     List<HudRow> placeholderRows() {
-        return switch (this) {
-            case ARMOR -> Placeholder.ARMOR_ROWS;
-            case TOOL -> Placeholder.TOOL_ROWS;
-            case HELD_COUNT -> Placeholder.HELD_ROWS;
-            case ITEM_NAME -> Placeholder.ITEM_NAME_ROWS;
-            default -> List.of(HudRow.of(label()));
-        };
+        return PLACEHOLDERS.computeIfAbsent(this, InfoElement::buildPlaceholder);
     }
 
-    /** 자리표시용 스택은 한 번만 만든다(배치 화면이 매 프레임 부른다). */
-    private static final class Placeholder {
-        static final List<HudRow> ARMOR_ROWS = List.of(
-            new HudRow(new ItemStack(Items.IRON_HELMET), "165"),
-            new HudRow(new ItemStack(Items.IRON_CHESTPLATE), "528"),
-            new HudRow(new ItemStack(Items.IRON_LEGGINGS), "105"),
-            new HudRow(new ItemStack(Items.IRON_BOOTS), "481"));
-        static final List<HudRow> TOOL_ROWS = List.of(
-            new HudRow(new ItemStack(Items.IRON_SWORD), "59"),
-            new HudRow(new ItemStack(Items.IRON_PICKAXE), "131"));
-        static final List<HudRow> HELD_ROWS = List.of(
-            new HudRow(new ItemStack(Items.COBBLESTONE), "64"));
-        static final List<HudRow> ITEM_NAME_ROWS = List.of(
-            new HudRow(new ItemStack(Items.DIAMOND), "다이아몬드 ×3"));
+    private static final java.util.Map<InfoElement, List<HudRow>> PLACEHOLDERS =
+        new java.util.EnumMap<>(InfoElement.class);
 
-        private Placeholder() {
-        }
+    private static List<HudRow> buildPlaceholder(InfoElement e) {
+        return switch (e) {
+            case ARMOR -> List.of(
+                new HudRow(new ItemStack(Items.IRON_HELMET), "165"),
+                new HudRow(new ItemStack(Items.IRON_CHESTPLATE), "528"),
+                new HudRow(new ItemStack(Items.IRON_LEGGINGS), "105"),
+                new HudRow(new ItemStack(Items.IRON_BOOTS), "481"));
+            case TOOL -> List.of(
+                new HudRow(new ItemStack(Items.IRON_SWORD), "59"),
+                new HudRow(new ItemStack(Items.IRON_PICKAXE), "131"));
+            case HELD_COUNT -> List.of(new HudRow(new ItemStack(Items.COBBLESTONE), "64"));
+            case ITEM_NAME -> List.of(new HudRow(new ItemStack(Items.DIAMOND), "다이아몬드 ×3"));
+            default -> List.of(HudRow.of(e.label()));
+        };
     }
 
     /** 켤 때 왼쪽 위 스택 규칙(이미 있는 HUD 아래 자동 배치)을 따르는가. 화면 특정 위치에 붙는 것은 제외. */
@@ -193,7 +207,7 @@ public enum InfoElement {
             return List.of(slots);
         }
         // 글자 '화살' 대신 화살 아이템 아이콘 + 개수 (핫바와 같은 바닐라 아이템 렌더)
-        HudRow arrowRow = new HudRow(ARROW_ICON, Integer.toString(arrows));
+        HudRow arrowRow = new HudRow(arrowIcon(), Integer.toString(arrows));
         return SLOTS.cfg().x <= 0.5 ? List.of(slots, arrowRow) : List.of(arrowRow, slots);
     }
 
