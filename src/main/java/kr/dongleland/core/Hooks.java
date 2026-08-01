@@ -61,6 +61,31 @@ public final class Hooks {
     /** H19 구간 측정용(클라 렌더 스레드 전용이라 단순 필드로 충분). */
     private static long extractStart;
 
+    /** 라이트맵 진단 로그 주기(5초). */
+    private static long lightmapDiagAt;
+
+    /**
+     * 사용자 지정 시간이 켜져 있을 때, 라이트맵이 <b>우리 시각으로 계산됐는지</b>를 남긴다.
+     * overrides 가 0 이면 라이트맵 샘플링이 우리 시계를 아예 안 거쳤다는 뜻이고(창이 안 열렸거나
+     * 다른 경로), 0보다 큰데도 화면이 그대로면 값은 갔는데 안 쓰인다는 뜻이다 — 두 경우의
+     * 원인이 완전히 다르므로 추측 대신 이 줄로 가른다.
+     */
+    private static void logLightmapDiag(LightmapRenderState state) {
+        if (!CustomTimeController.enabled()) {
+            return;
+        }
+        long now = System.nanoTime();
+        if (lightmapDiagAt != 0 && now - lightmapDiagAt < 5_000_000_000L) {
+            return;
+        }
+        lightmapDiagAt = now;
+        CoreLog.info("lightmap: timeOverrides=" + CustomTimeController.overrideCount()
+            + " target=" + CustomTimeController.display()
+            + (state == null ? " state=null"
+               : " skyFactor=" + state.skyFactor + " brightness=" + state.brightness));
+        CustomTimeController.resetOverrideCount();
+    }
+
     private static Field accumulatedDX;
     private static Field accumulatedDY;
     private static boolean reflectionInitialized = false;
@@ -344,7 +369,6 @@ public final class Hooks {
         long t0 = HookProfiler.start();
         try {
             ClassPreloader.ensurePreloaded(); // 지연 로딩 레이스(jar 교체 시 ZipException) 방지 — 1회
-            kr.dongleland.core.agent.CoreTransformer.logBootReport(); // 훅 몇 개가 붙었는지 1회 보고
             TimerManager.update();
             long a = HookProfiler.start();
             Widgets.tick();   // 위젯 표본(시스템·속도·아이템 개수) — 렌더에서 측정하지 않으려고
@@ -364,10 +388,25 @@ public final class Hooks {
         }
     }
 
-    /** H12 — {@code LightmapRenderStateExtractor.extract} TAIL. 밝기 조절 활성 시 라이트맵 밝기를 덮어쓴다. */
+    /**
+     * H21 — {@code LightmapRenderStateExtractor.extract} HEAD. 라이트맵 구간의 시간 창을 연다.
+     * 소비하지 않는다(항상 false).
+     */
+    public static boolean onLightmapExtractBegin(LightmapRenderState state, float partialTick) {
+        try {
+            CustomTimeController.beginTimedRender();
+        } catch (Throwable t) {
+            CoreLog.error("onLightmapExtractBegin failed", t);
+        }
+        return false;
+    }
+
+    /** H12 — {@code LightmapRenderStateExtractor.extract} TAIL. 밝기 조절 적용 + 시간 창 닫기. */
     public static void onLightmapExtract(LightmapRenderState state) {
         long t0 = HookProfiler.start();
         try {
+            CustomTimeController.endTimedRender();
+            logLightmapDiag(state);
             if (state != null && BrightnessController.isActive()) {
                 state.brightness = BrightnessController.targetBrightness();
                 state.needsUpdate = true;

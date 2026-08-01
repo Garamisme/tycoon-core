@@ -24,8 +24,14 @@ public final class CustomTimeController {
     public static final String[] PRESET_NAMES = {"일출", "정오", "일몰", "자정"};
     public static final int[] PRESET_TICKS = {0, 6000, 12000, 18000};
 
-    /** 시간에 반응하는 렌더(하늘·라이트맵)가 도는 동안만 true. 클라 메인 스레드 전용이라 단순 필드로 충분. */
-    private static boolean inTimedRender;
+    /**
+     * 시간에 반응하는 렌더 구간의 <b>중첩 깊이</b>. 0보다 크면 우리 시각을 돌려준다.
+     *
+     * <p>불리언이 아니라 카운터인 이유: 구간이 겹칠 수 있다(렌더 상태 추출 전체를 감싸는
+     * 바깥 구간 안에서 라이트맵 구간이 다시 열린다). 불리언이면 안쪽이 끝나는 순간 깃발이
+     * 내려가 바깥 구간의 나머지(하늘·안개)가 서버 시간으로 돌아가 버린다.
+     */
+    private static int timedDepth;
 
     private CustomTimeController() {
     }
@@ -38,14 +44,16 @@ public final class CustomTimeController {
         return cfg().enabled;
     }
 
-    /** H19·H21 HEAD — 시간에 반응하는 렌더 구간 시작(하늘 · 라이트맵). */
+    /** H19·H21 HEAD — 시간에 반응하는 렌더 구간 시작(중첩 가능). */
     public static void beginTimedRender() {
-        inTimedRender = true;
+        timedDepth++;
     }
 
     /** H19·H21 TAIL — 구간 종료. */
     public static void endTimedRender() {
-        inTimedRender = false;
+        if (timedDepth > 0) {
+            timedDepth--;
+        }
     }
 
     /**
@@ -53,8 +61,19 @@ public final class CustomTimeController {
      * 깃발이 남아 <b>게임 전체가</b> 가짜 시간을 보게 되는데, 그 사고를 프레임 단위로 막는다.
      */
     public static void clearFlag() {
-        inTimedRender = false;
+        timedDepth = 0;
     }
+
+    /** 이번 프레임에 우리 시각으로 답한 횟수(진단용). */
+    public static int overrideCount() {
+        return overrides;
+    }
+
+    public static void resetOverrideCount() {
+        overrides = 0;
+    }
+
+    private static int overrides;
 
     /**
      * H20 — 월드 시계 조회 결과. 하늘을 그리는 중이고 모듈이 켜져 있을 때만 바꾼다.
@@ -63,9 +82,10 @@ public final class CustomTimeController {
      * 날짜에서 나오므로 이렇게 해야 위상이 튀지 않는다.
      */
     public static long clockTime(long vanillaTotalTicks) {
-        if (!inTimedRender || !enabled()) {
+        if (timedDepth <= 0 || !enabled()) {
             return vanillaTotalTicks;
         }
+        overrides++;
         long day = Math.floorDiv(vanillaTotalTicks, DAY);
         return day * DAY + targetTimeOfDay();
     }

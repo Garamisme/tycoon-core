@@ -165,14 +165,18 @@ public final class CoreTransformer implements ClassFileTransformer {
                     return out;
                 }
                 case LIGHTMAP_EXTRACTOR -> {
-                    // H12: extract TAIL — 밝기 조절 활성 시 LightmapRenderState.brightness 를 덮어쓴다.
-                    // (사용자 지정 시간은 H19 구간이 이 호출을 이미 감싸고 있다.)
-                    byte[] out = injectTailCall(classfileBuffer, "extract",
-                        "(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V",
+                    String desc = "(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V";
+                    // H21: extract HEAD — 라이트맵 구간에도 직접 시간 창을 연다. H19(추출 단계 전체)가
+                    // 이미 감싸고 있지만, 라이트맵만 별도 경로로 불릴 때를 놓치지 않으려고 겹쳐 둔다.
+                    // 중첩은 깊이 카운터로 안전하다(안쪽이 끝나도 바깥 창은 유지).
+                    byte[] out = injectHeadIntercept(classfileBuffer, "extract", desc,
+                        HOOKS, "onLightmapExtractBegin");
+                    // H12: extract TAIL — 밝기 조절 적용 + 시간 창 닫기.
+                    out = injectTailCall(out, "extract", desc,
                         HOOKS, "onLightmapExtract",
                         "(Lnet/minecraft/client/renderer/state/LightmapRenderState;)V",
                         List.of(new ArgLoad(Opcodes.ALOAD, 1)));
-                    CoreLog.info("transformed " + LIGHTMAP_EXTRACTOR + ".extract [H12]");
+                    CoreLog.info("transformed " + LIGHTMAP_EXTRACTOR + ".extract [H12·H21]");
                     return out;
                 }
                 case SOUND_ENGINE -> {
@@ -528,8 +532,12 @@ public final class CoreTransformer implements ClassFileTransformer {
     private static boolean reported;
 
     /**
-     * 첫 클라이언트 틱에서 1회. 실패한 훅이 있으면 <b>그 기능만</b> 꺼진 채 게임은 정상 동작한다(R1) —
+     * 주입이 한바퀴 돈 뒤 1회. 실패한 훅이 있으면 <b>그 기능만</b> 꺼진 채 게임은 정상 동작한다(R1) —
      * 무엇이 빠졌는지 여기서 확인한다.
+     *
+     * <p><b>반드시 에이전트 쪽(앱 클래스로더)에서 불러야 한다.</b> Fabric 에서는 우리 클래스가
+     * 앱 로더와 Knot 로더에 각각 한 벌씩 올라간다 — 변환은 앱 쪽에서 도는데 게임 코드(Hooks)는
+     * Knot 쪽이라, 거기서 부르면 <b>빈 집계를 읽어 늘 0/0 이 찍힌다</b>(실제로 그랬다).
      */
     public static synchronized void logBootReport() {
         if (reported) {
