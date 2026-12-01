@@ -1,4 +1,4 @@
-# DonglelandCore
+# 타이쿤 코어
 
 모드로더 없이 **Minecraft: Java Edition 26.1.x**(비난독화) 위에서 동작하는 클라이언트 전용 모드.
 `-javaagent` + ASM 바이트코드 주입 방식으로, 대상 메서드에 `Hooks.xxx()` 정적 호출 한 줄만 삽입하고
@@ -15,7 +15,7 @@
 ./gradlew build
 ```
 
-산출물: `build/libs/dongleland-core.jar` (ASM은 `kr.dongleland.core.shadow.asm`로 relocate).
+산출물: `build/libs/tycoon-client.jar` (ASM은 `kr.tycoon.client.shadow.asm`로 relocate).
 
 - `./gradlew downloadMinecraft` — Mojang 매니페스트에서 `client-26.1.jar` + 버전 json 다운로드(sha1 검증, 증분). 버전 변경: `-PmcVersion=26.1.2`.
 - `./gradlew test` — CalcEngine, ASM 삽입 정합성(CheckClassAdapter), Config 라운드트립 등 단위 테스트.
@@ -29,9 +29,9 @@
 ```
 
 `downloadRuntime`(라이브러리·네이티브·에셋을 os/arch 규칙에 맞게 다운로드) 후, 바닐라 클라이언트를
-`-javaagent:build/libs/dongleland-core.jar` 로 오프라인 기동한다. 로그는 `run/dongleland-core.log`(게임 로그와 분리).
+`-javaagent:build/libs/tycoon-client.jar` 로 오프라인 기동한다. 로그는 `run/tycoon-client.log`(게임 로그와 분리).
 
-실제 배포 시에는 런처가 게임 실행 커맨드에 `-javaagent:...dongleland-core.jar` 한 줄을 붙이면 된다.
+실제 배포 시에는 런처가 게임 실행 커맨드에 `-javaagent:...tycoon-client.jar` 한 줄을 붙이면 된다.
 
 ## 조작 (기본 키)
 
@@ -59,7 +59,7 @@
 ## 구조
 
 ```
-kr.dongleland.core
+kr.tycoon.client
  ├─ agent/ (AgentMain premain, CoreTransformer ASM)
  ├─ Hooks           정적 진입점 전집합 (전 메서드 try-catch, 실패 시 바닐라)
  ├─ Config, CoreLog

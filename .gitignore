@@ -1,4 +1,8 @@
+# ★ minecraft/ 는 Mojang 저작물(client-26.1.jar 38MB, 훅 검증용 참조 사본).
+#   공개 저장소에 올리면 저작권 침해 — 절대 해제하지 말 것.
 minecraft/
 build/
 .gradle/
 run/
+# runDev 로그 (계정명·UUID 가 남을 수 있음)
+logs/

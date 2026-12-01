@@ -1,12 +1,60 @@
-# HOOKS.md — 훅 대상 시그니처 대장 (Minecraft 26.1)
+# HOOKS.md — 훅 대상 시그니처 대장 (Minecraft 26.1 · 26.2)
 
 > 이 문서가 이후 모든 ASM 작업과 버전 업데이트 검증의 **유일한 기준**이다.
-> 명세서(SPEC §5)의 클래스명은 1.21 시절 추정이므로, 26.1 실물과 다르면 **본 문서가 우선**한다.
+> 명세서(SPEC §5)의 클래스명은 1.21 시절 추정이므로, 실물과 다르면 **본 문서가 우선**한다.
 >
-> - 조사 대상: `minecraft/client-26.1.jar` (sha1 `191771837687b766537a8c4607cb6fad79c533a1`)
+> - 조사 대상: `minecraft/client-26.1.jar` (sha1 `191771837687b766537a8c4607cb6fad79c533a1`),
+>   `minecraft/client-26.2.jar` (2026-08-11 추가 대조)
 > - 도구: JDK 25 `javap -s -p` / `-c`
-> - 조사일: 2026-07-11
+> - 조사일: 2026-07-11 (26.1) / 2026-08-11 (26.2)
 > - 비난독화 확인: 클래스/메서드명이 모장 공식명 그대로 노출됨
+
+## 26.3 대응 요약 (2026-11-06) — 코어 jar 한 벌로 **26.1·26.2·26.3**
+
+| 무엇이 | 26.2 까지 | 26.3 | 대응 |
+|---|---|---|---|
+| H10 | `GameRenderer.render(DeltaTracker,Z)` | `render()` | `hasMethod` 로 시그니처 선택 |
+| H20 | `ClientClockManager.getTotalTicks(Holder)J` | `ClientClockManager$ClientClockInstance.totalTicks()J` | 화이트리스트에 둘 다, 없는 쪽은 건너뜀 |
+| H31 | `extractHover(...IIFII)` | `extractHover(...IIFIII)` | 시그니처 선택 |
+| H33 | `<init>(AdvancementTab,Minecraft,AdvancementNode,DisplayInfo)` 슬롯4 | `<init>(Minecraft,AdvancementNode,DisplayInfo)` 슬롯3 | 시그니처·슬롯 선택 |
+| 발전과제 글자 | `DisplayInfo.getTitle/getDescription` | record `title/description` | `McCompat` |
+| 키 종류 | `Type.KEYSYM`·`SCANCODE` | `Type.KEYBOARD` | `McCompat.keyboardType()` |
+| 책 배경 | `blit(RenderPipeline,...)` | `RenderPipeline` 이 `com.mojang.renderpearl` 로 이사 | 공통 `blit(Identifier,...)` |
+
+⚠ `RenderPipeline` 이사는 **소스 호환이라 컴파일은 통과하고 실행 때만 깨진다.** `VersionDriftTest.everyGameReferenceLinks` 가 이런 경우를 잡는다.
+
+26.4 스냅샷(snapshot-7 기준)은 미지원: `Hud.extractRenderState`(H3)·`AdvancementsScreen.extractRenderState`(H32) 인자가 줄었고 `SoundEvents.NOTE_BLOCK_BELL` 타입이 바뀌었다. 정식 출시 후 `-PmcVersions` 에 넣고 같은 절차로 대응한다.
+
+## 26.2 대응 요약 — 코어 jar 는 **한 벌로 26.1·26.2 둘 다** 탄다
+
+훅 23개를 26.2 실물 jar 로 전수 대조한 결과 **틀어진 것은 HUD 훅 2개(H3·H16)뿐**이다.
+
+| 무엇이 | 26.1 | 26.2 | 대응 |
+|---|---|---|---|
+| HUD 그리기 | `gui/Gui.extractRenderState` · `extractEffects` | **`gui/Hud`** 로 분리 (시그니처 동일) | `CoreTransformer` 화이트리스트에 `Hud` 추가. 두 클래스 다 받아 두고, 그 버전에서 HUD 를 안 그리는 쪽은 `hasMethod` 로 걸러 손대지 않는다(안 그러면 부팅 리포트에 거짓 MISSING 이 뜬다) |
+| 나머지 21훅 | — | 그대로 | 없음 |
+| H25~H36 (2026-10-15 추가: 어둠·인챈트색·체력·토큰 갱신·발전과제) | — | 그대로 | 없음 — `VersionDriftTest` 로 두 jar 확인, `-PmcVersion=26.2 compileJava` 통과 |
+
+훅 밖에서 **이사한 게임 API 4종**은 `kr.tycoon.client.McCompat` 한 곳에서만 리플렉션으로 흡수한다.
+여기 말고 다른 곳에서는 게임 API 를 리플렉션으로 만지지 않는다.
+
+| 26.1 | 26.2 |
+|---|---|
+| `Minecraft.screen` (필드) | `Gui.screen()` |
+| `Minecraft.setScreen(Screen)` | `Gui.setScreen(Screen)` |
+| `Options.hideGui` (필드) | `Gui.hud.isHidden()` / `toggle()` |
+| `GameRenderer.getMainCamera()` | `GameRenderer.mainCamera()` |
+
+`ChatFormatting.getColor()` 는 26.2 에서 사라졌다 — 양 버전에 다 있는
+`TextColor.fromLegacyFormat(fmt).getValue()` 로 바꿨으므로 shim 대상이 아니다.
+
+### 다음 버전(26.3 …) 대응 절차
+
+1. `build.gradle.kts` 의 `supportedVersions` 에 버전을 추가한다 → `./gradlew downloadMinecraft` 가 실물 jar 를 받는다.
+2. `./gradlew test` — `VersionDriftTest` 가 모든 훅 × 모든 버전을 훑어 **시그니처가 바뀐 훅을 이름으로** 알려준다.
+3. `./gradlew -PmcVersion=26.3 compileJava` — 훅 밖에서 이사한 게임 API 를 **컴파일러가** 전부 뱉는다.
+   이 둘이 초록이면 jar 하나로 그 버전까지 커버된다. 이사한 API 는 `McCompat` 에만 추가한다.
+4. 이 문서 갱신 → 코드. 순서는 항상 이쪽이다.
 
 ---
 
@@ -16,7 +64,7 @@
 |---|---|---|---|---|---|---|
 | H1 | `net/minecraft/client/KeyboardHandler` | `keyPress` | `(JILnet/minecraft/client/input/KeyEvent;)V` | HEAD | 가로채기(boolean) | ✅ 확정 |
 | H2 | `net/minecraft/client/Minecraft` | `tick` | `()V` | TAIL | 관찰 | ✅ 확정 |
-| H3 | `net/minecraft/client/gui/Gui` | `extractRenderState` | `(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V` | TAIL | 관찰(그리기) | ✅ 확정 (재타겟) |
+| H3 | `net/minecraft/client/gui/Gui` (26.2: `gui/Hud`) | `extractRenderState` | `(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V` | TAIL | 관찰(그리기) | ✅ 확정 (재타겟) |
 | H4 | `net/minecraft/client/Camera` | `calculateFov` | `(F)F` | RETURN 수정 | 값 수정 | ✅ 확정 (이동) |
 | H5 | `net/minecraft/client/Camera` | `setRotation` / `getMaxZoom` | `(FF)V` / `(F)F` | HEAD arg-rewrite | 인자 대체 | ✅ 확정 |
 | H6 | `net/minecraft/client/MouseHandler` | `turnPlayer` | `(D)V` | HEAD + self | 가로채기(boolean) | ✅ 확정 |
@@ -28,12 +76,25 @@
 | H12 | `net/minecraft/client/renderer/LightmapRenderStateExtractor` | `extract` | `(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V` | TAIL | 관찰(상태 수정) | ✅ 확정 (밝기 조절) |
 | H13 | `net/minecraft/client/sounds/SoundEngine` | `calculateVolume` (private) | `(Lnet/minecraft/client/resources/sounds/SoundInstance;)F` | RETURN 수정 (+SoundInstance) | 값 수정 | ✅ 확정 (낚시 소리 조절) |
 | H15 | `net/minecraft/client/sounds/SoundEngine` | `play` | `(Lnet/minecraft/client/resources/sounds/SoundInstance;)Lnet/minecraft/client/sounds/SoundEngine$PlayResult;` | ARG 재작성 | 인자 변조 | ✅ 확정 |
-| H16 | `net/minecraft/client/gui/Gui` | `extractEffects` (private) | `(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V` | HEAD | 가로채기(boolean) | ✅ 확정 (바닐라 물약 표시 억제) |
+| H16 | `net/minecraft/client/gui/Gui` (26.2: `gui/Hud`) | `extractEffects` (private) | `(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V` | HEAD | 가로채기(boolean) | ✅ 확정 (바닐라 물약 표시 억제) |
 | H17 | `net/minecraft/client/gui/components/ChatComponent` | `getWidth` / `getHeight` / `getScale` (전부 private) | `()I` / `()I` / `()D` | RETURN 수정 | 값 수정 | ✅ 확정 (채팅창 크기) |
 | H18 | `net/minecraft/client/gui/components/ChatComponent` | `addMessage` (private) | H11과 동일 | HEAD ARG 재작성 (슬롯1) | 인자 변조 | ✅ 확정 (타임스탬프) |
 | H19 | `net/minecraft/client/renderer/GameRenderer` | `extract` | `(Lnet/minecraft/client/DeltaTracker;Z)V` | HEAD + TAIL | 구간 표시(소비 안 함) | ✅ 확정 (사용자 지정 시간) |
 | H20 | `net/minecraft/client/ClientClockManager` | `getTotalTicks` | `(Lnet/minecraft/core/Holder;)J` | RETURN 수정 | 값 수정 | ✅ 확정 (시간 구간 중에만) |
 | H23 | `net/minecraft/client/renderer/LevelRenderer` | `submitEntities` (private) | `(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/state/level/LevelRenderState;Lnet/minecraft/client/renderer/SubmitNodeCollector;)V` | TAIL | 관찰(PoseStack+수집기 전달) | ✅ 확정 (아이템 광선) |
+| H25 | `net/minecraft/client/renderer/fog/environment/MobEffectFogEnvironment` | `isApplicable` | `(Lnet/minecraft/world/level/material/FogType;Lnet/minecraft/world/entity/Entity;)Z` | RETURN 수정 (+self) | 값 수정 | ✅ 확정 (어둠 효과 제거: Darkness 안개만 false. 맥동은 H12 에서 `darknessEffectScale=0`) |
+| H26 | `net/minecraft/world/item/enchantment/Enchantment` | `getFullname` (static) | `(Lnet/minecraft/core/Holder;I)Lnet/minecraft/network/chat/Component;` | RETURN 수정 (+Holder, int) | 값 수정 | ✅ 확정 (인챈트 만렙 색상) |
+| H27 | `net/minecraft/client/renderer/entity/EntityRenderer` | `extractRenderState` | `(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;F)V` | TAIL | 관찰(상태 수정: 빈 `scoreText` 줄에 체력) | ✅ 확정 (남은 체력 표시. 서브클래스는 scoreText 를 다시 쓰지 않음) |
+| H30 | `net/minecraft/client/gui/screens/advancements/AdvancementWidget` | `setProgress` | `(Lnet/minecraft/advancements/AdvancementProgress;)V` | HEAD + self | 관찰(소비 안 함) | ✅ 확정 (발전과제 자세히: private 진행도 받아 두기) |
+| H31 | `net/minecraft/client/gui/screens/advancements/AdvancementWidget` | `extractHover` | `(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIFII)V` | TAIL + self | 관찰 | ✅ 확정 (이번 프레임 호버 위젯 표시) |
+| H32 | `net/minecraft/client/gui/screens/advancements/AdvancementsScreen` | `extractRenderState` | `(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V` | TAIL | 관찰(툴팁 예약) | ✅ 확정 (호버 위젯에 "조건 n/m · 클릭해서 자세히" 한 줄) |
+| H33 | `net/minecraft/client/gui/screens/advancements/AdvancementWidget` | `<init>` | `(Lnet/minecraft/client/gui/screens/advancements/AdvancementTab;Lnet/minecraft/client/Minecraft;Lnet/minecraft/advancements/AdvancementNode;Lnet/minecraft/advancements/DisplayInfo;)V` | TAIL (+self, DisplayInfo) | 관찰 | ✅ 확정 (제목·설명 받아 두기) |
+| H34 | `net/minecraft/client/gui/screens/advancements/AdvancementsScreen` | `mouseClicked` | `(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z` | RETURN (+event) | 관찰(값 그대로) | ✅ 확정 (누른 자리 기억) |
+| H35 | `net/minecraft/client/gui/screens/advancements/AdvancementsScreen` | `mouseReleased` | `(Lnet/minecraft/client/input/MouseButtonEvent;)Z` | RETURN (+event) | 값 수정 | ✅ 확정 (제자리 클릭이면 자세히 보기 화면 열고 true) |
+| H36 | `net/minecraft/client/gui/screens/advancements/AdvancementsScreen` | `<init>` | `(Lnet/minecraft/client/multiplayer/ClientAdvancements;Lnet/minecraft/client/gui/screens/Screen;)V` | TAIL (+self, 연 화면) | 관찰 | ✅ 확정 (자세히 보기에서 돌아갈 때 **새** 화면을 같은 부모로 연다. 같은 객체 재사용 금지 — 26.x `Screen.init(w,h)` 는 두 번째부터 `init()` 을 건너뛰어 `removed()` 가 뗀 발전과제 리스너가 다시 안 붙고, 탭이 안 눌린다) |
+| H37 | `net/minecraft/client/model/HumanoidModel` | `setupAnim` | `(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V` | TAIL (+self) | 값 수정(뼈대 회전) | ✅ 확정 (이모트: `AvatarRenderState` 일 때만 이모트 중인 플레이어 뼈대를 덮어씀. `PlayerModel.setupAnim` 은 보이기 설정 후 마지막에 super 를 부르고 갑옷도 `HumanoidModel` 이라 한 곳으로 몸·갑옷이 같이 따라감 — 26.1 javap. 26.1~26.3 시그니처 동일) |
+| H28 | `net/minecraft/client/multiplayer/AccountProfileKeyPairManager` | `fetchProfileKeyPair` (private) | `(Lcom/mojang/authlib/minecraft/UserApiService;)Lnet/minecraft/world/entity/player/ProfileKeyPair;` | HEAD ARG 재작성 | 인자 대체 | ✅ 확정 (장시간 실행 시 갱신된 토큰으로 키 재발급) |
+| H29 | `net/minecraft/client/User` | `getAccessToken` | `()Ljava/lang/String;` | RETURN 수정 | 값 수정 | ✅ 확정 (서버 접속 인증에 갱신된 토큰) |
 
 가로채기형 훅(H1 H6 H7 H9 H16) 공통 규약: `Hooks.xxx(...)` 가 **true 반환 = 이벤트 소비 → 원본 메서드 즉시 RETURN**, false = 바닐라 계속. 관찰형(H2 H3 H10 H11)은 반환값 없이 호출만.
 
@@ -192,7 +253,7 @@ SubmitNodeCollector(슬롯3)를 받아 같은 수집기로 우리 빔을 제출�
 `BrightnessController` 가 gamma 도 함께 올리고 끌 때 되돌린다. gamma 는 바닐라가 [0,1]로 제한하므로
 셰이더 상태의 밝기 폭은 라이트맵 경로보다 좁다.
 
-미검증 부분(인게임 재현 필요): 토글 시 `dongleland-core.log` 의
+미검증 부분(인게임 재현 필요): 토글 시 `tycoon-client.log` 의
 `brightness toggle: active=… shaderPack=… iris=…` 한 줄로 어느 경로였는지 확정할 수 있다.
 
 **H13 (낚시 소리, RETURN 수정 + 인자 전달).** 인젝터 `injectReturnTransformWithArg`: 반환값 top-of-stack 위로 인자 1개(SoundInstance 슬롯1)를 로드해 훅 `(T, extra)T` 로 교체. 분기 없음 → 프레임 문제 없음. 로직은 `features/fishing/FishingController` 위임.
@@ -220,7 +281,9 @@ SubmitNodeCollector(슬롯3)를 받아 같은 수집기로 우리 빔을 제출�
 
 빌드 단계에서도 실물 jar 로 검사한다(게임을 켜기 전에 깨진다):
 `CoreTransformerTest` · `SoundEngineInjectionTest` · `GuiInjectionTest` · `ChatInjectionTest` ·
-`SkyInjectionTest` · `LevelRendererInjectionTest`.
+`SkyInjectionTest` · `LevelRendererInjectionTest` — 이들은 26.1 한 버전을 깊게 본다.
+`VersionDriftTest` 는 반대로 **모든 훅 × `minecraft/` 에 있는 모든 버전 jar** 를 얕게 훑어
+버전이 올라갔을 때 빠지는 훅을 잡는다(빠진 훅 이름을 그대로 보여준다).
 
 ### 로더별
 
@@ -235,7 +298,7 @@ SubmitNodeCollector(슬롯3)를 받아 같은 수집기로 우리 빔을 제출�
 
 ### 스모크 체크리스트 (인게임)
 
-- [ ] 전 위젯 동시 활성 30분 — 메모리 증가·프레임 저하 확인 (`-Ddongleland.profile=true` 로 훅별 시간)
+- [ ] 전 위젯 동시 활성 30분 — 메모리 증가·프레임 저하 확인 (`-Dtycoon.profile=true` 로 훅별 시간)
 - [ ] 아이템 200개 드롭 — 개수 상한 동작, 프레임 저하 제한적
 - [ ] 셰이더팩 on/off — 광선·시간·밝기
 - [ ] 차원 이동(오버월드↔네더↔엔드) 직후 광선·시간
@@ -282,7 +345,7 @@ CoreTransformer는 각 훅의 (메서드, 디스크립터) 매칭 여부를 확�
 
 ## Fabric 런처 통합 (검증 완료)
 
-동글랜드 런처는 Fabric 프로필로 게임을 띄운다. 코어 모드는 **`-javaagent` 로만** 붙이고
+타이쿤 클라이언트는 Fabric 프로필로 게임을 띄운다. 코어 모드는 **`-javaagent` 로만** 붙이고
 **mods/·fabric.mod.json 을 쓰지 않는다** (모드 목록 미노출 = 서버 미허용 모드 검사 통과).
 
 Knot 클래스로더가 시스템 클래스패스의 우리 클래스를 게임에 노출하지 않는 문제는,
@@ -294,7 +357,7 @@ Knot 클래스로더가 시스템 클래스패스의 우리 클래스를 게임�
 `-Dfabric.debug.disableClassPathIsolation=true`(→app 로더 위임으로 loader constraint LinkageError).
 바닐라(runDev)에선 KnotExposure 가 no-op.
 
-상세: 런처 저장소의 `DONGLELANDCORE_INTEGRATION.md`.
+상세: 런처 저장소의 `CORE_INTEGRATION.md`.
 
 
 ---

@@ -8,11 +8,17 @@ plugins {
     id("com.gradleup.shadow") version "9.5.1"
 }
 
-group = "kr.dongleland"
+group = "kr.tycoon"
 version = "0.2.0"
 
-// 대상 Minecraft 버전. 서버가 26.1.x 패치를 올리면 `-PmcVersion=26.1.2` 로 덮어쓴다.
+// 컴파일 대상 Minecraft 버전. 서버가 26.1.x 패치를 올리면 `-PmcVersion=26.1.2` 로 덮어쓴다.
 val mcVersion: String = (findProperty("mcVersion") as String?) ?: "26.1"
+
+// 이 jar 하나가 지원해야 하는 버전들. 컴파일은 mcVersion 하나로 하지만, 주입 테스트는
+// 여기 적힌 버전을 전부 실물 jar 로 검증한다 — 그래야 버전이 갈리는 훅(예: Gui→Hud)이
+// 게임을 켜기 전에 잡힌다. 새 버전을 지원하려면 여기에 추가하는 것이 시작점이다.
+val supportedVersions: List<String> =
+    ((findProperty("mcVersions") as String?) ?: "26.1,26.2,26.3").split(",").map { it.trim() }
 
 val minecraftDir = layout.projectDirectory.dir("minecraft")
 val minecraftClientJar = minecraftDir.file("client-$mcVersion.jar").asFile
@@ -59,24 +65,24 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-    // Config 는 dongleland.dir → ./run 순으로 파일을 찾는다. 지정하지 않으면 테스트가 개발용
+    // Config 는 tycoon.dir → ./run 순으로 파일을 찾는다. 지정하지 않으면 테스트가 개발용
     // run/mod_config.json(실제로 게임에 쓰는 설정)을 읽고, 마이그레이션이 걸리면 덮어쓴다.
-    systemProperty("dongleland.dir", layout.buildDirectory.dir("test-config").get().asFile.absolutePath)
+    systemProperty("tycoon.dir", layout.buildDirectory.dir("test-config").get().asFile.absolutePath)
 }
 
 tasks.jar {
     manifest {
-        attributes("Premain-Class" to "kr.dongleland.core.agent.AgentMain")
+        attributes("Premain-Class" to "kr.tycoon.client.agent.AgentMain")
     }
 }
 
 // -javaagent 로 붙일 최종 산출물. ASM 을 relocate 해 게임 라이브러리와의 클래스 충돌을 막는다.
 tasks.shadowJar {
-    archiveFileName.set("dongleland-core.jar")
+    archiveFileName.set("tycoon-client.jar")
     manifest {
-        attributes("Premain-Class" to "kr.dongleland.core.agent.AgentMain")
+        attributes("Premain-Class" to "kr.tycoon.client.agent.AgentMain")
     }
-    relocate("org.objectweb.asm", "kr.dongleland.core.shadow.asm")
+    relocate("org.objectweb.asm", "kr.tycoon.client.shadow.asm")
 }
 
 tasks.build {
@@ -90,7 +96,7 @@ tasks.build {
 // `-javaagent` 로 붙인다. 그래서 멀티플레이에서 확인하려면 "빌드 → 이 파일 교체"가 전부다.
 // 런처의 갱신 판정은 크기와 수정시각을 함께 보므로(같은 크기 리빌드 대응) mtime 도 옮긴다.
 // ---------------------------------------------------------------------------
-val launcherBundle = layout.projectDirectory.file("../dongleland_launcher_v3/proj/dongleland-core.jar")
+val launcherBundle = layout.projectDirectory.file("../launcher/tycoon-client.jar")
 
 tasks.register<Copy>("installToLauncher") {
     group = "distribution"
@@ -110,12 +116,25 @@ tasks.register<Copy>("installToLauncher") {
 // ---------------------------------------------------------------------------
 val downloadMinecraft by tasks.registering {
     group = "minecraft"
-    description = "Downloads the Minecraft $mcVersion client jar and version json from Mojang (sha1 verified)."
-    inputs.property("mcVersion", mcVersion)
-    outputs.files(minecraftClientJar, minecraftVersionJson)
-    outputs.upToDateWhen { minecraftClientJar.exists() && minecraftVersionJson.exists() }
+    description = "Downloads the client jar + version json for every supported version (sha1 verified)."
+    // 컴파일 대상은 mcVersion 하나지만, 테스트가 supportedVersions 전부를 실물로 검증하므로
+    // 다 받아 둔다. sha1 이 맞으면 건너뛰므로 두 번째 실행부터는 공짜다.
+    val wanted = (supportedVersions + mcVersion).distinct()
+    inputs.property("mcVersions", wanted)
+    outputs.files(wanted.flatMap {
+        listOf(minecraftDir.file("client-$it.jar").asFile, minecraftDir.file("version-$it.json").asFile)
+    })
+    outputs.upToDateWhen {
+        wanted.all {
+            minecraftDir.file("client-$it.jar").asFile.exists()
+                && minecraftDir.file("version-$it.json").asFile.exists()
+        }
+    }
     doLast {
-        downloadMinecraftArtifacts(mcVersion, minecraftClientJar, minecraftVersionJson)
+        for (v in wanted) {
+            downloadMinecraftArtifacts(v, minecraftDir.file("client-$v.jar").asFile,
+                minecraftDir.file("version-$v.json").asFile)
+        }
     }
 }
 
@@ -339,7 +358,7 @@ val downloadRuntime by tasks.registering {
 
 tasks.register<JavaExec>("runDev") {
     group = "minecraft"
-    description = "Launches vanilla $mcVersion with the DonglelandCore agent attached (dev)."
+    description = "Launches vanilla $mcVersion with the Tycoon Client agent attached (dev)."
     dependsOn(tasks.shadowJar, downloadRuntime)
     workingDir = layout.projectDirectory.asFile
     javaLauncher.set(javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) })
@@ -367,11 +386,11 @@ tasks.register<JavaExec>("runDev") {
         } else {
             logger.lifecycle("[runDev] -Pnoagent: 코어 에이전트 없이 순수 바닐라로 실행합니다.")
         }
-        // -Pprofile 이면 훅별 소요시간을 5초마다 dongleland-core.log 에 남긴다.
+        // -Pprofile 이면 훅별 소요시간을 5초마다 tycoon-client.log 에 남긴다.
         //   ./gradlew runDev -Pprofile
         if (project.hasProperty("profile")) {
-            jvmArgs("-Ddongleland.profile=true")
-            logger.lifecycle("[runDev] -Pprofile: 훅 프로파일러 켜짐 (run/dongleland-core.log 확인)")
+            jvmArgs("-Dtycoon.profile=true")
+            logger.lifecycle("[runDev] -Pprofile: 훅 프로파일러 켜짐 (run/tycoon-client.log 확인)")
         }
         jvmArgs(
             "-Djava.library.path=${minecraftNativesDir.absolutePath}",

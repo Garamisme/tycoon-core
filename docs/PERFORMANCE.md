@@ -5,7 +5,7 @@
 > 추측한 최적화는 여기 적지 않는다.
 >
 > - 최초 작성: 2026-07-29 (프레임 스톨 사고 해결 직후)
-> - 측정 도구: `kr.dongleland.core.HookProfiler`
+> - 측정 도구: `kr.tycoon.client.HookProfiler`
 > - 대상: Minecraft 26.1 / JDK 25 / Windows
 
 ---
@@ -83,7 +83,7 @@ H14.particle[n=216 avg=    0us max=      1us]   ← 무죄
 ```bash
 ./gradlew runDev -Pprofile          # 훅별 n / avg / max 를 5초마다 로그
 ```
-- 결과는 `run/dongleland-core.log` 의 `profile(5s):` 줄.
+- 결과는 `run/tycoon-client.log` 의 `profile(5s):` 줄.
 - **프레임 스톨은 avg 가 아니라 `max` 로 잡는다.** 평균이 낮아도 max 가 ms 단위면 범인이다.
 - 기본은 꺼짐. `HookProfiler.ON` 이 `static final` 이라 꺼져 있으면 JIT 가 호출을 지운다
   → **상시 오버헤드 0**. 계측 코드를 남겨둬도 안전하다.
