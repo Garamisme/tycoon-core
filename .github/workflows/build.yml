@@ -1,0 +1,25 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  gradle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+      # Mojang client jar 는 저장소에 없다(저작권) — downloadMinecraft 가 sha1 검증하며 받는다.
+      # 캐시해서 매번 받지 않게 한다. 캐시는 비공개 Actions 캐시에만 남는다.
+      - uses: actions/cache@v4
+        with:
+          path: minecraft
+          key: minecraft-${{ hashFiles('build.gradle.kts') }}
+      - run: chmod +x gradlew
+      - run: ./gradlew build --no-daemon
