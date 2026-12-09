@@ -131,12 +131,12 @@ public enum InfoElement {
     }
 
     /** 이 요소의 설정(표시 여부·배치). */
-    public Config.Hud.Elem cfg() {
+    public HudConfig.Elem cfg() {
         return cfg(Config.get().hud);
     }
 
-    /** 주어진 Hud 설정 뭉치에서 이 요소의 항목. {@code new Config.Hud()} 를 넘기면 기본값. */
-    public Config.Hud.Elem cfg(Config.Hud h) {
+    /** 주어진 Hud 설정 뭉치에서 이 요소의 항목. {@code new HudConfig()} 를 넘기면 기본값. */
+    public HudConfig.Elem cfg(HudConfig h) {
         return switch (this) {
             case FPS -> h.fps;
             case CLOCK -> h.clock;
@@ -213,7 +213,7 @@ public enum InfoElement {
 
     /** 값은 H2에서 표본화한 것을 읽기만 한다(수평 성분·이동평균은 SpeedTracker 책임). */
     private static List<HudRow> speedRows() {
-        Config.Hud.Speed c = Config.get().hud.speed;
+        HudConfig.Speed c = Config.get().hud.speed;
         double v = SpeedTracker.blocksPerSecond();
         if (c.unit == 1) {
             v *= 3.6;   // 1블록 = 1m → km/h

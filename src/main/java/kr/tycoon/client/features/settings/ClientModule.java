@@ -12,7 +12,7 @@ import kr.tycoon.client.Config;
  * 값 객체다(config 접근은 람다). 모달 화면은 {@link #opts()} 만 보고 설정 UI를 만든다 —
  * 모듈 쪽에는 UI 코드가 없다.
  */
-final class ClientModule {
+public final class ClientModule {
 
     final String id;
     final String name;
@@ -29,42 +29,42 @@ final class ClientModule {
     private Supplier<String> actionLabel;
     private Runnable action;
 
-    ClientModule(String id, String name, String desc, String category) {
+    public ClientModule(String id, String name, String desc, String category) {
         this.id = id;
         this.name = name;
         this.desc = desc;
         this.category = category;
     }
 
-    ClientModule key(Function<Config, String> keyRead) {
+    public ClientModule key(Function<Config, String> keyRead) {
         this.keyRead = keyRead;
         return this;
     }
 
-    ClientModule toggle(Predicate<Config> enabled, BiConsumer<Config, Boolean> setEnabled) {
+    public ClientModule toggle(Predicate<Config> enabled, BiConsumer<Config, Boolean> setEnabled) {
         this.enabled = enabled;
         this.setEnabled = setEnabled;
         return this;
     }
 
-    ClientModule quick(Predicate<Config> inQuick, BiConsumer<Config, Boolean> setInQuick) {
+    public ClientModule quick(Predicate<Config> inQuick, BiConsumer<Config, Boolean> setInQuick) {
         this.inQuick = inQuick;
         this.setInQuick = setInQuick;
         return this;
     }
 
-    ClientModule opts(Supplier<List<Opt>> schema) {
+    public ClientModule opts(Supplier<List<Opt>> schema) {
         this.schema = schema;
         return this;
     }
 
     /** 켜질 때 1회 실행(HUD 자동 배치 등). */
-    ClientModule onEnable(Runnable onEnable) {
+    public ClientModule onEnable(Runnable onEnable) {
         this.onEnable = onEnable;
         return this;
     }
 
-    ClientModule action(Supplier<String> label, Runnable action) {
+    public ClientModule action(Supplier<String> label, Runnable action) {
         this.actionLabel = label;
         this.action = action;
         return this;

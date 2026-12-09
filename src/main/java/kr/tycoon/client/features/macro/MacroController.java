@@ -35,7 +35,7 @@ public final class MacroController {
     private MacroController() {
     }
 
-    public static List<Config.Macro.Entry> list() {
+    public static List<MacroConfig.Entry> list() {
         return Config.get().macro.list;
     }
 
@@ -47,7 +47,7 @@ public final class MacroController {
         if (event == null) {
             return false;
         }
-        for (Config.Macro.Entry e : list()) {
+        for (MacroConfig.Entry e : list()) {
             if (matches(e, event)) {
                 run(e);
                 return true;
@@ -63,7 +63,7 @@ public final class MacroController {
      * 안 나가고, 조합 없이 지정했으면 Ctrl 을 누른 채로는 안 나간다. 그래야 같은 키에 여러
      * 단축어를 조합만 바꿔 걸 수 있다. (CapsLock·NumLock 은 {@code KeyMods} 가 걸러낸다.)
      */
-    private static boolean matches(Config.Macro.Entry e, KeyEvent event) {
+    private static boolean matches(MacroConfig.Entry e, KeyEvent event) {
         InputConstants.Key k = parse(e.key);
         return k != null
             && k.getType() == McCompat.keyboardType()
@@ -84,7 +84,7 @@ public final class MacroController {
         }
     }
 
-    public static boolean run(Config.Macro.Entry e) {
+    public static boolean run(MacroConfig.Entry e) {
         return e != null && send(e.text);
     }
 

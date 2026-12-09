@@ -3,7 +3,8 @@ package kr.tycoon.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.lang.reflect.Field;
-import kr.tycoon.client.features.camera.GridlinesHud;
+import kr.tycoon.client.features.Feature;
+import kr.tycoon.client.features.Features;
 import kr.tycoon.client.features.camera.PhotoModeController;
 import kr.tycoon.client.features.camera.ZoomController;
 import kr.tycoon.client.features.account.TokenRefresher;
@@ -12,14 +13,12 @@ import kr.tycoon.client.features.chat.ChatController;
 import kr.tycoon.client.features.quickmenu.QuickMenuScreen;
 import kr.tycoon.client.features.control.ElytraSwap;
 import kr.tycoon.client.features.emote.EmoteController;
-import kr.tycoon.client.features.emote.EmoteNet;
 import kr.tycoon.client.features.emote.EmoteWheelScreen;
 import kr.tycoon.client.features.control.ToggleSprintController;
 import kr.tycoon.client.features.fishing.FishingController;
 import kr.tycoon.client.features.hud.CpsCounter;
 import kr.tycoon.client.features.macro.MacroController;
 import kr.tycoon.client.features.hud.InfoElement;
-import kr.tycoon.client.features.hud.Widgets;
 import kr.tycoon.client.features.settings.ModuleSettingsScreen;
 import kr.tycoon.client.features.visual.BrightnessController;
 import kr.tycoon.client.features.visual.FontScaleController;
@@ -484,30 +483,24 @@ public final class Hooks {
         }
     }
 
-    /** H2 — {@code Minecraft.tick} TAIL. 타이머 갱신 + 프리뷰 카메라 관전자 자동 해제 + 키바인딩 등록/감시. */
+    /** H2 — {@code Minecraft.tick} TAIL. 키바인딩 등록/감시 + 등록된 기능 틱({@link Features#ALL} 순서). */
     public static void onClientTick() {
         long t0 = HookProfiler.start();
         try {
             ClassPreloader.ensurePreloaded(); // 지연 로딩 레이스(jar 교체 시 ZipException) 방지 — 1회
-            TimerManager.update();
+            Minecraft mc = Minecraft.getInstance(); // Minecraft.tick 안이라 null 이 아니다
             long a = HookProfiler.start();
-            Widgets.tick();   // 위젯 표본(시스템·속도·아이템 개수) — 렌더에서 측정하지 않으려고
-            HookProfiler.end("H2.widgetTick", a);
-            PhotoModeController.tick();
-            Minecraft mc = Minecraft.getInstance();
-            if (mc != null) {
+            KeyBindings.tick(mc);
+            HookProfiler.end("H2.keyBinds", a);
+            Feature[] all = Features.ALL;
+            for (int i = 0; i < all.length; i++) {
                 a = HookProfiler.start();
-                KeyBindings.tick(mc);
-                HookProfiler.end("H2.keyBinds", a);
-                ToggleSprintController.tick(mc);
-                a = HookProfiler.start();
-                FishingController.tick(mc);   // 모듈이 꺼져 있으면 첫 줄에서 빠져나간다
-                HookProfiler.end("tick.fishing", a);
-                TokenRefresher.tick(mc);      // 1분에 한 번만 본다
-                a = HookProfiler.start();
-                EmoteController.tick(mc);     // 재생 중인 이모트가 없으면 첫 줄에서 빠져나간다
-                EmoteNet.tick(mc);            // 공유가 꺼져 있거나 같은 방이면 비교 몇 번으로 끝난다
-                HookProfiler.end("tick.emote", a);
+                try {
+                    all[i].tick(mc);
+                } catch (Throwable t) {
+                    CoreLog.error("tick failed: " + all[i].id(), t);
+                }
+                HookProfiler.end(Features.TICK_LABELS[i], a);
             }
         } catch (Throwable t) {
             CoreLog.error("onClientTick failed", t);
@@ -598,15 +591,20 @@ public final class Hooks {
         }
     }
 
-    /** H3 — {@code Gui.extractRenderState} TAIL. 화면 위젯 전부 + 포토 모드 구도선. */
+    /** H3 — {@code Gui.extractRenderState} TAIL. 등록된 기능 HUD({@link Features#ALL} 순서, 뒤가 위). */
     public static void onHudRender(GuiGraphicsExtractor graphics) {
         long t0 = HookProfiler.start();
         try {
-            // 위젯은 반드시 이 진입점 하나로만 그린다(개별 예외 격리는 Widgets 안에서).
-            Widgets.renderAll(graphics);
-            long a = HookProfiler.start();
-            GridlinesHud.render(graphics);
-            HookProfiler.end("H3.gridlines", a);
+            Feature[] all = Features.ALL;
+            for (int i = 0; i < all.length; i++) {
+                long a = HookProfiler.start();
+                try {
+                    all[i].hud(graphics);
+                } catch (Throwable t) {
+                    CoreLog.error("hud failed: " + all[i].id(), t);
+                }
+                HookProfiler.end(Features.HUD_LABELS[i], a);
+            }
         } catch (Throwable t) {
             CoreLog.error("onHudRender failed", t);
         } finally {

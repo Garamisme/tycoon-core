@@ -68,6 +68,24 @@ tasks.test {
     // Config 는 tycoon.dir → ./run 순으로 파일을 찾는다. 지정하지 않으면 테스트가 개발용
     // run/mod_config.json(실제로 게임에 쓰는 설정)을 읽고, 마이그레이션이 걸리면 덮어쓴다.
     systemProperty("tycoon.dir", layout.buildDirectory.dir("test-config").get().asFile.absolutePath)
+    filter { excludeTestsMatching("kr.tycoon.client.features.FeaturesTest") }
+}
+
+// Features.ALL 을 만들려면 기능 클래스가 검증을 통과해야 하고, 그때 화면 클래스 계층(CalcScreen →
+// Screen …)을 읽는다. 그래서 컴파일 클래스패스(client jar 포함)를 붙여 따로 돌린다. 일반 test 에
+// client jar 를 넣으면 '게임 클래스가 없는 환경'을 전제한 주입 테스트들이 깨진다.
+val featuresTest by tasks.registering(Test::class) {
+    group = "verification"
+    description = "Runs FeaturesTest with the Minecraft client jar on the classpath."
+    useJUnitPlatform()
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath + configurations.compileClasspath.get()
+    systemProperty("tycoon.dir", layout.buildDirectory.dir("test-config").get().asFile.absolutePath)
+    filter { includeTestsMatching("kr.tycoon.client.features.FeaturesTest") }
+}
+
+tasks.check {
+    dependsOn(featuresTest)
 }
 
 tasks.jar {
@@ -80,7 +98,8 @@ tasks.jar {
 tasks.shadowJar {
     archiveFileName.set("tycoon-client.jar")
     manifest {
-        attributes("Premain-Class" to "kr.tycoon.client.agent.AgentMain")
+        attributes("Premain-Class" to "kr.tycoon.client.agent.AgentMain",
+                   "Implementation-Version" to project.version) // 런처 core_update 가 번들↔원격 비교에 쓴다
     }
     relocate("org.objectweb.asm", "kr.tycoon.client.shadow.asm")
 }

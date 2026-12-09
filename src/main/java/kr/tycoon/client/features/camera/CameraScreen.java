@@ -55,7 +55,7 @@ public final class CameraScreen extends CoreScreen {
         String title = getTitle().getString();
         graphics.text(f, title, this.width / 2 - f.width(title) / 2, this.height / 2 - 88, 0xFFFFFFFF);
 
-        Config.Photo p = Config.get().photo;
+        PhotoConfig p = Config.get().photo;
         String state = "줌 FOV " + (int) p.zoomFov + " | 구도선 기본 " + (p.gridlinesDefault ? "on" : "off");
         int left = this.width / 2 - 100;
         graphics.text(f, state, left, this.height / 2 - 74, 0xFFAAAAAA);

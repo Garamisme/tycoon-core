@@ -1,6 +1,5 @@
 package kr.tycoon.client.features.hud;
 
-import kr.tycoon.client.Config;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** HUD 공통 배치·그리기 — 가장자리 여백·앵커·값 클램프·배경 판. 모든 위젯이 공유한다. */
@@ -87,7 +86,7 @@ public final class HudUtil {
     }
 
     /** 내용 상자 뒤에 깔리는 반투명 판. bgEnabled 가 꺼져 있으면 아무것도 안 그린다. */
-    public static void background(GuiGraphicsExtractor g, Config.Hud.Elem cfg, int x, int y, int w, int h) {
+    public static void background(GuiGraphicsExtractor g, HudConfig.Elem cfg, int x, int y, int w, int h) {
         if (!cfg.bgEnabled || cfg.bgOpacity <= 0.0) {
             return;
         }

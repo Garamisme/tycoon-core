@@ -15,7 +15,7 @@ import java.util.function.Supplier;
  * <p>내부 값은 전부 double 하나로 통일한다(토글=0/1, 순환=인덱스, 색=ARGB). 종류마다 필드를
  * 따로 두면 스키마 클래스가 종류 수만큼 불어나는데, 그리는 쪽은 어차피 kind 로 분기한다.
  */
-final class Opt {
+public final class Opt {
 
     enum Kind { TOGGLE, SLIDER, CYCLE, COLOR, ACTION }
 
@@ -62,7 +62,7 @@ final class Opt {
      * 이 항목을 언제 조작할 수 있는지. 예: 모듈 스위치를 켜기 전에는 세기 슬라이더를 못 만지게.
      * 끄는 대신 <b>보여는 주되 못 만지게</b> 한다 — 항목이 사라졌다 나타나면 목록이 튄다.
      */
-    Opt usableWhen(BooleanSupplier cond) {
+    public Opt usableWhen(BooleanSupplier cond) {
         this.usableWhen = cond;
         return this;
     }
@@ -71,34 +71,34 @@ final class Opt {
         return usableWhen == null || usableWhen.getAsBoolean();
     }
 
-    static Opt toggle(String label, BooleanSupplier get, Consumer<Boolean> set) {
+    public static Opt toggle(String label, BooleanSupplier get, Consumer<Boolean> set) {
         return new Opt(Kind.TOGGLE, label, () -> get.getAsBoolean() ? 1 : 0,
             v -> set.accept(v >= 0.5), 0, 1, 1, null, null, null);
     }
 
     /** 연속 슬라이더. valueText 로 단위 표기를 정한다(null 이면 소수 둘째 자리). */
-    static Opt slider(String label, double min, double max, double step,
+    public static Opt slider(String label, double min, double max, double step,
                       DoubleSupplier get, DoubleConsumer set, Supplier<String> valueText) {
         return new Opt(Kind.SLIDER, label, get, set, min, max, step, null, valueText, null);
     }
 
     /** 0~1 값을 % 로 보여주는 슬라이더(투명도·볼륨 등 가장 흔한 형태). */
-    static Opt percent(String label, DoubleSupplier get, DoubleConsumer set) {
+    public static Opt percent(String label, DoubleSupplier get, DoubleConsumer set) {
         return slider(label, 0.0, 1.0, 0.0, get, set,
             () -> Math.round(get.getAsDouble() * 100.0) + "%");
     }
 
-    static Opt cycle(String label, String[] choices, IntSupplier get, IntConsumer set) {
+    public static Opt cycle(String label, String[] choices, IntSupplier get, IntConsumer set) {
         return new Opt(Kind.CYCLE, label, () -> get.getAsInt(), v -> set.accept((int) Math.round(v)),
             0, choices.length - 1, 1, choices, null, null);
     }
 
-    static Opt color(String label, IntSupplier get, IntConsumer set) {
+    public static Opt color(String label, IntSupplier get, IntConsumer set) {
         return new Opt(Kind.COLOR, label, () -> get.getAsInt() & 0xFFFFFFFFL,
             v -> set.accept((int) (long) v), 0, 0, 0, null, null, null);
     }
 
-    static Opt action(String label, Runnable action) {
+    public static Opt action(String label, Runnable action) {
         return new Opt(Kind.ACTION, label, null, null, 0, 0, 0, null, null, action);
     }
 

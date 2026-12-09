@@ -46,7 +46,7 @@ public final class TimerSettingsScreen extends CoreScreen {
     /** 사용 기록·HUD 위치·투명도·크기를 기본값으로 되돌린다. */
     private void resetTimerSettings() {
         Config c = Config.get();
-        Config.Timer def = new Config.Timer();
+        TimerConfig def = new TimerConfig();
         c.timer.recents.clear();
         c.timer.hudX = def.hudX;
         c.timer.hudY = def.hudY;

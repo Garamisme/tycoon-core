@@ -27,7 +27,7 @@ public final class ChatController {
     private ChatController() {
     }
 
-    private static Config.Chat cfg() {
+    private static ChatConfig cfg() {
         return Config.get().chat;
     }
 
@@ -65,7 +65,7 @@ public final class ChatController {
 
     /** 화면에 들어가는 줄 앞에 시각을 붙인다. 저장·전송이 아니라 표시용 Component 만 바꾼다. */
     public static Component decorate(Component line) {
-        Config.Chat c = cfg();
+        ChatConfig c = cfg();
         if (line == null || !c.enabled || !c.timestamp) {
             return line;
         }

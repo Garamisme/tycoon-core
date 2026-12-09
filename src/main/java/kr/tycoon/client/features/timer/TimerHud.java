@@ -27,7 +27,7 @@ public final class TimerHud {
     }
 
     public static void render(GuiGraphicsExtractor graphics) {
-        Config.Timer cfg = Config.get().timer;
+        TimerConfig cfg = Config.get().timer;
         if (!cfg.hudEnabled) {
             return;
         }

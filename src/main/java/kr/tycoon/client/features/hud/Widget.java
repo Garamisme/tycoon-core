@@ -3,16 +3,16 @@ package kr.tycoon.client.features.hud;
 import kr.tycoon.client.Config;
 
 /**
- * 위젯 공통 배선 — 표시 여부·위치·크기·투명도는 전부 {@link Config.Hud.Elem} 하나에서 온다.
- * 하위 클래스는 {@link #cfg(Config.Hud)} 와 그리기(label/size/draw)만 구현하면 되고,
+ * 위젯 공통 배선 — 표시 여부·위치·크기·투명도는 전부 {@link HudConfig.Elem} 하나에서 온다.
+ * 하위 클래스는 {@link #cfg(HudConfig)} 와 그리기(label/size/draw)만 구현하면 되고,
  * 배치 화면·저장·기본값 복원은 저절로 따라온다.
  */
 public abstract class Widget implements HudTarget {
 
-    /** 주어진 설정 뭉치에서 이 위젯의 항목. {@code new Config.Hud()} 를 넘기면 기본값이 나온다. */
-    protected abstract Config.Hud.Elem cfg(Config.Hud hud);
+    /** 주어진 설정 뭉치에서 이 위젯의 항목. {@code new HudConfig()} 를 넘기면 기본값이 나온다. */
+    protected abstract HudConfig.Elem cfg(HudConfig hud);
 
-    protected Config.Hud.Elem cfg() {
+    protected HudConfig.Elem cfg() {
         return cfg(Config.get().hud);
     }
 
@@ -38,7 +38,7 @@ public abstract class Widget implements HudTarget {
 
     @Override
     public void setPos(double x, double y) {
-        Config.Hud.Elem c = cfg();
+        HudConfig.Elem c = cfg();
         c.x = x;
         c.y = y;
     }
@@ -55,8 +55,8 @@ public abstract class Widget implements HudTarget {
 
     @Override
     public void resetLayout() {
-        Config.Hud.Elem def = cfg(new Config.Hud());
-        Config.Hud.Elem c = cfg();
+        HudConfig.Elem def = cfg(new HudConfig());
+        HudConfig.Elem c = cfg();
         c.x = def.x;
         c.y = def.y;
         c.scale = def.scale;
@@ -75,7 +75,7 @@ public abstract class Widget implements HudTarget {
 
     /** 배경 알파 0~255. 배경을 끄면 0 — 판뿐 아니라 칸 테두리 같은 장식도 같이 사라져야 한다. */
     protected int bgAlpha() {
-        Config.Hud.Elem c = cfg();
+        HudConfig.Elem c = cfg();
         if (!c.bgEnabled) {
             return 0;
         }

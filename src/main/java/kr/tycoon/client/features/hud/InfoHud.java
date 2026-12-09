@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.hud;
 
+import kr.tycoon.client.features.timer.TimerConfig;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -98,7 +99,7 @@ public final class InfoHud {
         int screenH = mc.getWindow().getGuiScaledHeight();
         long now = System.nanoTime();
         for (InfoElement e : ELEMENTS) {
-            Config.Hud.Elem cfg = e.cfg();
+            HudConfig.Elem cfg = e.cfg();
             if (!cfg.enabled) {
                 continue;
             }
@@ -118,7 +119,7 @@ public final class InfoHud {
     }
 
     private static void renderOne(GuiGraphicsExtractor graphics, Minecraft mc, InfoElement e,
-                                  Config.Hud.Elem cfg, int screenW, int screenH, long now) {
+                                  HudConfig.Elem cfg, int screenW, int screenH, long now) {
         Cached c = CACHE.computeIfAbsent(e, k -> new Cached());
         List<HudRow> rows = cachedRows(c, e, mc, now);
         if (rows.isEmpty()) {
@@ -151,7 +152,7 @@ public final class InfoHud {
      * 있으면 그 스택의 맨 아래에 붙인다. 하단 고정 요소(y 0.7 초과)는 고려하지 않는다.
      */
     public static void autoPlace(InfoElement e) {
-        Config.Hud.Elem cfg = e.cfg();
+        HudConfig.Elem cfg = e.cfg();
         cfg.x = 0.0;
         cfg.y = 0.0;
         Minecraft mc = Minecraft.getInstance();
@@ -166,7 +167,7 @@ public final class InfoHud {
             if (other == e) {
                 continue;
             }
-            Config.Hud.Elem oc = other.cfg();
+            HudConfig.Elem oc = other.cfg();
             if (!oc.enabled || oc.x > 0.25 || oc.y > 0.7) {
                 continue;
             }
@@ -174,7 +175,7 @@ public final class InfoHud {
             bottom = Math.max(bottom, HudUtil.anchorY(screenH, size[1], oc.y) + size[1]);
         }
         // 타이머 HUD가 왼쪽 위에 있으면 그 아래로.
-        Config.Timer tc = Config.get().timer;
+        TimerConfig tc = Config.get().timer;
         if (tc.hudEnabled && tc.hudX <= 0.25 && tc.hudY <= 0.7 && !TimerManager.timers().isEmpty()) {
             int[] size = TimerHud.contentSize(font, TimerManager.timers(), TimerHud.effectiveScale());
             bottom = Math.max(bottom, HudUtil.anchorY(screenH, size[1], tc.hudY) + size[1]);
@@ -190,11 +191,11 @@ public final class InfoHud {
     }
 
     /** 사용자 크기 배율 × 기본 축소. */
-    static float scaleOf(Config.Hud.Elem cfg) {
+    static float scaleOf(HudConfig.Elem cfg) {
         return (float) HudUtil.clampScale(cfg.scale) * HudUtil.BASE_SCALE;
     }
 
-    static int alphaOf(Config.Hud.Elem cfg) {
+    static int alphaOf(HudConfig.Elem cfg) {
         return (int) Math.round(HudUtil.clampOpacity(cfg.opacity) * 255.0);
     }
 

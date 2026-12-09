@@ -1,7 +1,6 @@
 package kr.tycoon.client.features.timer;
 
 import java.util.List;
-import kr.tycoon.client.Config;
 import kr.tycoon.client.McCompat;
 import kr.tycoon.client.features.CoreScreen;
 import net.minecraft.client.Minecraft;
@@ -86,9 +85,9 @@ public final class TimerScreen extends CoreScreen {
                 }
             }
             // 최근 타이머 pill 클릭 → 즉시 시작
-            List<Config.Timer.Recent> recents = TimerManager.recents();
+            List<TimerConfig.Recent> recents = TimerManager.recents();
             int rx = left;
-            for (Config.Timer.Recent r : recents) {
+            for (TimerConfig.Recent r : recents) {
                 int w = pillW(r);
                 if (rx + w > left + PANEL_W) {
                     break;
@@ -103,11 +102,11 @@ public final class TimerScreen extends CoreScreen {
         return super.mouseClicked(event, doubleClick);
     }
 
-    private int pillW(Config.Timer.Recent r) {
+    private int pillW(TimerConfig.Recent r) {
         return this.font.width(pillLabel(r)) + 14;
     }
 
-    private String pillLabel(Config.Timer.Recent r) {
+    private String pillLabel(TimerConfig.Recent r) {
         String base = r.name.isEmpty() ? (r.countdown ? TimerHud.format(r.seconds * 1_000_000_000L) : "스톱워치") : r.name;
         return base;
     }
@@ -144,13 +143,13 @@ public final class TimerScreen extends CoreScreen {
 
         // 최근 타이머 pill
         g.text(f, "최근 타이머", left, recentsY - 12, 0xFFAAAAAA);
-        List<Config.Timer.Recent> recents = TimerManager.recents();
+        List<TimerConfig.Recent> recents = TimerManager.recents();
         if (recents.isEmpty()) {
             g.text(f, "최근 사용한 타이머가 없습니다", left, recentsY + 4, 0xFF666666, false);
         }
         int rx = left;
-        Config.Timer.Recent hovered = null;
-        for (Config.Timer.Recent r : recents) {
+        TimerConfig.Recent hovered = null;
+        for (TimerConfig.Recent r : recents) {
             int w = pillW(r);
             if (rx + w > left + PANEL_W) {
                 break;

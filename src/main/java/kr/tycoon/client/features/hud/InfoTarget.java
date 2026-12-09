@@ -1,7 +1,6 @@
 package kr.tycoon.client.features.hud;
 
 import java.util.List;
-import kr.tycoon.client.Config;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,7 +18,7 @@ final class InfoTarget extends Widget {
     }
 
     @Override
-    protected Config.Hud.Elem cfg(Config.Hud hud) {
+    protected HudConfig.Elem cfg(HudConfig hud) {
         return element.cfg(hud);
     }
 
@@ -49,7 +48,7 @@ final class InfoTarget extends Widget {
 
     @Override
     public void draw(GuiGraphicsExtractor graphics, Font font, int x, int y) {
-        Config.Hud.Elem cfg = element.cfg();
+        HudConfig.Elem cfg = element.cfg();
         int[] size = size(font);
         HudUtil.background(graphics, cfg, x, y, size[0], size[1]);
         InfoHud.draw(graphics, font, rows(), x, y,

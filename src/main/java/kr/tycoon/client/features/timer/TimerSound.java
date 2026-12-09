@@ -14,7 +14,7 @@ public final class TimerSound {
 
     public static void playFinish() {
         try {
-            Config.Timer cfg = Config.get().timer;
+            TimerConfig cfg = Config.get().timer;
             if (!cfg.sound || cfg.alarmVolume <= 0.0) {
                 return;
             }

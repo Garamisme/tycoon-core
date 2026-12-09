@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.hud;
 
+import kr.tycoon.client.features.timer.TimerConfig;
 import kr.tycoon.client.Config;
 import kr.tycoon.client.features.timer.TimerHud;
 import kr.tycoon.client.features.timer.TimerManager;
@@ -90,8 +91,8 @@ final class TimerTarget implements HudTarget {
 
     @Override
     public void resetLayout() {
-        Config.Timer def = new Config.Timer();
-        Config.Timer cfg = Config.get().timer;
+        TimerConfig def = new TimerConfig();
+        TimerConfig cfg = Config.get().timer;
         cfg.hudX = def.hudX;
         cfg.hudY = def.hudY;
         cfg.hudScale = def.hudScale;

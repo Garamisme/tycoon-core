@@ -1,0 +1,264 @@
+{
+  "version": 3,
+  "keys": {
+    "quickmenu": "key.keyboard.c",
+    "settings": "key.keyboard.right.shift",
+    "photoToggle": "key.keyboard.unknown",
+    "calc": "key.keyboard.unknown",
+    "timer": "key.keyboard.unknown",
+    "whisper": "key.keyboard.unknown",
+    "zoom": "key.keyboard.z",
+    "gridlines": "key.keyboard.g",
+    "autoSprint": "key.keyboard.unknown",
+    "elytraSwap": "key.keyboard.unknown",
+    "emote": "key.keyboard.b",
+    "brightness": "key.keyboard.unknown",
+    "invHold": "key.keyboard.unknown",
+    "timePreset": "key.keyboard.unknown",
+    "macro": "key.keyboard.unknown",
+    "timerRecent": "key.keyboard.unknown"
+  },
+  "timer": {
+    "hudCorner": "TOP_RIGHT",
+    "sound": true,
+    "soundId": "block.note_block.bell",
+    "alarmSeconds": 5,
+    "alarmVolume": 0.25,
+    "hudEnabled": true,
+    "hudOpacity": 1.0,
+    "hudScale": 1.0,
+    "hudX": 1.0,
+    "hudY": 0.0,
+    "recents": []
+  },
+  "calc": {
+    "thousandsSeparator": true,
+    "kmbNotation": true
+  },
+  "photo": {
+    "zoomFov": 30.0,
+    "smoothFollow": true,
+    "hideHud": true,
+    "gridlinesDefault": false
+  },
+  "modules": {
+    "zoom": true,
+    "fishing": true,
+    "emoteShare": false,
+    "quickCalc": true,
+    "quickTimer": true,
+    "quickWhisper": true,
+    "quickCamera": true
+  },
+  "brightness": {
+    "enabled": false,
+    "level": 300.0
+  },
+  "font": {
+    "enabled": false,
+    "scale": {}
+  },
+  "hud": {
+    "fps": {
+      "enabled": false,
+      "x": 0.0,
+      "y": 0.0,
+      "opacity": 1.0,
+      "bgEnabled": true,
+      "bgOpacity": 0.35,
+      "scale": 1.0,
+      "horizontal": false
+    },
+    "ping": {
+      "enabled": false,
+      "x": 0.0,
+      "y": 0.06,
+      "opacity": 1.0,
+      "bgEnabled": true,
+      "bgOpacity": 0.35,
+      "scale": 1.0,
+      "horizontal": false
+    },
+    "system": {
+      "enabled": false,
+      "x": 0.0,
+      "y": 0.12,
+      "opacity": 1.0,
+      "bgEnabled": true,
+      "bgOpacity": 0.35,
+      "scale": 1.0,
+      "horizontal": false
+    },
+    "gameTime": {
+      "enabled": false,
+      "x": 0.5,
+      "y": 0.0,
+      "opacity": 1.0,
+      "bgEnabled": true,
+      "bgOpacity": 0.35,
+      "scale": 1.0,
+      "horizontal": false
+    },
+    "clock": {
+      "enabled": false,
+      "x": 0.5,
+      "y": 0.04,
+      "opacity": 1.0,
+      "bgEnabled": true,
+      "bgOpacity": 0.35,
+      "scale": 1.0,
+      "horizontal": false
+    },
+    "potion": {
+      "enabled": false,
+      "x": 1.0,
+      "y": 0.06,
+      "opacity": 1.0,
+      "bgEnabled": true,
+      "bgOpacity": 0.35,
+      "scale": 1.0,
+      "horizontal": false
+    },
+    "armor": {
+      "enabled": false,
+      "x": 0.31,
+      "y": 0.86,
+      "opacity": 1.0,
+      "bgEnabled": true,
+      "bgOpacity": 0.35,
+      "scale": 1.0,
+      "horizontal": false
+    },
+    "tool": {
+      "enabled": false,
+      "x": 0.69,
+      "y": 0.88,
+      "opacity": 1.0,
+      "bgEnabled": true,
+      "bgOpacity": 0.35,
+      "scale": 1.0,
+      "horizontal": false
+    },
+    "speed": {
+      "unit": 0,
+      "decimals": 1,
+      "showUnit": true,
+      "enabled": false,
+      "x": 0.85,
+      "y": 0.86,
+      "opacity": 1.0,
+      "bgEnabled": true,
+      "bgOpacity": 0.35,
+      "scale": 1.0,
+      "horizontal": false
+    },
+    "inventory": {
+      "enabled": false,
+      "x": 0.5,
+      "y": 0.84,
+      "opacity": 1.0,
+      "bgEnabled": true,
+      "bgOpacity": 0.35,
+      "scale": 1.0,
+      "horizontal": false
+    },
+    "slots": {
+      "enabled": false,
+      "x": 0.42,
+      "y": 0.66,
+      "opacity": 1.0,
+      "bgEnabled": true,
+      "bgOpacity": 0.35,
+      "scale": 1.0,
+      "horizontal": false
+    },
+    "itemName": {
+      "enabled": false,
+      "x": 0.5,
+      "y": 0.6,
+      "opacity": 1.0,
+      "bgEnabled": true,
+      "bgOpacity": 0.35,
+      "scale": 1.0,
+      "horizontal": false
+    },
+    "invHoldOnly": false,
+    "heldCount": {
+      "showDelta": true,
+      "preset": 1,
+      "enabled": false,
+      "x": 0.5,
+      "y": 0.56,
+      "opacity": 1.0,
+      "bgEnabled": true,
+      "bgOpacity": 0.35,
+      "scale": 1.0,
+      "horizontal": false
+    },
+    "keystrokes": {
+      "wasd": true,
+      "mouse": true,
+      "cps": true,
+      "space": true,
+      "sneak": true,
+      "sprint": true,
+      "bgColor": -16777216,
+      "pressColor": -1,
+      "textColor": -1,
+      "enabled": false,
+      "x": 0.16,
+      "y": 0.86,
+      "opacity": 1.0,
+      "bgEnabled": true,
+      "bgOpacity": 0.35,
+      "scale": 1.0,
+      "horizontal": false
+    }
+  },
+  "fishing": {
+    "myBiteVolume": 1.0
+  },
+  "chat": {
+    "enabled": false,
+    "width": 1.0,
+    "heightFocused": 1.0,
+    "heightUnfocused": 1.0,
+    "scale": 1.0,
+    "timestamp": false,
+    "timeFormat": 0
+  },
+  "macro": {
+    "list": []
+  },
+  "time": {
+    "enabled": false,
+    "mode": 0,
+    "fixed": 6000
+  },
+  "beam": {
+    "enabled": false,
+    "style": 0,
+    "height": 1.7,
+    "thickness": 0.03,
+    "density": 1.0,
+    "distance": 32,
+    "maxItems": 64,
+    "colorMode": 0,
+    "color": -171,
+    "filterMode": 0,
+    "filter": ""
+  },
+  "healthTag": {
+    "enabled": false,
+    "target": 0,
+    "distance": 16
+  },
+  "visual": {
+    "noDarkness": false,
+    "enchantColors": false,
+    "advancementDetails": true
+  },
+  "debug": {
+    "profile": false
+  }
+}

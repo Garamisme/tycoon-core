@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.settings;
 
+import kr.tycoon.client.features.macro.MacroConfig;
 import java.util.ArrayList;
 import java.util.List;
 import kr.tycoon.client.Config;
@@ -321,7 +322,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
 
     private void drawMacroTab(GuiGraphicsExtractor g, Font f, int mouseX, int mouseY) {
         int cx = contentX();
-        List<Config.Macro.Entry> list = MacroController.list();
+        List<MacroConfig.Entry> list = MacroController.list();
         g.text(f, "단축어", cx + PAD, panelY() + 14, Ng.TEXT_STRONG, false);
         String count = list.size() + " / " + MacroController.MAX;
         g.text(f, count, cx + contentW() - PAD - f.width(count), panelY() + 14, Ng.TEXT_FAINT, false);
@@ -360,7 +361,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
             setX() + setW() / 2, ay + 6, full ? Ng.TEXT_FAINT : Ng.TEXT_BODY);
     }
 
-    private void drawMacroRow(GuiGraphicsExtractor g, Font f, Config.Macro.Entry e, int y,
+    private void drawMacroRow(GuiGraphicsExtractor g, Font f, MacroConfig.Entry e, int y,
                               int mouseX, int mouseY, boolean inList) {
         int x = setX();
         int w = setW();
@@ -381,7 +382,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
 
     /** 목록 행·추가 버튼 클릭. 전송은 허브를 닫고 게임으로 돌아간다(채팅 결과를 바로 보게). */
     private boolean handleMacroClick(double mx, double my) {
-        List<Config.Macro.Entry> list = MacroController.list();
+        List<MacroConfig.Entry> list = MacroController.list();
         if (Ng.in(mx, my, setX(), macAddY(), setW(), 20)) {
             if (list.size() < MacroController.MAX) {
                 McCompat.setScreen(Minecraft.getInstance(), new MacroEditScreen(this, -1));

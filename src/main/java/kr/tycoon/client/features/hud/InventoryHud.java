@@ -64,7 +64,7 @@ public final class InventoryHud {
     static final class Grid extends Widget {
 
         @Override
-        protected Config.Hud.Elem cfg(Config.Hud hud) {
+        protected HudConfig.Elem cfg(HudConfig hud) {
             return hud.inventory;
         }
 

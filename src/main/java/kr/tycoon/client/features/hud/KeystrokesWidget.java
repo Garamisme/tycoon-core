@@ -30,11 +30,11 @@ final class KeystrokesWidget extends Widget {
     private enum Row { WASD, MOUSE, SPACE, SNEAK, SPRINT }
 
     @Override
-    protected Config.Hud.Elem cfg(Config.Hud hud) {
+    protected HudConfig.Elem cfg(HudConfig hud) {
         return hud.keystrokes;
     }
 
-    private Config.Hud.Keystrokes ks() {
+    private HudConfig.Keystrokes ks() {
         return Config.get().hud.keystrokes;
     }
 
@@ -49,7 +49,7 @@ final class KeystrokesWidget extends Widget {
     }
 
     private List<Row> rows() {
-        Config.Hud.Keystrokes c = ks();
+        HudConfig.Keystrokes c = ks();
         List<Row> out = new ArrayList<>();
         if (c.wasd) {
             out.add(Row.WASD);
@@ -165,14 +165,14 @@ final class KeystrokesWidget extends Widget {
     }
 
     private void box(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean pressed) {
-        Config.Hud.Keystrokes c = ks();
+        HudConfig.Keystrokes c = ks();
         int rgb = (pressed ? c.pressColor : c.bgColor) & 0xFFFFFF;
         HudUtil.roundedRect(g, x, y, w, h, (alpha() << 24) | rgb);
     }
 
     /** 눌린 칸은 배경색이 글자색이 된다(밝은 칸 위에 밝은 글자가 겹치지 않게). */
     private int fg(boolean pressed) {
-        Config.Hud.Keystrokes c = ks();
+        HudConfig.Keystrokes c = ks();
         return 0xFF000000 | ((pressed ? c.bgColor : c.textColor) & 0xFFFFFF);
     }
 

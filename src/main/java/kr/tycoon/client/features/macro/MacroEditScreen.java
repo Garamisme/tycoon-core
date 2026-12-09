@@ -55,13 +55,13 @@ public final class MacroEditScreen extends CoreScreen {
         super(Component.literal(index < 0 ? "단축어 추가" : "단축어 편집"));
         this.parent = parent;
         this.index = index;
-        Config.Macro.Entry e = entry();
+        MacroConfig.Entry e = entry();
         this.key = e == null ? "" : e.key;
         this.mods = e == null ? 0 : e.mods;
     }
 
-    private Config.Macro.Entry entry() {
-        List<Config.Macro.Entry> list = MacroController.list();
+    private MacroConfig.Entry entry() {
+        List<MacroConfig.Entry> list = MacroController.list();
         return index >= 0 && index < list.size() ? list.get(index) : null;
     }
 
@@ -87,7 +87,7 @@ public final class MacroEditScreen extends CoreScreen {
         y += 16;
         int btnY = y;
 
-        Config.Macro.Entry e = entry();
+        MacroConfig.Entry e = entry();
         nameBox = new EditBox(this.font, left, nameY, PANEL_W, 20, Component.literal(""));
         nameBox.setMaxLength(16);
         textBox = new EditBox(this.font, left, textY, PANEL_W, 20, Component.literal(""));
@@ -132,7 +132,7 @@ public final class MacroEditScreen extends CoreScreen {
         if (k == null) {
             return null;
         }
-        List<Config.Macro.Entry> list = MacroController.list();
+        List<MacroConfig.Entry> list = MacroController.list();
         for (int i = 0; i < list.size(); i++) {
             if (i != index && saved.equals(list.get(i).key)) {
                 String n = list.get(i).name;
@@ -148,12 +148,12 @@ public final class MacroEditScreen extends CoreScreen {
             return; // 보낼 내용이 없으면 저장하지 않는다(누르면 아무 일도 안 하는 항목 방지)
         }
         Config c = Config.get();
-        Config.Macro.Entry e = entry();
+        MacroConfig.Entry e = entry();
         if (e == null) {
             if (c.macro.list.size() >= MacroController.MAX) {
                 return;
             }
-            e = new Config.Macro.Entry();
+            e = new MacroConfig.Entry();
             c.macro.list.add(e);
         }
         e.name = nameBox.getValue().trim();

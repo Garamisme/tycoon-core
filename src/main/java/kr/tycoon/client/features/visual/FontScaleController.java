@@ -37,7 +37,7 @@ public final class FontScaleController {
     private FontScaleController() {
     }
 
-    private static Config.Font cfg() {
+    private static FontConfig cfg() {
         return Config.get().font;
     }
 

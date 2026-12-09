@@ -77,13 +77,13 @@ public final class ItemBeamController {
     private ItemBeamController() {
     }
 
-    private static Config.Beam cfg() {
+    private static BeamConfig cfg() {
         return Config.get().beam;
     }
 
     /** H2에서 매 틱. 모듈이 꺼져 있으면 여기서 즉시 끝난다(렌더 호출 자체가 없다). */
     public static void tick() {
-        Config.Beam c = cfg();
+        BeamConfig c = cfg();
         if (!c.enabled) {
             if (!TARGETS.isEmpty()) {
                 TARGETS.clear();
@@ -122,7 +122,7 @@ public final class ItemBeamController {
      * 위치는 카메라 기준 오프셋으로 계산해 정점 좌표에 직접 더한다.
      */
     public static void submitBeams(PoseStack pose, SubmitNodeCollector collector) {
-        Config.Beam c = cfg();
+        BeamConfig c = cfg();
         if (!c.enabled || c.style != 0 || TARGETS.isEmpty() || pose == null || collector == null) {
             return;
         }
@@ -168,7 +168,7 @@ public final class ItemBeamController {
     }
 
     /** 진하기 설정 → 가운데 최대 알파. 낮추면 빔 전체가 옅어진다. */
-    private static int peakAlpha(Config.Beam c) {
+    private static int peakAlpha(BeamConfig c) {
         return Math.max(20, Math.min(255, (int) Math.round(255 * Math.min(1.0, c.density))));
     }
 
@@ -202,7 +202,7 @@ public final class ItemBeamController {
     }
 
     /** 거리 안의 아이템을 모아 가까운 순으로 자른다. */
-    private static void rescan(Minecraft mc, Config.Beam c) {
+    private static void rescan(Minecraft mc, BeamConfig c) {
         Player player = mc.player;
         double r = c.distance;
         AABB box = player.getBoundingBox().inflate(r);
@@ -223,7 +223,7 @@ public final class ItemBeamController {
         }
     }
 
-    private static void spawnParticles(Minecraft mc, Config.Beam c) {
+    private static void spawnParticles(Minecraft mc, BeamConfig c) {
         int perTick = Math.max(1, (int) Math.round(c.density));
         for (Target t : TARGETS) {
             ItemEntity e = t.entity();
@@ -246,7 +246,7 @@ public final class ItemBeamController {
      * 지정 색이면 그대로, 아니면 아이템 등급 색(바닐라 툴팁과 같은 색). <b>RGB 만</b> 돌려준다 —
      * 알파는 부르는 쪽에서 붙인다(빔은 ARGB, 파티클은 RGB 라 요구가 다르다).
      */
-    static int colorOf(Config.Beam c, ItemStack stack) {
+    static int colorOf(BeamConfig c, ItemStack stack) {
         if (c.colorMode == 1) {
             return c.color & 0xFFFFFF;
         }
@@ -261,7 +261,7 @@ public final class ItemBeamController {
      * 화이트/블랙리스트 판정. 목록은 쉼표로 구분한 아이템 id 이고, 네임스페이스는 생략할 수 있다
      * ({@code diamond} = {@code minecraft:diamond}).
      */
-    static boolean passesFilter(Config.Beam c, ItemStack stack) {
+    static boolean passesFilter(BeamConfig c, ItemStack stack) {
         if (c.filterMode == 0) {
             return true;
         }

@@ -43,28 +43,28 @@ public final class TimerManager {
         active.removeIf(t -> t.update(now));
     }
 
-    public static synchronized List<Config.Timer.Recent> recents() {
+    public static synchronized List<TimerConfig.Recent> recents() {
         return Config.get().timer.recents;
     }
 
     /** 가장 최근에 쓴 설정으로 하나 더 시작한다(지정 키용). 기록이 없으면 아무 일도 안 한다. */
     public static synchronized boolean startRecent() {
-        List<Config.Timer.Recent> list = recents();
+        List<TimerConfig.Recent> list = recents();
         if (list.isEmpty()) {
             return false;
         }
-        Config.Timer.Recent r = list.get(0);
+        TimerConfig.Recent r = list.get(0);
         add(r.countdown, r.seconds * 1_000_000_000L, r.name, r.color);
         return true;
     }
 
     private static void recordRecent(String name, long seconds, int color, boolean countdown) {
         Config c = Config.get();
-        List<Config.Timer.Recent> list = c.timer.recents;
+        List<TimerConfig.Recent> list = c.timer.recents;
         String nm = name == null ? "" : name;
         // 시간 설정(초+모드)이 같은 기록이 있으면: 새로 추가하지 않고 이름/색만 갱신.
-        Config.Timer.Recent existing = null;
-        for (Config.Timer.Recent r : list) {
+        TimerConfig.Recent existing = null;
+        for (TimerConfig.Recent r : list) {
             if (r.seconds == seconds && r.countdown == countdown) {
                 existing = r;
                 break;
@@ -76,7 +76,7 @@ public final class TimerManager {
             list.remove(existing);
             list.add(0, existing);
         } else {
-            Config.Timer.Recent r = new Config.Timer.Recent();
+            TimerConfig.Recent r = new TimerConfig.Recent();
             r.name = nm;
             r.seconds = seconds;
             r.color = color;

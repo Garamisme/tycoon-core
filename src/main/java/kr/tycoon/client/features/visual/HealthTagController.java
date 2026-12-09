@@ -23,7 +23,7 @@ public final class HealthTagController {
     }
 
     public static void apply(Entity entity, EntityRenderState state, float partialTick) {
-        Config.HealthTag c = Config.get().healthTag;
+        HealthTagConfig c = Config.get().healthTag;
         if (!c.enabled || !(entity instanceof LivingEntity living) || entity instanceof ArmorStand
                 || state.scoreText != null) {
             return;

@@ -36,7 +36,7 @@ public final class CustomTimeController {
     private CustomTimeController() {
     }
 
-    private static Config.Time cfg() {
+    private static TimeConfig cfg() {
         return Config.get().time;
     }
 
@@ -92,7 +92,7 @@ public final class CustomTimeController {
 
     /** 지금 보여줄 하루 안의 시각(0~23999). */
     public static int targetTimeOfDay() {
-        Config.Time c = cfg();
+        TimeConfig c = cfg();
         if (c.mode == 1) {
             return realWorldTicks();
         }
