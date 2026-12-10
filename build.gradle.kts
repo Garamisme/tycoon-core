@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "kr.tycoon"
-version = "0.2.0"
+version = "0.2.1"
 
 // 컴파일 대상 Minecraft 버전. 서버가 26.1.x 패치를 올리면 `-PmcVersion=26.1.2` 로 덮어쓴다.
 val mcVersion: String = (findProperty("mcVersion") as String?) ?: "26.1"

@@ -63,6 +63,11 @@ public final class ElytraSwap {
         for (int slot : ElytraSwapLogic.clicks(ElytraSwapLogic.menuSlot(from), !worn.isEmpty())) {
             mc.gameMode.handleContainerInput(menu.containerId, slot, 0, ContainerInput.PICKUP, player);
         }
+        // 사람이 인벤토리를 닫을 때와 같은 닫기 패킷. 이게 없으면 서버(안티치트)는 인벤토리가
+        // 계속 열려 있다고 보고, 그 뒤의 이동·비행을 "인벤토리 연 채 이동"으로 잡는다.
+        // 키 입력(프레임) 중에 불리므로 클릭→닫기가 다음 이동 패킷보다 먼저 나간다.
+        // 바닐라 closeContainer = 닫기 패킷 + setScreen(null). 부르는 쪽이 화면 없을 때만 부르므로 후자는 무해.
+        player.closeContainer();
     }
 
     /** 점수가 가장 높은 칸의 인벤토리 번호. 음수 점수는 후보가 아니다. 없으면 -1. */
