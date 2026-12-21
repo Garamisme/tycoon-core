@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.timer;
 
+import kr.tycoon.client.I18n;
 import java.util.List;
 import kr.tycoon.client.McCompat;
 import kr.tycoon.client.features.CoreScreen;
@@ -26,7 +27,7 @@ public final class TimerScreen extends CoreScreen {
     private int recentsY;
 
     public TimerScreen(Screen parent) {
-        super(Component.literal("타이머"));
+        super(Component.literal(I18n.tr("타이머")));
         this.parent = parent;
     }
 
@@ -40,7 +41,7 @@ public final class TimerScreen extends CoreScreen {
         top = this.height / 2 - 96;
 
         int addY = runY(TimerManager.MAX) + 4;
-        addRenderableWidget(Button.builder(Component.literal("＋ 타이머 추가"),
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("＋ 타이머 추가")),
                 b -> McCompat.setScreen(Minecraft.getInstance(), new TimerSetupScreen(this)))
             .bounds(left, addY, PANEL_W, 20).build());
 
@@ -48,10 +49,10 @@ public final class TimerScreen extends CoreScreen {
 
         int footY = recentsY + 30;
         int half = (PANEL_W - 8) / 2;
-        addRenderableWidget(Button.builder(Component.literal("타이머 설정"),
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("타이머 설정")),
                 b -> McCompat.setScreen(Minecraft.getInstance(), new TimerSettingsScreen(this)))
             .bounds(left, footY, half, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("닫기"), b -> onClose())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("닫기")), b -> onClose())
             .bounds(left + half + 8, footY, half, 20).build());
     }
 
@@ -107,7 +108,7 @@ public final class TimerScreen extends CoreScreen {
     }
 
     private String pillLabel(TimerConfig.Recent r) {
-        String base = r.name.isEmpty() ? (r.countdown ? TimerHud.format(r.seconds * 1_000_000_000L) : "스톱워치") : r.name;
+        String base = r.name.isEmpty() ? (r.countdown ? TimerHud.format(r.seconds * 1_000_000_000L) : I18n.tr("스톱워치")) : r.name;
         return base;
     }
 
@@ -115,8 +116,8 @@ public final class TimerScreen extends CoreScreen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         Font f = this.font;
-        g.text(f, "타이머", this.width / 2 - f.width("타이머") / 2, top - 16, 0xFFFFFFFF);
-        g.text(f, "실행 중 (" + TimerManager.timers().size() + "/" + TimerManager.MAX + ")", left, top + 10, 0xFFAAAAAA);
+        g.text(f, I18n.tr("타이머"), this.width / 2 - f.width(I18n.tr("타이머")) / 2, top - 16, 0xFFFFFFFF);
+        g.text(f, I18n.tr("실행 중 (%d/%d)", TimerManager.timers().size(), TimerManager.MAX), left, top + 10, 0xFFAAAAAA);
 
         List<Timer> timers = TimerManager.timers();
         for (int i = 0; i < TimerManager.MAX; i++) {
@@ -128,24 +129,24 @@ public final class TimerScreen extends CoreScreen {
                 boolean fin = t.state() == Timer.State.FINISHED;
                 int rgb = fin ? 0xFF5555 : (t.color() & 0xFFFFFF);
                 g.fill(left + 3, ry + 5, left + 6, ry + ROW_H - 7, 0xFF000000 | rgb);
-                String nm = t.name().isEmpty() ? "(이름 없음)" : t.name();
+                String nm = t.name().isEmpty() ? I18n.tr("(이름 없음)") : t.name();
                 g.text(f, nm, left + 12, ry + 3, 0xFF000000 | rgb, false);
                 String time = TimerHud.format(t.displayNanos())
                     + (t.state() == Timer.State.PAUSED ? " ⏸" : "");
                 g.text(f, time, left + 12, ry + 13, 0xFFCFCFCF, false);
                 int by = ry + (ROW_H - 2 - f.lineHeight) / 2;
-                g.text(f, "설정", settingsX(), by, 0xFFBFD8FF, false);
+                g.text(f, I18n.tr("설정"), settingsX(), by, 0xFFBFD8FF, false);
                 g.text(f, "✕", removeX(), by, 0xFFF7A0A0, false);
             } else {
-                g.text(f, "— 비어 있음 —", left + 12, ry + 8, 0xFF666666, false);
+                g.text(f, I18n.tr("— 비어 있음 —"), left + 12, ry + 8, 0xFF666666, false);
             }
         }
 
         // 최근 타이머 pill
-        g.text(f, "최근 타이머", left, recentsY - 12, 0xFFAAAAAA);
+        g.text(f, I18n.tr("최근 타이머"), left, recentsY - 12, 0xFFAAAAAA);
         List<TimerConfig.Recent> recents = TimerManager.recents();
         if (recents.isEmpty()) {
-            g.text(f, "최근 사용한 타이머가 없습니다", left, recentsY + 4, 0xFF666666, false);
+            g.text(f, I18n.tr("최근 사용한 타이머가 없습니다"), left, recentsY + 4, 0xFF666666, false);
         }
         int rx = left;
         TimerConfig.Recent hovered = null;
@@ -164,8 +165,8 @@ public final class TimerScreen extends CoreScreen {
             rx += w + 4;
         }
         if (hovered != null) {
-            String tip = (hovered.name.isEmpty() ? "(이름 없음)" : hovered.name) + " · "
-                + (hovered.countdown ? TimerHud.format(hovered.seconds * 1_000_000_000L) : "스톱워치");
+            String tip = (hovered.name.isEmpty() ? I18n.tr("(이름 없음)") : hovered.name) + " · "
+                + (hovered.countdown ? TimerHud.format(hovered.seconds * 1_000_000_000L) : I18n.tr("스톱워치"));
             int tw = f.width(tip) + 8;
             int tx = Math.min(mouseX + 8, this.width - tw - 2);
             int ty = mouseY - 14;

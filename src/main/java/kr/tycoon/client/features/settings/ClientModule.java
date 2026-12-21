@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.settings;
 
+import kr.tycoon.client.I18n;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -93,7 +94,7 @@ public final class ClientModule {
     }
 
     String actionLabel() {
-        return actionLabel == null ? "사용" : actionLabel.get();
+        return actionLabel == null ? I18n.tr("사용") : actionLabel.get();
     }
 
     void runAction() {

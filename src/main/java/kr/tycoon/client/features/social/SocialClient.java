@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.social;
 
+import kr.tycoon.client.I18n;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -61,7 +62,7 @@ public final class SocialClient {
                 : ("len=" + token.length() + " dots=" + token.chars().filter(c -> c == '.').count())));
         data.set(Snapshot.empty(State.LOADING, ""));
         if (token == null || token.isEmpty()) {
-            data.set(Snapshot.empty(State.ERROR, "로그인 정보를 찾을 수 없어요."));
+            data.set(Snapshot.empty(State.ERROR, I18n.tr("로그인 정보를 찾을 수 없어요.")));
             return;
         }
         POOL.submit(() -> {
@@ -86,7 +87,7 @@ public final class SocialClient {
             } catch (SocialException e) {
                 data.set(Snapshot.empty(State.ERROR, e.getMessage()));
             } catch (Exception e) {
-                data.set(Snapshot.empty(State.ERROR, "친구 정보를 불러오지 못했어요."));
+                data.set(Snapshot.empty(State.ERROR, I18n.tr("친구 정보를 불러오지 못했어요.")));
             }
         });
     }
@@ -95,14 +96,14 @@ public final class SocialClient {
         JsonObject body = new JsonObject();
         body.addProperty("updateType", "ADD");
         body.addProperty("name", name);
-        action(data, "PUT", "/friends", body, "친구 요청을 보냈어요");
+        action(data, "PUT", "/friends", body, I18n.tr("친구 요청을 보냈어요"));
     }
 
     public static void accept(SocialData data, String profileId) {
         JsonObject body = new JsonObject();
         body.addProperty("updateType", "ADD");
         body.addProperty("profileId", profileId);
-        action(data, "PUT", "/friends", body, "친구가 됐어요!");
+        action(data, "PUT", "/friends", body, I18n.tr("친구가 됐어요!"));
     }
 
     public static void remove(SocialData data, String profileId) {
@@ -126,14 +127,14 @@ public final class SocialClient {
         POOL.submit(() -> {
             try {
                 request(token, "POST", "/player/attributes", body);
-                data.setToast("친구 기능을 켰어요");
+                data.setToast(I18n.tr("친구 기능을 켰어요"));
                 data.setBusy(false);
                 loadAll(data);   // 갱신된 설정으로 다시 로드
             } catch (SocialException e) {
                 data.setToast(e.getMessage());
                 data.setBusy(false);
             } catch (Exception e) {
-                data.setToast("친구 기능을 켜지 못했어요.");
+                data.setToast(I18n.tr("친구 기능을 켜지 못했어요."));
                 data.setBusy(false);
             }
         });
@@ -144,7 +145,7 @@ public final class SocialClient {
                               JsonObject body, String okToast) {
         String token = token();
         if (token == null || token.isEmpty()) {
-            data.setToast("로그인 정보를 찾을 수 없어요.");
+            data.setToast(I18n.tr("로그인 정보를 찾을 수 없어요."));
             return;
         }
         data.setBusy(true);
@@ -163,7 +164,7 @@ public final class SocialClient {
                 data.setToast(e.getMessage());
                 data.setBusy(false);
             } catch (Exception e) {
-                data.setToast("요청에 실패했어요.");
+                data.setToast(I18n.tr("요청에 실패했어요."));
                 data.setBusy(false);
             }
         });
@@ -239,17 +240,17 @@ public final class SocialClient {
             JsonObject details = obj(o, "details");
             String st = details != null ? str(details, "status") : null;
             if ("INVITE_REJECTED".equals(st)) {
-                return "상대가 친구 기능을 켜지 않았거나 초대를 받지 않도록 설정했어요.";
+                return I18n.tr("상대가 친구 기능을 켜지 않았거나 초대를 받지 않도록 설정했어요.");
             }
         } catch (Exception ignore) {
             // 본문이 JSON 이 아니면 상태코드 기본 안내로.
         }
         return switch (status) {
-            case 400 -> "이름 또는 프로필이 존재하지 않아요.";
-            case 401 -> "로그인이 만료됐어요. 게임을 재시작해 주세요.";
-            case 403 -> "이 계정으로는 친구 기능을 사용할 수 없어요.";
-            case 429 -> "요청이 너무 잦아요. 잠시 후 다시 시도해 주세요.";
-            default -> "친구 서비스 오류 (HTTP " + status + ")";
+            case 400 -> I18n.tr("이름 또는 프로필이 존재하지 않아요.");
+            case 401 -> I18n.tr("로그인이 만료됐어요. 게임을 재시작해 주세요.");
+            case 403 -> I18n.tr("이 계정으로는 친구 기능을 사용할 수 없어요.");
+            case 429 -> I18n.tr("요청이 너무 잦아요. 잠시 후 다시 시도해 주세요.");
+            default -> I18n.tr("친구 서비스 오류 (HTTP %s)", status);
         };
     }
 

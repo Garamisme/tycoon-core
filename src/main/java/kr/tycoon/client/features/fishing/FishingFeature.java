@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.fishing;
 
+import kr.tycoon.client.I18n;
 import java.util.List;
 import kr.tycoon.client.Config;
 import kr.tycoon.client.features.Feature;
@@ -16,11 +17,11 @@ public final class FishingFeature implements Feature {
 
     @Override
     public List<ClientModule> modules() {
-        return List.of(new ClientModule("fishing", "낚시 조절",
-            "다른 사람 입질음은 끄고, 내 입질음만 거리와 무관하게 일정한 크기로", "편의")
+        return List.of(new ClientModule("fishing", I18n.tr("낚시 조절"),
+            I18n.tr("다른 사람 입질음은 끄고, 내 입질음만 거리와 무관하게 일정한 크기로"), I18n.tr("편의"))
             .toggle(c -> c.modules.fishing, (c, v) -> c.modules.fishing = v)
             .opts(() -> List.of(
-                Opt.percent("내 입질음 볼륨", () -> Config.get().fishing.myBiteVolume,
+                Opt.percent(I18n.tr("내 입질음 볼륨"), () -> Config.get().fishing.myBiteVolume,
                     v -> Config.get().fishing.myBiteVolume = v))));
     }
 

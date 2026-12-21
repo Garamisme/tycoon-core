@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.calc;
 
+import kr.tycoon.client.I18n;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import kr.tycoon.client.Config;
@@ -39,7 +40,7 @@ public final class CalcScreen extends CoreScreen {
     private int inputTop;
 
     public CalcScreen(Screen parent) {
-        super(Component.literal("계산기"));
+        super(Component.literal(I18n.tr("계산기")));
         this.parent = parent;
     }
 
@@ -50,9 +51,9 @@ public final class CalcScreen extends CoreScreen {
         int top = this.height / 2 - 60;
         inputTop = top;
 
-        input = new EditBox(this.font, left, top, panelW, 20, Component.literal("수식"));
+        input = new EditBox(this.font, left, top, panelW, 20, Component.literal(I18n.tr("수식")));
         input.setMaxLength(256);
-        input.setHint(Component.literal("예: 1.5M*3"));
+        input.setHint(Component.literal(I18n.tr("예: 1.5M*3")));
         input.setResponder(s -> {
             currentExpr = s;
             errorText = "";
@@ -77,7 +78,7 @@ public final class CalcScreen extends CoreScreen {
         }
 
         int closeY = gridTop + KEYPAD.length * (btnH + gap);
-        addRenderableWidget(Button.builder(Component.literal("닫기"), b -> onClose())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("닫기")), b -> onClose())
             .bounds(left, closeY, panelW, btnH).build());
     }
 

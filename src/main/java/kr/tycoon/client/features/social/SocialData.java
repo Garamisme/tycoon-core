@@ -48,8 +48,11 @@ public final class SocialData {
     private volatile String toast = "";
     private volatile long toastUntil;
     private volatile long lastLoadMs;
-    // 친구 프레즌스: 정규화된 uuid(하이픈 없는 소문자) → 접속 중인 서버 표시명.
-    private volatile Map<String, String> presence = Map.of();
+    /** 친구 상태: 접속 중인 서버 표시명 + "online" | "away". */
+    public record Presence(String server, String status) {}
+
+    // 친구 프레즌스: 정규화된 uuid(하이픈 없는 소문자) → 상태. 없으면 오프라인.
+    private volatile Map<String, Presence> presence = Map.of();
 
     public Snapshot get() {
         return snap;
@@ -83,15 +86,15 @@ public final class SocialData {
         toastUntil = System.currentTimeMillis() + 4000;
     }
 
-    /** 친구가 접속 중인 서버 표시명(없으면 null). profileId 는 하이픈 유무 무관. */
-    public String presenceOf(String profileId) {
+    /** 친구 상태(오프라인이면 null). profileId 는 하이픈 유무 무관. */
+    public Presence presenceOf(String profileId) {
         if (profileId == null) {
             return null;
         }
         return presence.get(profileId.replace("-", "").toLowerCase());
     }
 
-    void setPresence(Map<String, String> p) {
+    void setPresence(Map<String, Presence> p) {
         presence = p == null ? Map.of() : p;
     }
 }

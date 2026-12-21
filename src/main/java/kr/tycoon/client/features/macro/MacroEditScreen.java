@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.macro;
 
+import kr.tycoon.client.I18n;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import kr.tycoon.client.Config;
@@ -52,7 +53,7 @@ public final class MacroEditScreen extends CoreScreen {
     private int hintY;
 
     public MacroEditScreen(Screen parent, int index) {
-        super(Component.literal(index < 0 ? "단축어 추가" : "단축어 편집"));
+        super(Component.literal(index < 0 ? I18n.tr("단축어 추가") : I18n.tr("단축어 편집")));
         this.parent = parent;
         this.index = index;
         MacroConfig.Entry e = entry();
@@ -103,18 +104,18 @@ public final class MacroEditScreen extends CoreScreen {
         keyButton = Button.builder(Component.literal(keyLabel()), b -> {
             awaitKey = true;
             setFocused(null);
-            b.setMessage(Component.literal("> 키를 누르세요 <"));
+            b.setMessage(Component.literal(I18n.tr("> 키를 누르세요 <")));
         }).bounds(left, keyY, PANEL_W, 20).build();
         addRenderableWidget(keyButton);
 
         int third = (PANEL_W - 16) / 3;
-        addRenderableWidget(Button.builder(Component.literal("저장"), b -> save())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("저장")), b -> save())
             .bounds(left, btnY, third, 20).build());
-        Button del = Button.builder(Component.literal("삭제"), b -> delete())
+        Button del = Button.builder(Component.literal(I18n.tr("삭제")), b -> delete())
             .bounds(left + third + 8, btnY, third, 20).build();
         del.active = index >= 0;
         addRenderableWidget(del);
-        addRenderableWidget(Button.builder(Component.literal("취소"), b -> onClose())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("취소")), b -> onClose())
             .bounds(left + 2 * (third + 8), btnY, third, 20).build());
 
         conflict = conflictOf(key);
@@ -122,7 +123,7 @@ public final class MacroEditScreen extends CoreScreen {
 
     private String keyLabel() {
         InputConstants.Key k = MacroController.parse(key);
-        return "키: " + (k == null ? "미지정"
+        return I18n.tr("키: ") + (k == null ? I18n.tr("미지정")
             : KeyMods.prefix(mods) + k.getDisplayName().getString());
     }
 
@@ -136,7 +137,7 @@ public final class MacroEditScreen extends CoreScreen {
         for (int i = 0; i < list.size(); i++) {
             if (i != index && saved.equals(list.get(i).key)) {
                 String n = list.get(i).name;
-                return "단축어 " + (n.isBlank() ? "#" + (i + 1) : n);
+                return I18n.tr("단축어 ") + (n.isBlank() ? "#" + (i + 1) : n);
             }
         }
         return KeyBindings.conflictLabel("", k);
@@ -206,14 +207,14 @@ public final class MacroEditScreen extends CoreScreen {
         Font f = this.font;
         String title = getTitle().getString();
         g.text(f, title, this.width / 2 - f.width(title) / 2, titleY, 0xFFFFFFFF);
-        g.text(f, "이름 (비우면 내용이 그대로 보입니다)", left, nameLabelY, 0xFFAAAAAA, false);
-        g.text(f, "보낼 한 줄 ( / 로 시작하면 명령 )", left, textLabelY, 0xFFAAAAAA, false);
-        g.text(f, "지정 키 (Ctrl·Shift·Alt 조합 가능 · Delete = 해제 · ESC = 취소)",
+        g.text(f, I18n.tr("이름 (비우면 내용이 그대로 보입니다)"), left, nameLabelY, 0xFFAAAAAA, false);
+        g.text(f, I18n.tr("보낼 한 줄 ( / 로 시작하면 명령 )"), left, textLabelY, 0xFFAAAAAA, false);
+        g.text(f, I18n.tr("지정 키 (Ctrl·Shift·Alt 조합 가능 · Delete = 해제 · ESC = 취소)"),
             left, keyLabelY, 0xFFAAAAAA, false);
         if (conflict != null) {
-            g.text(f, "⚠ " + conflict + " 와 겹칩니다", left, hintY, 0xFFFFAA33, false);
+            g.text(f, "⚠ " + I18n.tr("%s 와 겹칩니다", conflict), left, hintY, 0xFFFFAA33, false);
         } else {
-            g.text(f, "인게임에서 키를 누르면 그 줄이 그대로 전송됩니다", left, hintY, 0xFF666666, false);
+            g.text(f, I18n.tr("인게임에서 키를 누르면 그 줄이 그대로 전송됩니다"), left, hintY, 0xFF666666, false);
         }
     }
 

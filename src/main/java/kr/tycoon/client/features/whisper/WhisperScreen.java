@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.whisper;
 
+import kr.tycoon.client.I18n;
 import java.util.ArrayList;
 import java.util.List;
 import kr.tycoon.client.McCompat;
@@ -54,7 +55,7 @@ public final class WhisperScreen extends CoreScreen {
     private int logBottom;
 
     public WhisperScreen(Screen parent) {
-        super(Component.literal("귓속말"));
+        super(Component.literal(I18n.tr("귓속말")));
         this.parent = parent;
     }
 
@@ -72,23 +73,23 @@ public final class WhisperScreen extends CoreScreen {
         logBottom = bookY + 166; // 책 하단 여백 확보(넘침 방지)
         int barY = bookY + WhisperBook.H + 6;
 
-        addRenderableWidget(Button.builder(Component.literal("닫기"), b -> back())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("닫기")), b -> back())
             .bounds(leftX, backY, 70, 16).build());
 
         // 새 귓속말: 왼쪽 책(목록) 아래
-        newNick = new EditBox(this.font, leftX, barY, WhisperBook.W, 16, Component.literal("새 귓속말"));
+        newNick = new EditBox(this.font, leftX, barY, WhisperBook.W, 16, Component.literal(I18n.tr("새 귓속말")));
         newNick.setMaxLength(32);
-        newNick.setHint(Component.literal("닉네임 입력 후 Enter"));
+        newNick.setHint(Component.literal(I18n.tr("닉네임 입력 후 Enter")));
         addRenderableWidget(newNick);
 
         // 메시지 입력 + 전송: 오른쪽 책(대화) 아래
         int sendW = 44;
-        msgInput = new EditBox(this.font, rightX, barY, WhisperBook.W - sendW - 4, 16, Component.literal("메시지"));
+        msgInput = new EditBox(this.font, rightX, barY, WhisperBook.W - sendW - 4, 16, Component.literal(I18n.tr("메시지")));
         msgInput.setMaxLength(100);
-        msgInput.setHint(Component.literal("메시지 입력…"));
+        msgInput.setHint(Component.literal(I18n.tr("메시지 입력…")));
         addRenderableWidget(msgInput);
 
-        addRenderableWidget(Button.builder(Component.literal("전송"), b -> send())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("전송")), b -> send())
             .bounds(rightX + WhisperBook.W - sendW, barY, sendW, 16).build());
 
         refreshRows();
@@ -236,11 +237,11 @@ public final class WhisperScreen extends CoreScreen {
         int left = leftX + WhisperBook.INSET_X;
         int right = left + WhisperBook.CONTENT_WIDTH;
 
-        String title = "귓속말";
+        String title = I18n.tr("귓속말");
         graphics.text(f, title, leftX + WhisperBook.W / 2 - f.width(title) / 2, bookY + 12, NAME_COLOR, false);
 
         if (rows.isEmpty()) {
-            String empty = "대화 없음";
+            String empty = I18n.tr("대화 없음");
             graphics.text(f, empty, leftX + WhisperBook.W / 2 - f.width(empty) / 2, rowsTop + 20, PREVIEW_COLOR, false);
             return;
         }
@@ -279,11 +280,11 @@ public final class WhisperScreen extends CoreScreen {
 
     private void renderChat(GuiGraphicsExtractor graphics, Font f) {
         Conversation c = selectedKey != null ? WhisperService.store().get(selectedKey) : null;
-        String header = c != null ? c.displayName : (selectedKey != null ? selectedKey : "대화 선택");
+        String header = c != null ? c.displayName : (selectedKey != null ? selectedKey : I18n.tr("대화 선택"));
         graphics.text(f, header, rightX + WhisperBook.W / 2 - f.width(header) / 2, bookY + 12, INCOMING_COLOR, false);
 
         if (selectedKey == null) {
-            String hint = "왼쪽에서 대화를 선택하세요";
+            String hint = I18n.tr("왼쪽에서 대화를 선택하세요");
             hint = WhisperBook.trimToWidth(f, hint, WhisperBook.CONTENT_WIDTH);
             graphics.text(f, hint, rightX + WhisperBook.W / 2 - f.width(hint) / 2, logTop + 30, PREVIEW_COLOR, false);
             return;

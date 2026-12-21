@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.hud;
 
+import kr.tycoon.client.I18n;
 import kr.tycoon.client.features.timer.TimerConfig;
 import kr.tycoon.client.Config;
 import kr.tycoon.client.features.timer.TimerHud;
@@ -13,7 +14,7 @@ final class TimerTarget implements HudTarget {
 
     @Override
     public String label() {
-        return "타이머";
+        return I18n.tr("타이머");
     }
 
     /** 실행 중인 타이머가 없으면 배치 화면에서는 시간 대신 이름을 보여준다. */

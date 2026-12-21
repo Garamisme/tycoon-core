@@ -11,7 +11,6 @@ import kr.tycoon.client.features.account.TokenRefresher;
 import kr.tycoon.client.features.calc.CalcScreen;
 import kr.tycoon.client.features.chat.ChatController;
 import kr.tycoon.client.features.quickmenu.QuickMenuScreen;
-import kr.tycoon.client.features.control.ElytraSwap;
 import kr.tycoon.client.features.emote.EmoteController;
 import kr.tycoon.client.features.emote.EmoteWheelScreen;
 import kr.tycoon.client.features.control.ToggleSprintController;
@@ -221,11 +220,6 @@ public final class Hooks {
                 return false;
             }
 
-            if (action == GLFW_PRESS && KeyBindings.matchesElytraSwap(event) && idleInGame(mc)) {
-                ElytraSwap.swap();
-                return true;
-            }
-
             // F3 는 B 와 겹친다(바닐라 F3+B = 히트박스) → F3 를 누른 채면 이모트로 안 받는다.
             if (key == GLFW_KEY_F3) {
                 f3Down = action != GLFW_RELEASE;
@@ -293,10 +287,6 @@ public final class Hooks {
         }
         if (hit.test("autosprint")) {
             ToggleSprintController.toggle();
-            return true;
-        }
-        if (hit.test("elytraswap")) {
-            ElytraSwap.swap();
             return true;
         }
         if (hit.test("emote")) {

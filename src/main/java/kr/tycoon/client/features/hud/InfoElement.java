@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.hud;
 
+import kr.tycoon.client.I18n;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -64,7 +65,7 @@ public enum InfoElement {
     }
 
     public String label() {
-        return label;
+        return I18n.tr(label);
     }
 
     /** 허브 모듈 카드의 id. 이 요소의 모듈은 이 id 하나로 식별된다. */
@@ -120,7 +121,7 @@ public enum InfoElement {
                 new HudRow(new ItemStack(Items.IRON_SWORD), "59"),
                 new HudRow(new ItemStack(Items.IRON_PICKAXE), "131"));
             case HELD_COUNT -> List.of(new HudRow(new ItemStack(Items.COBBLESTONE), "64"));
-            case ITEM_NAME -> List.of(new HudRow(new ItemStack(Items.DIAMOND), "다이아몬드 ×3"));
+            case ITEM_NAME -> List.of(new HudRow(new ItemStack(Items.DIAMOND), I18n.tr("다이아몬드 ×3")));
             default -> List.of(HudRow.of(e.label()));
         };
     }
@@ -201,7 +202,7 @@ public enum InfoElement {
             return List.of();
         }
         Inventory inv = mc.player.getInventory();
-        HudRow slots = HudRow.of("빈 칸 " + InventoryHud.emptySlots(inv));
+        HudRow slots = HudRow.of(I18n.tr("빈 칸 ") + InventoryHud.emptySlots(inv));
         int arrows = InventoryHud.arrows(inv);
         if (arrows <= 0) {
             return List.of(slots);
@@ -293,7 +294,7 @@ public enum InfoElement {
         long hour = (t / 1000L + 6L) % 24L;      // dayTime 0 = 06:00
         long minute = (t % 1000L) * 60L / 1000L;
         boolean night = t >= 13000L && t < 23000L;
-        return List.of(HudRow.of(String.format("%02d:%02d", hour, minute) + (night ? " · 밤" : " · 낮")));
+        return List.of(HudRow.of(String.format("%02d:%02d", hour, minute) + (night ? I18n.tr(" · 밤") : I18n.tr(" · 낮"))));
     }
 
     /** 인벤토리 화면의 갑옷 칸 순서(위에서부터). 컨테이너 슬롯 번호도 이 순서를 따른다. */

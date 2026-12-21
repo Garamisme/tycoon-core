@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.timer;
 
+import kr.tycoon.client.I18n;
 import kr.tycoon.client.Config;
 import kr.tycoon.client.McCompat;
 import kr.tycoon.client.features.CoreScreen;
@@ -19,7 +20,7 @@ public final class TimerSettingsScreen extends CoreScreen {
     private Button hudToggle;
 
     public TimerSettingsScreen(Screen parent) {
-        super(Component.literal("타이머 설정"));
+        super(Component.literal(I18n.tr("타이머 설정")));
         this.parent = parent;
     }
 
@@ -34,12 +35,12 @@ public final class TimerSettingsScreen extends CoreScreen {
         addRenderableWidget(hudToggle);
         addRenderableWidget(new OpacitySlider(left, y + 24, w, 20));
         addRenderableWidget(new ScaleSlider(left, y + 48, w, 20));
-        addRenderableWidget(Button.builder(Component.literal("위치 변경"),
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("위치 변경")),
                 b -> McCompat.setScreen(Minecraft.getInstance(), new HudLayoutScreen(this)))
             .bounds(left, y + 72, w, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("초기화"), b -> resetTimerSettings())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("초기화")), b -> resetTimerSettings())
             .bounds(left, y + 96, w, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("뒤로"), b -> onClose())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("뒤로")), b -> onClose())
             .bounds(left, y + 120, w, 20).build());
     }
 
@@ -64,7 +65,7 @@ public final class TimerSettingsScreen extends CoreScreen {
     }
 
     private Component hudToggleLabel() {
-        return Component.literal("HUD 표시: " + (Config.get().timer.hudEnabled ? "켜짐" : "꺼짐"));
+        return Component.literal(I18n.tr("HUD 표시: ") + (Config.get().timer.hudEnabled ? I18n.tr("켜짐") : I18n.tr("꺼짐")));
     }
 
     @Override
@@ -96,7 +97,7 @@ public final class TimerSettingsScreen extends CoreScreen {
 
         @Override
         protected void updateMessage() {
-            setMessage(Component.literal("투명도: " + (int) Math.round(opacity() * 100.0) + "%"));
+            setMessage(Component.literal(I18n.tr("투명도: ") + (int) Math.round(opacity() * 100.0) + "%"));
         }
 
         @Override
@@ -119,7 +120,7 @@ public final class TimerSettingsScreen extends CoreScreen {
 
         @Override
         protected void updateMessage() {
-            setMessage(Component.literal("크기: " + (int) Math.round(scale() * 100.0) + "%"));
+            setMessage(Component.literal(I18n.tr("크기: ") + (int) Math.round(scale() * 100.0) + "%"));
         }
 
         @Override

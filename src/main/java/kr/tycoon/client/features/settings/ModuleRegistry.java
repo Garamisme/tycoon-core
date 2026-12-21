@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.settings;
 
+import kr.tycoon.client.I18n;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -34,7 +35,12 @@ final class ModuleRegistry {
     }
 
     private static int rank(String category) {
-        int i = CATEGORY_ORDER.indexOf(category);
-        return i < 0 ? CATEGORY_ORDER.size() : i;
+        // 모듈 카테고리는 번역돼 들어온다 → 순서표도 같은 언어로 비교
+        for (int i = 0; i < CATEGORY_ORDER.size(); i++) {
+            if (CATEGORY_ORDER.get(i).equals(category) || I18n.tr(CATEGORY_ORDER.get(i)).equals(category)) {
+                return i;
+            }
+        }
+        return CATEGORY_ORDER.size();
     }
 }

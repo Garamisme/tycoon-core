@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.visual;
 
+import kr.tycoon.client.I18n;
 import java.util.Map;
 import java.util.WeakHashMap;
 import kr.tycoon.client.Config;
@@ -89,9 +90,9 @@ public final class AdvancementDetails {
         }
         int done = count(p.getCompletedCriteria());
         int total = done + count(p.getRemainingCriteria());
-        Component hint = Component.literal("조건 " + done + " / " + total + " · ")
+        Component hint = Component.literal(I18n.tr("조건 ") + done + " / " + total + " · ")
             .withStyle(ChatFormatting.GOLD)
-            .append(Component.literal("클릭해서 자세히").withStyle(ChatFormatting.YELLOW));
+            .append(Component.literal(I18n.tr("클릭해서 자세히")).withStyle(ChatFormatting.YELLOW));
         // 커서 반대쪽 화면 아래에 붙인다 — 바닐라 호버 상자(커서 근처)를 가리지 않게.
         g.setTooltipForNextFrame(Minecraft.getInstance().font, java.util.List.of(hint.getVisualOrderText()),
             (sw, sh, x, y, tw, th) -> new Vector2i(x < sw / 2 ? sw - tw - 8 : 8, sh - th - 8),

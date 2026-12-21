@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.hud;
 
+import kr.tycoon.client.I18n;
 import java.util.List;
 import kr.tycoon.client.Config;
 import kr.tycoon.client.McCompat;
@@ -45,13 +46,13 @@ public final class HudLayoutScreen extends CoreScreen {
     private long resetConfirmUntil;
 
     public HudLayoutScreen(Screen parent) {
-        super(Component.literal("HUD 배치"));
+        super(Component.literal(I18n.tr("HUD 배치")));
         this.parent = parent;
     }
 
     @Override
     protected void init() {
-        addRenderableWidget(Button.builder(Component.literal("변경 완료"), b -> onClose())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("변경 완료")), b -> onClose())
             .bounds(this.width / 2 - 50, this.height / 2 + 20, 100, 20).build());
     }
 
@@ -206,13 +207,13 @@ public final class HudLayoutScreen extends CoreScreen {
 
         String hint;
         if (resizing != null) {
-            hint = "크기 " + Math.round(resizing.scale() * 100.0) + "%";
+            hint = I18n.tr("크기 ") + Math.round(resizing.scale() * 100.0) + "%";
         } else if (System.currentTimeMillis() < resetConfirmUntil) {
-            hint = "R 을 한 번 더 누르면 기본 배치로 되돌립니다";
+            hint = I18n.tr("R 을 한 번 더 누르면 기본 배치로 되돌립니다");
         } else if (!any) {
-            hint = "켜져 있는 HUD가 없습니다 — 허브의 모드 탭에서 먼저 켜주세요";
+            hint = I18n.tr("켜져 있는 HUD가 없습니다 — 허브의 모드 탭에서 먼저 켜주세요");
         } else {
-            hint = "드래그=위치(앵커 흡착) · 모서리=크기 · 우클릭=설정 · R=기본 배치 · ESC=완료";
+            hint = I18n.tr("드래그=위치(앵커 흡착) · 모서리=크기 · 우클릭=설정 · R=기본 배치 · ESC=완료");
         }
         graphics.text(f, hint, this.width / 2 - f.width(hint) / 2, this.height / 2 - 10, 0xFFFFFFFF);
     }

@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.chat;
 
+import kr.tycoon.client.I18n;
 import java.util.List;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
@@ -19,19 +20,19 @@ public final class ChatFeature implements Feature {
 
     @Override
     public List<ClientModule> modules() {
-        return List.of(new ClientModule("chat", "사용자 지정 채팅창",
-            "채팅창 폭·높이·글자 크기와 타임스탬프 (표시만 바꿉니다)", "채팅")
+        return List.of(new ClientModule("chat", I18n.tr("사용자 지정 채팅창"),
+            I18n.tr("채팅창 폭·높이·글자 크기와 타임스탬프 (표시만 바꿉니다)"), I18n.tr("채팅"))
             .toggle(c -> c.chat.enabled, (c, v) -> c.chat.enabled = v)
             .opts(() -> List.of(
-                factor("폭", () -> Config.get().chat.width, v -> Config.get().chat.width = v),
-                factor("높이 (열림)", () -> Config.get().chat.heightFocused,
+                factor(I18n.tr("폭"), () -> Config.get().chat.width, v -> Config.get().chat.width = v),
+                factor(I18n.tr("높이 (열림)"), () -> Config.get().chat.heightFocused,
                     v -> Config.get().chat.heightFocused = v),
-                factor("높이 (닫힘)", () -> Config.get().chat.heightUnfocused,
+                factor(I18n.tr("높이 (닫힘)"), () -> Config.get().chat.heightUnfocused,
                     v -> Config.get().chat.heightUnfocused = v),
-                factor("글자 크기", () -> Config.get().chat.scale, v -> Config.get().chat.scale = v),
-                Opt.toggle("타임스탬프", () -> Config.get().chat.timestamp,
+                factor(I18n.tr("글자 크기"), () -> Config.get().chat.scale, v -> Config.get().chat.scale = v),
+                Opt.toggle(I18n.tr("타임스탬프"), () -> Config.get().chat.timestamp,
                     v -> Config.get().chat.timestamp = v),
-                Opt.cycle("타임스탬프 형식", TIME_FORMATS,
+                Opt.cycle(I18n.tr("타임스탬프 형식"), TIME_FORMATS,
                     () -> Config.get().chat.timeFormat, v -> Config.get().chat.timeFormat = v))));
     }
 

@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "kr.tycoon"
-version = "0.2.1"
+version = "0.2.2"
 
 // 컴파일 대상 Minecraft 버전. 서버가 26.1.x 패치를 올리면 `-PmcVersion=26.1.2` 로 덮어쓴다.
 val mcVersion: String = (findProperty("mcVersion") as String?) ?: "26.1"
@@ -111,11 +111,12 @@ tasks.build {
 // ---------------------------------------------------------------------------
 // 런처 배포: 빌드한 코어 jar 를 런처 소스 폴더에 번들 사본으로 넣는다.
 //
-// 런처(launcher.py `_bundled_core_jar`)는 자기 폴더의 이 파일명을 찾아 인스턴스로 복사한 뒤
+// 런처(launcher-rs, Tauri 리소스 `resources/tycoon-client.jar`)는 이 파일을 인스턴스로 복사한 뒤
 // `-javaagent` 로 붙인다. 그래서 멀티플레이에서 확인하려면 "빌드 → 이 파일 교체"가 전부다.
 // 런처의 갱신 판정은 크기와 수정시각을 함께 보므로(같은 크기 리빌드 대응) mtime 도 옮긴다.
+// (Python 런처 ../launcher 는 2026-12-18 동결 — 더 이상 넣지 않는다)
 // ---------------------------------------------------------------------------
-val launcherBundle = layout.projectDirectory.file("../launcher/tycoon-client.jar")
+val launcherBundle = layout.projectDirectory.file("../launcher-rs/resources/tycoon-client.jar")
 
 tasks.register<Copy>("installToLauncher") {
     group = "distribution"

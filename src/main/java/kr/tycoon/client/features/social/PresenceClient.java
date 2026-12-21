@@ -206,8 +206,8 @@ public final class PresenceClient {
         return JsonParser.parseString(r.body()).getAsJsonObject();
     }
 
-    private static Map<String, String> parsePresence(JsonObject res) {
-        Map<String, String> out = new HashMap<>();
+    private static Map<String, SocialData.Presence> parsePresence(JsonObject res) {
+        Map<String, SocialData.Presence> out = new HashMap<>();
         JsonObject p = res.has("presence") && res.get("presence").isJsonObject()
                 ? res.getAsJsonObject("presence") : null;
         if (p == null) {
@@ -223,7 +223,9 @@ public final class PresenceClient {
             if (sid.isEmpty()) {
                 continue;
             }
-            out.put(e.getKey().toLowerCase(), names.getOrDefault(sid, sid));
+            String st = v.has("status") ? v.get("status").getAsString() : "online";
+            out.put(e.getKey().toLowerCase(), new SocialData.Presence(names.getOrDefault(sid, sid),
+                st.equals("away") ? "away" : "online"));
         }
         return out;
     }

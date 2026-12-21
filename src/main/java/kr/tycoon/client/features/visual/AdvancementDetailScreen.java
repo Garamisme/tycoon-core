@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.visual;
 
+import kr.tycoon.client.I18n;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -84,11 +85,11 @@ public final class AdvancementDetailScreen extends CoreScreen {
         colWidth = Math.min(panelWidth, widest + COL_GAP);
         int cols = Math.max(1, panelWidth / colWidth);
         rows.clear();
-        addSection(Component.literal("남은 조건 (" + left.size() + ")").withStyle(ChatFormatting.YELLOW), left, cols);
-        addSection(Component.literal("완료 (" + done.size() + ")").withStyle(ChatFormatting.GREEN), done, cols);
+        addSection(Component.literal(I18n.tr("남은 조건 (%d)", left.size())).withStyle(ChatFormatting.YELLOW), left, cols);
+        addSection(Component.literal(I18n.tr("완료 (%d)", done.size())).withStyle(ChatFormatting.GREEN), done, cols);
         scroll = Math.min(scroll, maxScroll());
 
-        addRenderableWidget(Button.builder(Component.literal("뒤로"), b -> onClose())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("뒤로")), b -> onClose())
             .bounds(this.width / 2 - 50, this.height - 26, 100, 20).build());
     }
 
@@ -131,8 +132,8 @@ public final class AdvancementDetailScreen extends CoreScreen {
             y += 10;
         }
         y += 6;
-        String status = "조건 " + done.size() + " / " + (done.size() + left.size())
-            + (achievedAt != null ? "   달성: " + DATE.format(achievedAt) : "");
+        String status = I18n.tr("조건 ") + done.size() + " / " + (done.size() + left.size())
+            + (achievedAt != null ? I18n.tr("   달성: ") + DATE.format(achievedAt) : "");
         g.text(f, status, panelLeft, y, 0xFFFFFFFF);
 
         int visible = visibleRows();

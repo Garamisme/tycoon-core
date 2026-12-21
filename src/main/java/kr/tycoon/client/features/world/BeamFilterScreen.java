@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.world;
 
+import kr.tycoon.client.I18n;
 import kr.tycoon.client.Config;
 import kr.tycoon.client.McCompat;
 import kr.tycoon.client.features.CoreScreen;
@@ -30,7 +31,7 @@ public final class BeamFilterScreen extends CoreScreen {
     private int hintY;
 
     public BeamFilterScreen(Screen parent) {
-        super(Component.literal("광선 필터 목록"));
+        super(Component.literal(I18n.tr("광선 필터 목록")));
         this.parent = parent;
     }
 
@@ -55,9 +56,9 @@ public final class BeamFilterScreen extends CoreScreen {
         setInitialFocus(box);
 
         int half = (PANEL_W - 8) / 2;
-        addRenderableWidget(Button.builder(Component.literal("저장"), b -> submit())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("저장")), b -> submit())
             .bounds(left, btnY, half, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("취소"), b -> onClose())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("취소")), b -> onClose())
             .bounds(left + half + 8, btnY, half, 20).build());
     }
 
@@ -81,9 +82,9 @@ public final class BeamFilterScreen extends CoreScreen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         Font f = this.font;
-        g.text(f, "광선 필터 목록", left, titleY, 0xFFFFFFFF);
-        g.text(f, "아이템 id 를 쉼표로 구분", left, labelY, 0xFFAAAAAA);
-        g.text(f, "예: diamond, netherite_ingot, ancient_debris", left, hintY, 0xFF888888);
+        g.text(f, I18n.tr("광선 필터 목록"), left, titleY, 0xFFFFFFFF);
+        g.text(f, I18n.tr("아이템 id 를 쉼표로 구분"), left, labelY, 0xFFAAAAAA);
+        g.text(f, I18n.tr("예: diamond, netherite_ingot, ancient_debris"), left, hintY, 0xFF888888);
     }
 
     @Override

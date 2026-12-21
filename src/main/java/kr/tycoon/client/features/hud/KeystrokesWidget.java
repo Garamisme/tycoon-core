@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.hud;
 
+import kr.tycoon.client.I18n;
 import java.util.ArrayList;
 import java.util.List;
 import kr.tycoon.client.Config;
@@ -40,7 +41,7 @@ final class KeystrokesWidget extends Widget {
 
     @Override
     public String label() {
-        return "키입력";
+        return I18n.tr("키입력");
     }
 
     @Override
@@ -134,9 +135,9 @@ final class KeystrokesWidget extends Widget {
                     mouse(graphics, font, MOUSE_W + GAP, cy, "RMB", 1, !off && o.keyUse.isDown());
                 }
                 case SPACE -> key(graphics, font, 0, cy, W, BAR_H, "SPACE", !off && o.keyJump.isDown());
-                case SNEAK -> key(graphics, font, 0, cy, W, BAR_H, "웅크리기", !off && o.keyShift.isDown());
+                case SNEAK -> key(graphics, font, 0, cy, W, BAR_H, I18n.tr("웅크리기"), !off && o.keyShift.isDown());
                 // 키 눌림이 아니라 "달리는 중" 상태 — 토글 스프린트에서도 표시가 맞는다.
-                case SPRINT -> key(graphics, font, 0, cy, W, BAR_H, "달리기",
+                case SPRINT -> key(graphics, font, 0, cy, W, BAR_H, I18n.tr("달리기"),
                     !off && mc.player.isSprinting());
                 default -> { }
             }

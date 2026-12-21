@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.quickmenu;
 
+import kr.tycoon.client.I18n;
 import java.util.ArrayList;
 import java.util.List;
 import kr.tycoon.client.Config;
@@ -42,7 +43,7 @@ public final class QuickMenuScreen extends CoreScreen {
     private int gridTop;
 
     public QuickMenuScreen() {
-        super(Component.literal("즐겨찾기"));
+        super(Component.literal(I18n.tr("즐겨찾기")));
     }
 
     // ponytail: 퀵메뉴 항목이 ModuleRegistry 와 따로 하드코딩돼 있다(퀵 가능 모듈 추가 시 2곳 수정).
@@ -52,16 +53,16 @@ public final class QuickMenuScreen extends CoreScreen {
         Minecraft mc = Minecraft.getInstance();
         Config.Modules m = Config.get().modules;
         if (m.quickCalc) {
-            entries.add(new Entry("계산기", () -> McCompat.setScreen(mc, new CalcScreen(this)), false));
+            entries.add(new Entry(I18n.tr("계산기"), () -> McCompat.setScreen(mc, new CalcScreen(this)), false));
         }
         if (m.quickTimer) {
-            entries.add(new Entry("타이머", () -> McCompat.setScreen(mc, new TimerScreen(this)), false));
+            entries.add(new Entry(I18n.tr("타이머"), () -> McCompat.setScreen(mc, new TimerScreen(this)), false));
         }
         if (m.quickWhisper) {
-            entries.add(new Entry("귓속말", () -> McCompat.setScreen(mc, new WhisperScreen(this)), true));
+            entries.add(new Entry(I18n.tr("귓속말"), () -> McCompat.setScreen(mc, new WhisperScreen(this)), true));
         }
         if (m.quickCamera) {
-            entries.add(new Entry("프리뷰 카메라", () -> McCompat.setScreen(mc, new CameraScreen(this)), false));
+            entries.add(new Entry(I18n.tr("프리뷰 카메라"), () -> McCompat.setScreen(mc, new CameraScreen(this)), false));
         }
         if (entries.size() > MAX_ENTRIES) {
             entries.subList(MAX_ENTRIES, entries.size()).clear();
@@ -106,7 +107,7 @@ public final class QuickMenuScreen extends CoreScreen {
         graphics.text(font, title, this.width / 2 - font.width(title) / 2, gridTop - 24, 0xFFFFFFFF);
 
         if (entries.isEmpty()) {
-            String hint = "즐겨찾기 항목이 없습니다 — RShift 클라이언트 허브에서 추가하세요";
+            String hint = I18n.tr("즐겨찾기 항목이 없습니다 — RShift 클라이언트 허브에서 추가하세요");
             graphics.text(font, hint, this.width / 2 - font.width(hint) / 2, gridTop + 6, 0xFFB0B0B0);
             return;
         }

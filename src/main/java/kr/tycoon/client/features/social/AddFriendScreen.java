@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.social;
 
+import kr.tycoon.client.I18n;
 import kr.tycoon.client.McCompat;
 import kr.tycoon.client.features.CoreScreen;
 import net.minecraft.client.Minecraft;
@@ -29,7 +30,7 @@ public final class AddFriendScreen extends CoreScreen {
     private int labelY;
 
     public AddFriendScreen(Screen parent, SocialData data) {
-        super(Component.literal("친구 추가"));
+        super(Component.literal(I18n.tr("친구 추가")));
         this.parent = parent;
         this.data = data;
     }
@@ -52,9 +53,9 @@ public final class AddFriendScreen extends CoreScreen {
         setInitialFocus(nameBox);
 
         int half = (PANEL_W - 8) / 2;
-        addRenderableWidget(Button.builder(Component.literal("친구 요청"), b -> submit())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("친구 요청")), b -> submit())
             .bounds(left, btnY, half, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("취소"), b -> onClose())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("취소")), b -> onClose())
             .bounds(left + half + 8, btnY, half, 20).build());
     }
 
@@ -80,8 +81,8 @@ public final class AddFriendScreen extends CoreScreen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         Font f = this.font;
-        g.text(f, "친구 추가", left, titleY, 0xFFFFFFFF);
-        g.text(f, "마인크래프트 닉네임", left, labelY, 0xFFAAAAAA);
+        g.text(f, I18n.tr("친구 추가"), left, titleY, 0xFFFFFFFF);
+        g.text(f, I18n.tr("마인크래프트 닉네임"), left, labelY, 0xFFAAAAAA);
     }
 
     @Override

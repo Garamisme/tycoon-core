@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.whisper;
 
+import kr.tycoon.client.I18n;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
@@ -227,7 +228,7 @@ public final class WhisperService {
             return;
         }
         try {
-            conn.sendCommand("이름 " + name);
+            conn.sendCommand("이름 " + name);   // 서버 명령 — 번역 금지
             NAME_LOOKUPS.add(name);
             LOOKUP_TIMES.addLast(now);
         } catch (Throwable t) {

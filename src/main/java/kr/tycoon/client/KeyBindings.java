@@ -3,6 +3,8 @@ package kr.tycoon.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.lang.reflect.Field;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import net.minecraft.client.KeyMapping;
@@ -72,8 +74,6 @@ public final class KeyBindings {
         c -> c.keys.timerRecent, (c, v) -> c.keys.timerRecent = v);
     private static final Bind AUTOSPRINT = new Bind("autosprint", "자동 달리기 토글", UNBOUND,
         c -> c.keys.autoSprint, (c, v) -> c.keys.autoSprint = v);
-    private static final Bind ELYTRA_SWAP = new Bind("elytraswap", "겉날개 ↔ 흉갑 바꾸기", UNBOUND,
-        c -> c.keys.elytraSwap, (c, v) -> c.keys.elytraSwap = v);
     // 이모트: E4 는 카탈로그 순서대로 하나씩 재생(임시). E5 에서 같은 키가 이모트 휠을 연다.
     private static final Bind EMOTE = new Bind("emote", "이모트", GLFW_KEY_B,
         c -> c.keys.emote, (c, v) -> c.keys.emote = v);
@@ -89,7 +89,7 @@ public final class KeyBindings {
         c -> c.keys.zoom, (c, v) -> c.keys.zoom = v);
     private static final Bind[] ALL =
         {QUICKMENU, SETTINGS, CAMERA, CALC, TIMER, TIMER_RECENT, WHISPER, MACRO, AUTOSPRINT,
-            ELYTRA_SWAP, EMOTE, BRIGHTNESS, INV_HOLD, TIME_PRESET, ZOOM};
+            EMOTE, BRIGHTNESS, INV_HOLD, TIME_PRESET, ZOOM};
 
     private static KeyMapping.Category category;
     private static boolean registered = false;
@@ -193,7 +193,12 @@ public final class KeyBindings {
             if (current instanceof InjectedLanguage) {
                 return; // 이미 우리 래퍼
             }
-            Language.inject(new InjectedLanguage(current, CATEGORY_LANG_KEY, CATEGORY_LABEL));
+            Map<String, String> keys = new HashMap<>();
+            keys.put(CATEGORY_LANG_KEY, CATEGORY_LABEL);
+            for (Bind b : ALL) {
+                keys.put(b.label, b.label);   // 키 이름(= 번역 키)이 한국어 원문이다
+            }
+            Language.inject(new InjectedLanguage(current, keys));
         } catch (Throwable t) {
             CoreLog.error("category label injection failed", t);
         }
@@ -253,10 +258,6 @@ public final class KeyBindings {
 
     public static boolean matchesAutoSprint(KeyEvent event) {
         return AUTOSPRINT.mapping != null && AUTOSPRINT.mapping.matches(event);
-    }
-
-    public static boolean matchesElytraSwap(KeyEvent event) {
-        return ELYTRA_SWAP.mapping != null && ELYTRA_SWAP.mapping.matches(event);
     }
 
     public static boolean matchesEmote(KeyEvent event) {
@@ -323,7 +324,7 @@ public final class KeyBindings {
     /** config 문자열 → 사람이 읽는 키 이름. 표기가 갈리지 않게 여기 한 곳만 쓴다. */
     public static String keyName(String cfg) {
         if (cfg == null || cfg.contains("unknown")) {
-            return "미지정";
+            return I18n.tr("미지정");
         }
         if (cfg.startsWith("key.mouse.")) {
             String b = cfg.substring("key.mouse.".length());
@@ -331,7 +332,7 @@ public final class KeyBindings {
                 case "left" -> "마우스 좌클릭";
                 case "right" -> "마우스 우클릭";
                 case "middle" -> "마우스 휠클릭";
-                default -> "마우스 " + b;   // 사이드 버튼: key.mouse.4 → "마우스 4"
+                default -> I18n.tr("마우스 %s", b);   // 사이드 버튼: key.mouse.4 → "마우스 4"
             };
         }
         return cfg.replace("key.keyboard.", "").replace('.', ' ').toUpperCase();

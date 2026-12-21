@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.calc;
 
+import kr.tycoon.client.I18n;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.util.ArrayDeque;
@@ -26,7 +27,7 @@ public final class CalcEngine {
             // 천단위 구분 쉼표는 파싱 전에 제거 (토큰 단계에서 건너뛰면 숫자가 쪼개져 NUM NUM 오류가 남)
             List<Token> tokens = tokenize(input == null ? "" : input.replace(",", ""));
             if (tokens.isEmpty()) {
-                return CalcResult.error("빈 수식입니다.");
+                return CalcResult.error(I18n.tr("빈 수식입니다."));
             }
             List<Token> rpn = toRpn(tokens);
             return CalcResult.ok(evalRpn(rpn));
@@ -92,7 +93,7 @@ public final class CalcEngine {
             } else if (c == '.' || Character.isDigit(c)) {
                 i = readNumber(input, i, out);
             } else {
-                throw new CalcException("알 수 없는 문자: '" + c + "'");
+                throw new CalcException(I18n.tr("알 수 없는 문자: '%s'", c));
             }
         }
         return out;
@@ -109,7 +110,7 @@ public final class CalcEngine {
                 i++;
             } else if (d == '.') {
                 if (seenDot) {
-                    throw new CalcException("숫자에 소수점이 두 개 있습니다.");
+                    throw new CalcException(I18n.tr("숫자에 소수점이 두 개 있습니다."));
                 }
                 seenDot = true;
                 i++;
@@ -119,13 +120,13 @@ public final class CalcEngine {
         }
         String numStr = input.substring(start, i);
         if (numStr.equals(".")) {
-            throw new CalcException("잘못된 숫자: '.'");
+            throw new CalcException(I18n.tr("잘못된 숫자: '.'"));
         }
         BigDecimal value;
         try {
             value = new BigDecimal(numStr);
         } catch (NumberFormatException e) {
-            throw new CalcException("잘못된 숫자: " + numStr);
+            throw new CalcException(I18n.tr("잘못된 숫자: ") + numStr);
         }
         if (i < n) {
             BigDecimal mult = suffixMultiplier(input.charAt(i));
@@ -157,21 +158,21 @@ public final class CalcEngine {
             switch (t.type) {
                 case NUM -> {
                     if (!expectOperand) {
-                        throw new CalcException("연산자가 필요합니다.");
+                        throw new CalcException(I18n.tr("연산자가 필요합니다."));
                     }
                     output.add(t);
                     expectOperand = false;
                 }
                 case LPAREN -> {
                     if (!expectOperand) {
-                        throw new CalcException("'(' 앞에 연산자가 필요합니다.");
+                        throw new CalcException(I18n.tr("'(' 앞에 연산자가 필요합니다."));
                     }
                     ops.push(t);
                     expectOperand = true;
                 }
                 case RPAREN -> {
                     if (expectOperand) {
-                        throw new CalcException("')' 앞에 피연산자가 없습니다.");
+                        throw new CalcException(I18n.tr("')' 앞에 피연산자가 없습니다."));
                     }
                     boolean matched = false;
                     while (!ops.isEmpty()) {
@@ -182,7 +183,7 @@ public final class CalcEngine {
                         output.add(ops.pop());
                     }
                     if (!matched) {
-                        throw new CalcException("괄호가 맞지 않습니다.");
+                        throw new CalcException(I18n.tr("괄호가 맞지 않습니다."));
                     }
                     ops.pop(); // '(' 제거
                     expectOperand = false;
@@ -194,7 +195,7 @@ public final class CalcEngine {
                         if (opType == Type.MINUS) {
                             opType = Type.UMINUS;
                         } else {
-                            throw new CalcException("피연산자가 필요합니다.");
+                            throw new CalcException(I18n.tr("피연산자가 필요합니다."));
                         }
                     }
                     Token op = new Token(opType);
@@ -205,17 +206,17 @@ public final class CalcEngine {
                     ops.push(op);
                     expectOperand = true;
                 }
-                default -> throw new CalcException("내부 오류: " + t.type);
+                default -> throw new CalcException(I18n.tr("내부 오류: ") + t.type);
             }
         }
 
         if (expectOperand) {
-            throw new CalcException("수식이 완성되지 않았습니다.");
+            throw new CalcException(I18n.tr("수식이 완성되지 않았습니다."));
         }
         while (!ops.isEmpty()) {
             Token top = ops.pop();
             if (top.type == Type.LPAREN) {
-                throw new CalcException("괄호가 맞지 않습니다.");
+                throw new CalcException(I18n.tr("괄호가 맞지 않습니다."));
             }
             output.add(top);
         }
@@ -246,23 +247,23 @@ public final class CalcEngine {
                 case NUM -> stack.push(t.value);
                 case UMINUS -> {
                     if (stack.isEmpty()) {
-                        throw new CalcException("수식 오류");
+                        throw new CalcException(I18n.tr("수식 오류"));
                     }
                     stack.push(stack.pop().negate());
                 }
                 case PLUS, MINUS, MUL, DIV, MOD -> {
                     if (stack.size() < 2) {
-                        throw new CalcException("수식 오류");
+                        throw new CalcException(I18n.tr("수식 오류"));
                     }
                     BigDecimal b = stack.pop();
                     BigDecimal a = stack.pop();
                     stack.push(apply(t.type, a, b));
                 }
-                default -> throw new CalcException("내부 오류: " + t.type);
+                default -> throw new CalcException(I18n.tr("내부 오류: ") + t.type);
             }
         }
         if (stack.size() != 1) {
-            throw new CalcException("수식 오류");
+            throw new CalcException(I18n.tr("수식 오류"));
         }
         return stack.pop();
     }
@@ -274,17 +275,17 @@ public final class CalcEngine {
             case MUL -> a.multiply(b);
             case DIV -> {
                 if (b.signum() == 0) {
-                    throw new CalcException("0으로 나눌 수 없습니다.");
+                    throw new CalcException(I18n.tr("0으로 나눌 수 없습니다."));
                 }
                 yield a.divide(b, MC);
             }
             case MOD -> {
                 if (b.signum() == 0) {
-                    throw new CalcException("0으로 나눌 수 없습니다.");
+                    throw new CalcException(I18n.tr("0으로 나눌 수 없습니다."));
                 }
                 yield a.remainder(b, MC);
             }
-            default -> throw new CalcException("내부 오류: " + op);
+            default -> throw new CalcException(I18n.tr("내부 오류: ") + op);
         };
     }
 }

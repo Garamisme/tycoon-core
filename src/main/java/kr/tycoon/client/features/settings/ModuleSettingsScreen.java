@@ -4,6 +4,7 @@ import kr.tycoon.client.features.macro.MacroConfig;
 import java.util.ArrayList;
 import java.util.List;
 import kr.tycoon.client.Config;
+import kr.tycoon.client.I18n;
 import kr.tycoon.client.KeyBindings;
 import kr.tycoon.client.KeyMods;
 import kr.tycoon.client.McCompat;
@@ -19,6 +20,8 @@ import kr.tycoon.client.features.social.SocialData;
 import kr.tycoon.client.features.visual.BrightnessController;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
+import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -30,12 +33,11 @@ import net.minecraft.network.chat.Component;
  */
 public final class ModuleSettingsScreen extends CoreScreen {
 
-    private static final String[] SECTIONS = {"소셜", "모드", "단축어", "스킨", "치장", "설정"};
-    private static final boolean[] READY = {true, true, true, false, false, true};
+    private static final String[] SECTIONS = {"소셜", "모드", "단축어", "설정"};
     private static final int SOCIAL = 0;
     private static final int MOD = 1;
     public static final int MACRO = 2;
-    private static final int SET = 5;
+    private static final int SET = 3;
     private static final int SOC_HEADER_H = 15;
     private static final int SOC_ITEM_H = 19;
     private static final int SOC_BTN_H = 14;
@@ -102,7 +104,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
     private long resetToastUntil;       // 설정 초기화 안내 메시지 표시 종료 시각(ms)
 
     public ModuleSettingsScreen() {
-        super(Component.literal("클라이언트 허브"));
+        super(Component.literal(I18n.tr("클라이언트 허브")));
         int n = modules.size();
         favP = new float[n];
         hoverP = new float[n];
@@ -183,7 +185,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
     }
 
     private int chipW(Font f, int k) {
-        return f.width(cats.get(k)) + 14;
+        return f.width(I18n.tr(cats.get(k))) + 14;
     }
 
     private int chipX(Font f, int k) {
@@ -227,11 +229,11 @@ public final class ModuleSettingsScreen extends CoreScreen {
 
         g.fill(px + 1, py + 3, px + SB, py + ph - 3, Ng.SIDEBAR);
         g.fill(px + SB, py + 6, px + SB + 1, py + ph - 6, Ng.EDGE_SOFT);
-        g.text(f, "클라이언트 허브", px + 12, py + 13, Ng.TEXT_STRONG, false);
+        g.text(f, I18n.tr("클라이언트 허브"), px + 12, py + 13, Ng.TEXT_STRONG, false);
         for (int k = 0; k < SECTIONS.length; k++) {
             drawNav(g, f, k);
         }
-        g.text(f, "RShift 닫기", px + 12, py + ph - 15, Ng.TEXT_FAINT, false);
+        g.text(f, I18n.tr("RShift 닫기"), px + 12, py + ph - 15, Ng.TEXT_FAINT, false);
 
         if (section == MOD) {
             drawModTab(g, f);
@@ -241,10 +243,6 @@ public final class ModuleSettingsScreen extends CoreScreen {
             drawSettingsTab(g, f, mouseX, mouseY);
         } else if (section == SOCIAL) {
             drawSocialTab(g, f, mouseX, mouseY);
-        } else {
-            String msg = SECTIONS[section] + " · 준비 중";
-            g.centeredText(f, msg, contentX() + contentW() / 2, py + ph / 2 - 8, Ng.TEXT_MUTED);
-            g.centeredText(f, "곧 추가됩니다", contentX() + contentW() / 2, py + ph / 2 + 6, Ng.TEXT_FAINT);
         }
 
         if (modal >= 0) {
@@ -272,23 +270,23 @@ public final class ModuleSettingsScreen extends CoreScreen {
         int cx = contentX();
         int sx = setX();
         int sw = setW();
-        g.text(f, "설정", cx + PAD, panelY() + 14, Ng.TEXT_STRONG, false);
+        g.text(f, I18n.tr("설정"), cx + PAD, panelY() + 14, Ng.TEXT_STRONG, false);
         g.fill(cx + PAD, panelY() + 27, cx + contentW() - PAD, panelY() + 28, Ng.EDGE_SOFT);
-        g.text(f, "모듈별 설정은 각 모드 카드를 눌러 조절하세요", sx, panelY() + 40, Ng.TEXT_FAINT, false);
+        g.text(f, I18n.tr("모듈별 설정은 각 모드 카드를 눌러 조절하세요"), sx, panelY() + 40, Ng.TEXT_FAINT, false);
 
         int hy = hudBtnY();
         boolean hudHov = Ng.in(mouseX, mouseY, sx, hy, sw, 20);
         Ng.cardBordered(g, sx, hy, sw, 20, hudHov ? Ng.CARD_HOVER : Ng.CARD, Ng.EDGE_SOFT);
-        g.centeredText(f, "HUD 배치 변경", sx + sw / 2, hy + 6, Ng.TEXT_BODY);
+        g.centeredText(f, I18n.tr("HUD 배치 변경"), sx + sw / 2, hy + 6, Ng.TEXT_BODY);
 
         int by = resetBtnY();
         boolean hov = Ng.in(mouseX, mouseY, sx, by, sw, 20);
         Ng.cardBordered(g, sx, by, sw, 20, hov ? Ng.CARD_HOVER : Ng.CARD, Ng.EDGE_SOFT);
-        g.centeredText(f, "설정 초기화", sx + sw / 2, by + 6, Ng.TEXT_BODY);
+        g.centeredText(f, I18n.tr("설정 초기화"), sx + sw / 2, by + 6, Ng.TEXT_BODY);
         if (System.currentTimeMillis() < resetToastUntil) {
-            g.centeredText(f, "✓ 기본값으로 초기화되었습니다", cx + contentW() / 2, by + 26, Ng.ACCENT);
+            g.centeredText(f, I18n.tr("✓ 기본값으로 초기화되었습니다"), cx + contentW() / 2, by + 26, Ng.ACCENT);
         } else {
-            g.centeredText(f, "모든 모드 설정을 기본값으로 되돌립니다", cx + contentW() / 2, by + 26, Ng.TEXT_FAINT);
+            g.centeredText(f, I18n.tr("모든 모드 설정을 기본값으로 되돌립니다"), cx + contentW() / 2, by + 26, Ng.TEXT_FAINT);
         }
     }
 
@@ -323,7 +321,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
     private void drawMacroTab(GuiGraphicsExtractor g, Font f, int mouseX, int mouseY) {
         int cx = contentX();
         List<MacroConfig.Entry> list = MacroController.list();
-        g.text(f, "단축어", cx + PAD, panelY() + 14, Ng.TEXT_STRONG, false);
+        g.text(f, I18n.tr("단축어"), cx + PAD, panelY() + 14, Ng.TEXT_STRONG, false);
         String count = list.size() + " / " + MacroController.MAX;
         g.text(f, count, cx + contentW() - PAD - f.width(count), panelY() + 14, Ng.TEXT_FAINT, false);
         g.fill(cx + PAD, panelY() + 27, cx + contentW() - PAD, panelY() + 28, Ng.EDGE_SOFT);
@@ -331,7 +329,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
         int top = macTop();
         int bottom = macBottom();
         if (list.isEmpty()) {
-            g.centeredText(f, "저장된 단축어가 없습니다", cx + contentW() / 2, (top + bottom) / 2 - 4,
+            g.centeredText(f, I18n.tr("저장된 단축어가 없습니다"), cx + contentW() / 2, (top + bottom) / 2 - 4,
                 Ng.TEXT_MUTED);
             macMaxScroll = 0;
         } else {
@@ -357,7 +355,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
         int ay = macAddY();
         boolean hov = !full && Ng.in(mouseX, mouseY, setX(), ay, setW(), 20);
         Ng.cardBordered(g, setX(), ay, setW(), 20, hov ? Ng.CARD_HOVER : Ng.CARD, Ng.EDGE_SOFT);
-        g.centeredText(f, full ? "가득 참 (최대 " + MacroController.MAX + "개)" : "＋ 단축어 추가",
+        g.centeredText(f, full ? I18n.tr("가득 참 (최대 %d개)", MacroController.MAX) : I18n.tr("＋ 단축어 추가"),
             setX() + setW() / 2, ay + 6, full ? Ng.TEXT_FAINT : Ng.TEXT_BODY);
     }
 
@@ -370,13 +368,13 @@ public final class ModuleSettingsScreen extends CoreScreen {
         String name = e.name.isBlank() ? e.text : e.name;
         InputConstants.Key k = MacroController.parse(e.key);
         // 편집 화면과 같은 표기 — 조합키를 빼면 Ctrl+G 와 G 단축어가 목록에서 똑같아 보인다
-        String badge = k == null ? "키 미지정" : KeyMods.prefix(e.mods) + k.getDisplayName().getString();
+        String badge = k == null ? I18n.tr("키 미지정") : KeyMods.prefix(e.mods) + k.getDisplayName().getString();
         int badgeX = macEditX() - 8 - f.width(badge);
         g.text(f, badge, badgeX, y + 6, k == null ? Ng.TEXT_FAINT : Ng.ACCENT, false);
         int textW = Math.max(20, badgeX - 8 - (x + 7));
         g.text(f, Ng.fit(f, name, textW), x + 7, y + 1, Ng.TEXT_STRONG, false);
         g.text(f, Ng.fit(f, e.text, textW), x + 7, y + 10, Ng.TEXT_MUTED, false);
-        g.text(f, "편집", macEditX(), y + 6, Ng.TEXT_BODY, false);
+        g.text(f, I18n.tr("편집"), macEditX(), y + 6, Ng.TEXT_BODY, false);
         g.text(f, "✕", macRemoveX(), y + 6, Ng.TEXT_MUTED, false);
     }
 
@@ -418,12 +416,12 @@ public final class ModuleSettingsScreen extends CoreScreen {
             int cw = chipW(f, k);
             int cxp = chipX(f, k);
             Ng.card(g, cxp, py + 11, cw, 15, sel ? Ng.NAV_SEL : Ng.lerpColor(0x00FFFFFF, Ng.CARD, chipHoverP[k]));
-            g.text(f, cats.get(k), cxp + 7, py + 15, sel ? Ng.TEXT_STRONG : Ng.TEXT_MUTED, false);
+            g.text(f, I18n.tr(cats.get(k)), cxp + 7, py + 15, sel ? Ng.TEXT_STRONG : Ng.TEXT_MUTED, false);
         }
         g.fill(contentX() + PAD, py + 32, contentX() + contentW() - PAD, py + 33, Ng.EDGE_SOFT);
 
         if (filtered.length == 0) {
-            g.centeredText(f, "지금 켜져 있는 모드가 없습니다", contentX() + contentW() / 2,
+            g.centeredText(f, I18n.tr("지금 켜져 있는 모드가 없습니다"), contentX() + contentW() / 2,
                 gridTop() + 12, Ng.TEXT_FAINT);
             maxScroll = 0;
             return;
@@ -476,7 +474,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
             // ★ 자체가 즐겨찾기 스위치 — 켜면 밝게, 끄면 흐리게.
             g.text(f, "★", x + FAV_X, by + 3, Ng.lerpColor(Ng.TEXT_FAINT, Ng.ACCENT, favP[i]), false);
         }
-        String hint = "설정 ›";
+        String hint = I18n.tr("설정 ›");
         g.text(f, hint, x + CARD_W - 10 - f.width(hint), by + 3,
             Ng.lerpColor(Ng.TEXT_FAINT, Ng.TEXT_STRONG, hoverP[i]), false);
     }
@@ -488,12 +486,96 @@ public final class ModuleSettingsScreen extends CoreScreen {
 
     private record SBtn(String label, String action, String pid, int x, int y, int w, int h) {}
 
+    // 내 상태 — id 는 런처가 읽어 게시하는 값, 색은 친구 목록 점과 같다.
+    private static final String[] STATUS_IDS = {"online", "away", "offline"};
+    private static final String[] STATUS_LABELS = {"온라인", "자리비움", "오프라인"};
+    private static final int[] STATUS_COLORS = {0xFF55D06A, 0xFFF2B33D, 0xFF7A7F87};
+    private static final int PROFILE_H = 38;
+    private static final int FACE = 24;
+    private static final int CHIP_H = 12;
+
+    private java.util.function.Supplier<PlayerSkin> mySkin;
+
+    private int profileY() {
+        return panelY() + 32;
+    }
+
+    private int chipsX() {
+        return contentX() + PAD + 8 + FACE + 7;
+    }
+
+    private int chipsY() {
+        return profileY() + 21;
+    }
+
+    private int stW(Font f, int i) {
+        return f.width(I18n.tr(STATUS_LABELS[i])) + 16;
+    }
+
+    private int stX(Font f, int i) {
+        int x = chipsX();
+        for (int k = 0; k < i; k++) {
+            x += stW(f, k) + 4;
+        }
+        return x;
+    }
+
+    private static int statusIndex(String id) {
+        for (int i = 0; i < STATUS_IDS.length; i++) {
+            if (STATUS_IDS[i].equals(id)) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    private void drawProfile(GuiGraphicsExtractor g, Font f, int mouseX, int mouseY) {
+        Minecraft mc = Minecraft.getInstance();
+        int x = contentX() + PAD;
+        int y = profileY();
+        Ng.cardBordered(g, x, y, contentW() - 2 * PAD, PROFILE_H, Ng.CARD, Ng.EDGE_SOFT);
+        try {
+            if (mySkin == null) {
+                mySkin = mc.getSkinManager().createLookup(mc.getGameProfile(), false);
+            }
+            PlayerFaceExtractor.extractRenderState(g, mySkin.get(), x + 7, y + 7, FACE);
+        } catch (Throwable ignore) {
+            // 얼굴은 장식 — 못 그려도 이름과 상태는 보인다.
+        }
+        g.text(f, mc.getUser().getName(), chipsX(), y + 8, Ng.TEXT_STRONG, false);
+        int cur = statusIndex(Config.get().presenceStatus);
+        for (int i = 0; i < STATUS_IDS.length; i++) {
+            int cx = stX(f, i);
+            int w = stW(f, i);
+            boolean sel = i == cur;
+            boolean hov = Ng.in(mouseX, mouseY, cx, chipsY(), w, CHIP_H);
+            Ng.cardBordered(g, cx, chipsY(), w, CHIP_H, sel ? Ng.NAV_SEL : (hov ? Ng.CARD_HOVER : Ng.CARD),
+                sel ? Ng.EDGE : Ng.EDGE_SOFT);
+            g.fill(cx + 5, chipsY() + 4, cx + 9, chipsY() + 8, STATUS_COLORS[i]);
+            g.text(f, I18n.tr(STATUS_LABELS[i]), cx + 12, chipsY() + 2, sel ? Ng.TEXT_STRONG : Ng.TEXT_MUTED, false);
+        }
+    }
+
+    private boolean handleProfileClick(double mx, double my) {
+        for (int i = 0; i < STATUS_IDS.length; i++) {
+            if (Ng.in(mx, my, stX(this.font, i), chipsY(), stW(this.font, i), CHIP_H)) {
+                Config c = Config.get();
+                if (!STATUS_IDS[i].equals(c.presenceStatus)) {
+                    c.presenceStatus = STATUS_IDS[i];
+                    c.save();
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
     private int socActionY() {
-        return panelY() + 30;
+        return panelY() + 76;
     }
 
     private int socBannerY() {
-        return panelY() + 50;
+        return panelY() + 96;
     }
 
     private boolean socBannerShown() {
@@ -503,7 +585,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
     }
 
     private int socBodyTop() {
-        return panelY() + (socBannerShown() ? 70 : 48);
+        return panelY() + (socBannerShown() ? 116 : 94);
     }
 
     private int socBodyBottom() {
@@ -528,9 +610,9 @@ public final class ModuleSettingsScreen extends CoreScreen {
 
     private List<SRow> buildRows(SocialData.Snapshot s) {
         List<SRow> rows = new ArrayList<>();
-        addSection(rows, "받은 요청", s.incoming, "incoming", "받은 친구 요청이 없어요");
-        addSection(rows, "보낸 요청", s.outgoing, "outgoing", "보낸 친구 요청이 없어요");
-        addSection(rows, "친구", s.friends, "friend", "아직 친구가 없어요 — 친구 추가로 요청을 보내보세요");
+        addSection(rows, I18n.tr("받은 요청"), s.incoming, "incoming", I18n.tr("받은 친구 요청이 없어요"));
+        addSection(rows, I18n.tr("보낸 요청"), s.outgoing, "outgoing", I18n.tr("보낸 친구 요청이 없어요"));
+        addSection(rows, I18n.tr("친구"), s.friends, "friend", I18n.tr("아직 친구가 없어요 — 친구 추가로 요청을 보내보세요"));
         return rows;
     }
 
@@ -549,9 +631,9 @@ public final class ModuleSettingsScreen extends CoreScreen {
     private List<SBtn> itemButtons(SRow r, int y) {
         List<SBtn> out = new ArrayList<>();
         String[][] defs = switch (r.kind) {
-            case "incoming" -> new String[][]{{"수락", "accept"}, {"거절", "remove"}};
-            case "outgoing" -> new String[][]{{"취소", "remove"}};
-            default -> new String[][]{{"삭제", "remove"}};
+            case "incoming" -> new String[][]{{I18n.tr("수락"), "accept"}, {I18n.tr("거절"), "remove"}};
+            case "outgoing" -> new String[][]{{I18n.tr("취소"), "remove"}};
+            default -> new String[][]{{I18n.tr("삭제"), "remove"}};
         };
         int right = contentX() + contentW() - PAD;
         for (int i = defs.length - 1; i >= 0; i--) {
@@ -566,15 +648,16 @@ public final class ModuleSettingsScreen extends CoreScreen {
     private void drawSocialTab(GuiGraphicsExtractor g, Font f, int mouseX, int mouseY) {
         int cx = contentX();
         int py = panelY();
-        g.text(f, "소셜", cx + PAD, py + 13, Ng.TEXT_STRONG, false);
+        g.text(f, I18n.tr("소셜"), cx + PAD, py + 13, Ng.TEXT_STRONG, false);
         g.fill(cx + PAD, py + 26, cx + contentW() - PAD, py + 27, Ng.EDGE_SOFT);
+        drawProfile(g, f, mouseX, mouseY);
 
-        socButton(g, f, socAddX(), socActionY(), 76, "＋ 친구 추가", mouseX, mouseY);
-        socButton(g, f, socRefreshX(), socActionY(), 52, "새로고침", mouseX, mouseY);
+        socButton(g, f, socAddX(), socActionY(), 76, I18n.tr("＋ 친구 추가"), mouseX, mouseY);
+        socButton(g, f, socRefreshX(), socActionY(), 52, I18n.tr("새로고침"), mouseX, mouseY);
 
         if (socBannerShown()) {
-            g.text(f, "친구 기능이 꺼져 있어요", cx + PAD, socBannerY() + 4, Ng.TEXT_MUTED, false);
-            socButton(g, f, socEnableX(), socBannerY(), 44, "켜기", mouseX, mouseY);
+            g.text(f, I18n.tr("친구 기능이 꺼져 있어요"), cx + PAD, socBannerY() + 4, Ng.TEXT_MUTED, false);
+            socButton(g, f, socEnableX(), socBannerY(), 44, I18n.tr("켜기"), mouseX, mouseY);
         }
 
         SocialData.Snapshot s = social.get();
@@ -582,9 +665,9 @@ public final class ModuleSettingsScreen extends CoreScreen {
         int bottom = socBodyBottom();
         if (s.state != SocialData.State.OK) {
             String msg = switch (s.state) {
-                case LOADING -> "불러오는 중…";
-                case ERROR -> s.message.isEmpty() ? "친구 정보를 불러오지 못했어요." : s.message;
-                default -> "새로고침을 눌러 친구 목록을 불러오세요.";
+                case LOADING -> I18n.tr("불러오는 중…");
+                case ERROR -> s.message.isEmpty() ? I18n.tr("친구 정보를 불러오지 못했어요.") : s.message;
+                default -> I18n.tr("새로고침을 눌러 친구 목록을 불러오세요.");
             };
             g.centeredText(f, Ng.fit(f, msg, contentW() - 2 * PAD), cx + contentW() / 2, (top + bottom) / 2, Ng.TEXT_MUTED);
         } else {
@@ -645,16 +728,21 @@ public final class ModuleSettingsScreen extends CoreScreen {
         }
         List<SBtn> btns = itemButtons(r, y);
         int rightLimit = btns.isEmpty() ? cx + contentW() - PAD : btns.get(0).x - 6;
-        // 친구 행: 접속 중인 서버 배지를 이름과 버튼 사이에 우측 정렬로.
-        String pres = r.kind.equals("friend") ? social.presenceOf(r.friend.profileId()) : null;
-        if (pres != null) {
-            String pt = "● " + pres;
-            int pw = f.width(pt);
-            g.text(f, pt, rightLimit - pw, y + 5, Ng.ACCENT, false);
-            rightLimit -= pw + 8;
+        // 친구 행: 이름 앞 상태 점(온라인·자리비움·오프라인) + 접속 중인 서버를 이름과 버튼 사이에 우측 정렬로.
+        int nameX = cx + PAD;
+        if (r.kind.equals("friend")) {
+            SocialData.Presence pres = social.presenceOf(r.friend.profileId());
+            int si = pres == null ? 2 : statusIndex(pres.status());
+            g.fill(nameX, y + 7, nameX + 5, y + 12, STATUS_COLORS[si]);
+            nameX += 9;
+            if (pres != null) {
+                int pw = f.width(pres.server());
+                g.text(f, pres.server(), rightLimit - pw, y + 5, Ng.TEXT_MUTED, false);
+                rightLimit -= pw + 8;
+            }
         }
         String name = r.friend.name().isEmpty() ? r.friend.profileId() : r.friend.name();
-        g.text(f, Ng.fit(f, name, Math.max(10, rightLimit - (cx + PAD))), cx + PAD, y + 5, Ng.TEXT_BODY, false);
+        g.text(f, Ng.fit(f, name, Math.max(10, rightLimit - nameX)), nameX, y + 5, Ng.TEXT_BODY, false);
         for (SBtn b : btns) {
             boolean danger = b.action.equals("remove");
             boolean hov = Ng.in(mouseX, mouseY, b.x, b.y, b.w, b.h);
@@ -677,6 +765,9 @@ public final class ModuleSettingsScreen extends CoreScreen {
     }
 
     private boolean handleSocialClick(double mx, double my) {
+        if (handleProfileClick(mx, my)) {
+            return true;
+        }
         if (Ng.in(mx, my, socAddX(), socActionY(), 76, 16)) {
             McCompat.setScreen(Minecraft.getInstance(), new kr.tycoon.client.features.social.AddFriendScreen(this, social));
             return true;
@@ -852,22 +943,22 @@ public final class ModuleSettingsScreen extends CoreScreen {
         String badge;
         int badgeColor;
         if (awaitKey) {
-            badge = "> 키를 누르세요 <";
+            badge = I18n.tr("> 키를 누르세요 <");
             badgeColor = Ng.ACCENT;
         } else if (canBind) {
             String key = KeyBindings.displayOf(m.id);
-            badge = "키 " + (key.isEmpty() ? "미지정" : key);
+            badge = I18n.tr("키 ") + (key.isEmpty() ? I18n.tr("미지정") : key);
             boolean bHov = Ng.in(mouseX, mouseY, badgeX(f, badge), headRowY(), f.width(badge) + 4, 12);
             badgeColor = bHov ? Ng.TEXT_STRONG : Ng.TEXT_MUTED;
         } else {
-            badge = "전용 키 없음";
+            badge = I18n.tr("전용 키 없음");
             badgeColor = Ng.TEXT_FAINT;
         }
         g.text(f, badge, badgeX(f, badge), headRowY() + 3, badgeColor, false);
         if (awaitKey) {
-            g.text(f, "ESC 취소 · Delete 해제", mx0 + 14, headRowY() + 22, Ng.TEXT_FAINT, false);
+            g.text(f, I18n.tr("ESC 취소 · Delete 해제"), mx0 + 14, headRowY() + 22, Ng.TEXT_FAINT, false);
         } else if (keyConflict != null) {
-            g.text(f, "⚠ " + keyConflict + " 와 겹칩니다", mx0 + 14, headRowY() + 22, WARN_COLOR, false);
+            g.text(f, "⚠ " + I18n.tr("%s 와 겹칩니다", keyConflict), mx0 + 14, headRowY() + 22, WARN_COLOR, false);
         }
         g.fill(mx0 + 14, headRowY() + 18, mx0 + mw - 14, headRowY() + 19, Ng.EDGE_SOFT);
 
@@ -882,7 +973,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
         }
         g.disableScissor();
         if (modalOpts.isEmpty()) {
-            g.centeredText(f, "조절할 설정이 없습니다", mx0 + mw / 2,
+            g.centeredText(f, I18n.tr("조절할 설정이 없습니다"), mx0 + mw / 2,
                 (bodyTop() + bodyBottom()) / 2 - f.lineHeight / 2, Ng.TEXT_FAINT);
         }
 
@@ -1041,8 +1132,8 @@ public final class ModuleSettingsScreen extends CoreScreen {
         if (sel) {
             g.fill(nx + 1, ny + 3, nx + 3, ny + NAV_H - 6, Ng.ACCENT);
         }
-        int col = sel ? Ng.TEXT_STRONG : (READY[k] ? Ng.TEXT_MUTED : Ng.TEXT_FAINT);
-        g.text(f, SECTIONS[k], nx + 9, ny + 6, col, false);
+        int col = sel ? Ng.TEXT_STRONG : Ng.TEXT_MUTED;
+        g.text(f, I18n.tr(SECTIONS[k]), nx + 9, ny + 6, col, false);
     }
 
     // ── 입력 ───────────────────────────────────────────────────────────────
@@ -1089,7 +1180,7 @@ public final class ModuleSettingsScreen extends CoreScreen {
                 return true;
             }
             if (KeyBindings.assignable(m.id)) {
-                String badge = "키 " + (m.keyDisplay().isEmpty() ? "미지정" : m.keyDisplay());
+                String badge = I18n.tr("키 ") + (m.keyDisplay().isEmpty() ? I18n.tr("미지정") : m.keyDisplay());
                 if (Ng.in(mx, my, badgeX(this.font, badge), headRowY(), this.font.width(badge) + 4, 12)) {
                     awaitKey = true;
                     keyConflict = null;

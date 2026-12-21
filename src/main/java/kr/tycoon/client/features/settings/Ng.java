@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.settings;
 
+import kr.tycoon.client.I18n;
 import kr.tycoon.client.features.hud.HudUtil;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -121,8 +122,8 @@ final class Ng {
 
     static String keyLabel(String cfg) {
         if (cfg == null || cfg.contains("unknown")) {
-            return "미지정";
+            return I18n.tr("미지정");
         }
-        return cfg.replace("key.keyboard.", "").replace("key.mouse.", "마우스 ").replace('.', ' ').toUpperCase();
+        return cfg.replace("key.keyboard.", "").replace("key.mouse.", I18n.tr("마우스 ")).replace('.', ' ').toUpperCase();
     }
 }

@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.settings;
 
+import kr.tycoon.client.I18n;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -56,10 +57,10 @@ class OptTest {
     void cycleWrapsAndShowsChoiceLabel() {
         AtomicInteger i = new AtomicInteger(0);
         Opt o = Opt.cycle("방향", new String[] {"세로", "가로"}, i::get, i::set);
-        assertEquals("세로", o.display());
+        assertEquals(I18n.tr("세로"), o.display());   // 표시는 게임 언어로(테스트는 영어)
         o.advance();
         assertEquals(1, i.get());
-        assertEquals("가로", o.display());
+        assertEquals(I18n.tr("가로"), o.display());
         o.advance();
         assertEquals(0, i.get());
     }

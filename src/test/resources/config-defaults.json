@@ -10,7 +10,6 @@
     "zoom": "key.keyboard.z",
     "gridlines": "key.keyboard.g",
     "autoSprint": "key.keyboard.unknown",
-    "elytraSwap": "key.keyboard.unknown",
     "emote": "key.keyboard.b",
     "brightness": "key.keyboard.unknown",
     "invHold": "key.keyboard.unknown",
@@ -258,6 +257,7 @@
     "enchantColors": false,
     "advancementDetails": true
   },
+  "presenceStatus": "online",
   "debug": {
     "profile": false
   }

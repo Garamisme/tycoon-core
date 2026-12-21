@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.emote;
 
+import kr.tycoon.client.I18n;
 import java.util.ArrayList;
 import java.util.List;
 import kr.tycoon.client.Config;
@@ -31,7 +32,7 @@ public final class EmoteWheelScreen extends CoreScreen {
     private int builtCatalog = -1;
 
     public EmoteWheelScreen() {
-        super(Component.literal("이모트"));
+        super(Component.literal(I18n.tr("이모트")));
         EmoteNet.refreshLoadout();
     }
 
@@ -85,12 +86,12 @@ public final class EmoteWheelScreen extends CoreScreen {
 
         if (entries.isEmpty()) {
             String hint = EmoteNet.loadoutLoading() || EmoteCatalog.all().isEmpty()
-                ? "불러오는 중…"
-                : "가진 이모트가 없어요 — 런처 치장탭에서 받아 주세요";
+                ? I18n.tr("불러오는 중…")
+                : I18n.tr("가진 이모트가 없어요 — 런처 치장탭에서 받아 주세요");
             graphics.text(font, hint, this.width / 2 - font.width(hint) / 2, gridTop + 6, 0xFFB0B0B0);
         }
         if (!Config.get().modules.emoteShare) {
-            String off = "이모트 공유가 꺼져 있어 나만 보여요 — RShift 허브에서 켤 수 있어요";
+            String off = I18n.tr("이모트 공유가 꺼져 있어 나만 보여요 — RShift 허브에서 켤 수 있어요");
             graphics.text(font, off, this.width / 2 - font.width(off) / 2, this.height - 40, 0xFF909090);
         }
     }

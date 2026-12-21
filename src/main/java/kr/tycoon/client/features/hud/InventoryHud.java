@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.hud;
 
+import kr.tycoon.client.I18n;
 import kr.tycoon.client.Config;
 import kr.tycoon.client.KeyBindings;
 import net.minecraft.client.Minecraft;
@@ -70,7 +71,7 @@ public final class InventoryHud {
 
         @Override
         public String label() {
-            return "인벤토리 27칸";
+            return I18n.tr("인벤토리 27칸");
         }
 
         @Override

@@ -1,6 +1,7 @@
 package kr.tycoon.client.features.settings;
 
 import java.util.function.BooleanSupplier;
+import kr.tycoon.client.I18n;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
@@ -137,7 +138,7 @@ public final class Opt {
             return valueText.get();
         }
         return switch (kind) {
-            case CYCLE -> choices[Math.max(0, Math.min(choices.length - 1, (int) Math.round(value())))];
+            case CYCLE -> I18n.tr(choices[Math.max(0, Math.min(choices.length - 1, (int) Math.round(value())))]);
             case SLIDER -> step >= 1 ? Long.toString(Math.round(value()))
                 : String.format("%.2f", value());
             default -> "";

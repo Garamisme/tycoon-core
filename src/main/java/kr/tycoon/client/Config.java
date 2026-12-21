@@ -48,6 +48,8 @@ public final class Config {
     public BeamConfig beam = new BeamConfig();
     public HealthTagConfig healthTag = new HealthTagConfig();
     public VisualConfig visual = new VisualConfig();
+    /** 친구에게 보일 내 상태: "online" | "away" | "offline". 게시는 런처가 이 값을 읽어 한다. */
+    public String presenceStatus = "online";
     public Debug debug = new Debug();
 
     /** 진단용. 평소엔 전부 꺼져 있고, 켜도 게임 동작은 그대로다. */
@@ -70,7 +72,6 @@ public final class Config {
         public String zoom = "key.keyboard.z";
         public String gridlines = "key.keyboard.g";
         public String autoSprint = "key.keyboard.unknown"; // 자동 달리기 토글: 기본 미지정
-        public String elytraSwap = "key.keyboard.unknown"; // 겉날개 ↔ 흉갑: 기본 미지정
         public String emote = "key.keyboard.b";            // 이모트 (E5 부터 휠)
         public String brightness = "key.keyboard.unknown"; // 밝기 조절 토글: 기본 미지정
         public String invHold = "key.keyboard.unknown";    // 인벤토리 HUD 홀드: 기본 미지정

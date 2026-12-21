@@ -1,5 +1,6 @@
 package kr.tycoon.client.features.timer;
 
+import kr.tycoon.client.I18n;
 import kr.tycoon.client.McCompat;
 import kr.tycoon.client.features.CoreScreen;
 import net.minecraft.client.Minecraft;
@@ -49,7 +50,7 @@ public final class TimerSetupScreen extends CoreScreen {
     }
 
     public TimerSetupScreen(Screen parent, Timer editing) {
-        super(Component.literal("타이머 설정"));
+        super(Component.literal(I18n.tr("타이머 설정")));
         this.parent = parent;
         this.editing = editing;
         if (editing != null) {
@@ -100,21 +101,21 @@ public final class TimerSetupScreen extends CoreScreen {
 
         int pbw = 50;
         int pgap = 6;
-        addRenderableWidget(Button.builder(Component.literal("+17분"), b -> addPreset(1020))
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("+17분")), b -> addPreset(1020))
             .bounds(left, presetY, pbw, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("+1시간"), b -> addPreset(3600))
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("+1시간")), b -> addPreset(3600))
             .bounds(left + (pbw + pgap), presetY, pbw, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("+6시간"), b -> addPreset(21600))
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("+6시간")), b -> addPreset(21600))
             .bounds(left + 2 * (pbw + pgap), presetY, pbw, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("리셋"), b -> onReset())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("리셋")), b -> onReset())
             .bounds(left + 3 * (pbw + pgap), presetY, pbw, 20).build());
 
         int half = (PANEL_W - 8) / 2;
         modeButton = Button.builder(modeLabel(), b -> toggleMode()).bounds(left, modeStartY, half, 20).build();
         addRenderableWidget(modeButton);
-        addRenderableWidget(Button.builder(Component.literal(editing == null ? "시작" : "적용"),
+        addRenderableWidget(Button.builder(Component.literal(editing == null ? I18n.tr("시작") : I18n.tr("적용")),
                 b -> start()).bounds(left + half + 8, modeStartY, half, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("뒤로"), b -> onClose())
+        addRenderableWidget(Button.builder(Component.literal(I18n.tr("뒤로")), b -> onClose())
             .bounds(left, backY, PANEL_W, 20).build());
     }
 
@@ -131,7 +132,7 @@ public final class TimerSetupScreen extends CoreScreen {
     }
 
     private Component modeLabel() {
-        return Component.literal(stopwatch ? "모드: 스톱워치" : "모드: 타이머");
+        return Component.literal(stopwatch ? I18n.tr("모드: 스톱워치") : I18n.tr("모드: 타이머"));
     }
 
     private void addPreset(long addSeconds) {
@@ -220,12 +221,12 @@ public final class TimerSetupScreen extends CoreScreen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         Font f = this.font;
-        g.text(f, editing == null ? "새 타이머" : "타이머 재설정", left, titleY, 0xFFFFFFFF);
-        g.text(f, "이름 (최대 10자)", left, nameLabelY, 0xFFAAAAAA);
-        g.text(f, "시", left + 30 - f.width("시") / 2, hmsLabelY, 0xFFAAAAAA);
-        g.text(f, "분", left + 110 - f.width("분") / 2, hmsLabelY, 0xFFAAAAAA);
-        g.text(f, "초", left + 190 - f.width("초") / 2, hmsLabelY, 0xFFAAAAAA);
-        g.text(f, "색상", left, colorLabelY, 0xFFAAAAAA);
+        g.text(f, editing == null ? I18n.tr("새 타이머") : I18n.tr("타이머 재설정"), left, titleY, 0xFFFFFFFF);
+        g.text(f, I18n.tr("이름 (최대 10자)"), left, nameLabelY, 0xFFAAAAAA);
+        g.text(f, I18n.tr("시"), left + 30 - f.width(I18n.tr("시")) / 2, hmsLabelY, 0xFFAAAAAA);
+        g.text(f, I18n.tr("분"), left + 110 - f.width(I18n.tr("분")) / 2, hmsLabelY, 0xFFAAAAAA);
+        g.text(f, I18n.tr("초"), left + 190 - f.width(I18n.tr("초")) / 2, hmsLabelY, 0xFFAAAAAA);
+        g.text(f, I18n.tr("색상"), left, colorLabelY, 0xFFAAAAAA);
         for (int i = 0; i < PALETTE.length; i++) {
             int x = swatchX(i);
             g.fill(x, swatchY, x + SW, swatchY + SW, 0xFF000000 | PALETTE[i]);
