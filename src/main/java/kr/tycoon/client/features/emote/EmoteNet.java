@@ -120,7 +120,7 @@ public final class EmoteNet {
 
     public static void tick(Minecraft mc) {
         String want = null;
-        if (Config.get().modules.emoteShare && mc.player != null) {
+        if (Config.get().modules.emoteShare && PresenceClient.allowed() && mc.player != null) {
             ServerData sd = mc.getCurrentServer();   // 싱글플레이면 null
             want = sd == null ? null : roomKey(sd.ip);
         }

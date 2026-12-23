@@ -122,6 +122,14 @@ public final class PresenceClient {
         }
     }
 
+    /**
+     * 우리 서버에 인증해도 되는가. 런처가 만 14세 이상이라고 답한 사람만 {@code -Dtycoon.social=true} 로 띄운다.
+     * 값이 없으면(예전 런처·개발 실행) 막는다 — UUID·닉네임이 동의 없이 나가지 않게.
+     */
+    public static boolean allowed() {
+        return Boolean.getBoolean("tycoon.social");
+    }
+
     /** 서버가 401 을 돌려줬을 때 — 다음 {@link #sessionToken()} 이 새로 인증한다. */
     public static void invalidateToken() {
         token = null;
@@ -132,6 +140,9 @@ public final class PresenceClient {
     // "tycoon-auth\n{uuid}\n{ts}" 를 /auth 에 보낸다. 액세스 토큰은 Mojang 에만 간다.
     // (hasJoined 방식은 못 쓴다: 우리 워커 IP 가 Mojang 에서 막힌다.)
     private static String ensureAuth(String access, String uuidNoDash, String name) throws Exception {
+        if (!allowed()) {
+            return null;
+        }
         String t = token;
         if (t != null && System.currentTimeMillis() < tokenExpMs - 60_000) {
             return t;

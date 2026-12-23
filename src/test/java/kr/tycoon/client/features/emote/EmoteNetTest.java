@@ -1,11 +1,13 @@
 package kr.tycoon.client.features.emote;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.UUID;
+import kr.tycoon.client.features.social.PresenceClient;
 import org.junit.jupiter.api.Test;
 
 class EmoteNetTest {
@@ -23,6 +25,16 @@ class EmoteNetTest {
     void differentPortOrHostIsDifferentRoom() {
         assertNotEquals(EmoteNet.roomKey("dongleland.com"), EmoteNet.roomKey("dongleland.com:25566"));
         assertNotEquals(EmoteNet.roomKey("dongleland.com"), EmoteNet.roomKey("other.net"));
+    }
+
+    @Test
+    void ourServerIsOffUnlessLauncherConfirmedAge() {
+        assertFalse(PresenceClient.allowed(), "런처가 값을 안 넘기면 막는다");
+        System.setProperty("tycoon.social", "false");
+        assertFalse(PresenceClient.allowed());
+        System.setProperty("tycoon.social", "true");
+        assertTrue(PresenceClient.allowed());
+        System.clearProperty("tycoon.social");
     }
 
     @Test

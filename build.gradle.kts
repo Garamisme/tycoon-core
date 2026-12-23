@@ -413,6 +413,7 @@ tasks.register<JavaExec>("runDev") {
             logger.lifecycle("[runDev] -Pprofile: 훅 프로파일러 켜짐 (run/tycoon-client.log 확인)")
         }
         jvmArgs(
+            "-Dtycoon.social=true",   // 배포본은 런처가 나이 확인 결과로 넘긴다
             "-Djava.library.path=${minecraftNativesDir.absolutePath}",
             "-Dorg.lwjgl.librarypath=${minecraftNativesDir.absolutePath}"
         )
